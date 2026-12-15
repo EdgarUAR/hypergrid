@@ -1,0 +1,34 @@
+Quiero iniciar desde cero el proyecto "Hypergrid", un videojuego móvil 2D
+del género bullet hell (estilo Touhou) desarrollado con Flutter, Dart y Flame
+para Android, para la materia de Programación de Ambientes Móviles.
+
+Primero revisa AGENTS.md y docs/avance.md para respetar las reglas del proyecto
+y registrar decisiones, autorizaciones y progreso desde cero.
+
+Trabajaremos mediante siete etapas adaptadas a videojuegos:
+1. Planificación.
+2. Análisis de requisitos.
+3. Diseño (GDD ligero + arquitectura técnica).
+4. Implementación (por hitos jugables).
+5. Pruebas (lógica y rendimiento/jugabilidad en Android).
+6. Despliegue (APK release en dispositivo Android).
+7. Mantenimiento.
+
+Al terminar cada etapa, presenta sus entregables y espera mi aprobación
+explícita antes de iniciar la siguiente.
+
+Todavía no crees el proyecto Flutter, no instales dependencias ni ejecutes
+código mientras no esté autorizada la Etapa 4 (Implementación).
+
+Objetivo inicial:
+Desarrollar Hypergrid en formato vertical para Android con Flutter + Flame:
+- 6 escenarios con oleadas de enemigos menores previas a cada jefe y 6 jefes
+  con 6 fases cada uno (incluyendo Spell Cards).
+- Mecánicas estilo Touhou: hitbox pequeña visible, modo focus, barra de vida
+  por fase, vidas, bombas, graze, puntuación/combo y selector de dificultad.
+- Controles táctiles: arrastre relativo con disparo automático al tocar y
+  botones dedicados para modo focus y bomba.
+- Persistencia local en el teléfono (puntajes máximos, progreso y ajustes),
+  efectos de sonido y música.
+
+Registra cada decisión nueva en docs/avance.md sin asumir aprobaciones previas.
