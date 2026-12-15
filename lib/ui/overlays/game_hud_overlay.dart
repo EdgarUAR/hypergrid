@@ -42,8 +42,13 @@ class GameHudOverlay extends StatelessWidget {
                               ? _BossHeaderBar(hud: hud, themeColor: themeColor)
                               : _WaveHeaderBar(hud: hud, themeColor: themeColor),
                         ),
-                        const SizedBox(width: 8),
-                        _PauseButton(onTap: onPause),
+                        if (hud.playState == GamePlayState.playing) ...[
+                          const SizedBox(width: 8),
+                          _PauseButton(
+                            accentColor: themeColor,
+                            onTap: onPause,
+                          ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -167,6 +172,56 @@ class GameHudOverlay extends StatelessWidget {
                   ),
                 ),
 
+              // Cuenta regresiva 3 · 2 · 1 al reanudar desde pausa (MNT-03)
+              if (hud.playState == GamePlayState.resuming)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Container(
+                      color: const Color(0x88040710),
+                      alignment: Alignment.center,
+                      child: Container(
+                        width: 150,
+                        height: 150,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xDD091124),
+                          border: Border.all(color: themeColor, width: 2.6),
+                          boxShadow: [
+                            BoxShadow(
+                              color: themeColor.withValues(alpha: 0.42),
+                              blurRadius: 24,
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '${hud.resumeCountdown}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 54,
+                                fontWeight: FontWeight.w900,
+                                height: 1.0,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'PREPÁRATE',
+                              style: TextStyle(
+                                color: themeColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
               // Botón dedicado FOCUS (esquina inferior izquierda, interruptor toggle)
               if (hud.playState == GamePlayState.playing)
                 Positioned(
@@ -217,13 +272,21 @@ class _BossHeaderBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final barColor =
+        hud.bossIsSpellCard ? const Color(0xFFFF2A85) : themeColor;
+    final fill = hud.bossHpRatio.clamp(0.0, 1.0);
+
     return IgnorePointer(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
           color: const Color(0xBB090F1F),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: themeColor.withValues(alpha: 0.5)),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: hud.bossRefilling
+                ? Colors.white.withValues(alpha: 0.85)
+                : barColor.withValues(alpha: 0.65),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -232,16 +295,64 @@ class _BossHeaderBar extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${hud.bossName} · FASE ${hud.bossPhaseNumber}/${hud.bossTotalPhases}',
+                    hud.bossName,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
                     ),
                   ),
                 ),
+                if (hud.bossRefilling) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
+                    margin: const EdgeInsets.only(right: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: Colors.white70, width: 0.8),
+                    ),
+                    child: const Text(
+                      'RECARGANDO',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                ] else if (hud.bossIsSpellCard) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
+                    margin: const EdgeInsets.only(right: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF2A85).withValues(alpha: 0.22),
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: const Color(0xFFFF2A85),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: const Text(
+                      'SPELL',
+                      style: TextStyle(
+                        color: Color(0xFFFF85C0),
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                ],
                 Text(
                   '${hud.bossTimerSec.ceil()}s',
                   style: TextStyle(
@@ -254,48 +365,45 @@ class _BossHeaderBar extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 5),
-            // Barra segmentada en 6 fases (RF-16)
-            Row(
-              children: List.generate(hud.bossTotalPhases, (index) {
-                final phaseNum = index + 1;
-                double fill;
-                if (phaseNum < hud.bossPhaseNumber) {
-                  fill = 0.0;
-                } else if (phaseNum > hud.bossPhaseNumber) {
-                  fill = 1.0;
-                } else {
-                  fill = hud.bossHpRatio;
-                }
-                final isSpellSegment = phaseNum.isEven;
-                final barColor =
-                    isSpellSegment ? const Color(0xFFFF2A85) : themeColor;
-
-                return Expanded(
-                  child: Container(
-                    height: 6,
-                    margin: EdgeInsets.only(
-                      right: index == hud.bossTotalPhases - 1 ? 0 : 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white12,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: fill.clamp(0.0, 1.0),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: barColor,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+            const SizedBox(height: 6),
+            // Barra única de la fase actual (Opción 2: se vacía y se rellena al cambiar de fase)
+            Container(
+              height: 10,
+              decoration: BoxDecoration(
+                color: Colors.white12,
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(
+                  color: hud.bossRefilling
+                      ? Colors.white70
+                      : barColor.withValues(alpha: 0.45),
+                  width: 0.9,
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: fill,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            barColor.withValues(alpha: 0.85),
+                            hud.bossRefilling ? Colors.white : barColor,
+                          ],
                         ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: barColor.withValues(alpha: 0.5),
+                            blurRadius: 6,
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                );
-              }),
+                ),
+              ),
             ),
           ],
         ),
@@ -364,25 +472,40 @@ class _WaveHeaderBar extends StatelessWidget {
   }
 }
 
+/// Botón de pausa Opción A: esquina superior derecha 46×46 neón con respuesta multitouch.
 class _PauseButton extends StatelessWidget {
-  const _PauseButton({required this.onTap});
+  const _PauseButton({required this.accentColor, required this.onTap});
+
+  final Color accentColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xCC0E162B),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: Colors.white24),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: const SizedBox(
-          width: 38,
-          height: 38,
-          child: Icon(Icons.pause, color: Colors.white, size: 20),
+    return Semantics(
+      button: true,
+      label: 'Pausar partida',
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (_) => onTap(),
+        child: Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: const Color(0xCC0A1328),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: accentColor, width: 1.8),
+            boxShadow: [
+              BoxShadow(
+                color: accentColor.withValues(alpha: 0.30),
+                blurRadius: 10,
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.pause_rounded,
+            color: Colors.white,
+            size: 26,
+          ),
         ),
       ),
     );

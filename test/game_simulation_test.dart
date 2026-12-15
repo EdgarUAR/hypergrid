@@ -16,6 +16,7 @@ import 'package:hypergrid/game/hud_snapshot.dart';
 import 'package:hypergrid/game/hypergrid_game.dart';
 import 'package:hypergrid/services/audio_service.dart';
 import 'package:hypergrid/services/storage_service.dart';
+import 'package:hypergrid/ui/overlays/game_hud_overlay.dart';
 import 'package:hypergrid/ui/screens/game_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -139,7 +140,8 @@ void main() {
       );
     });
 
-    testWidgets('Pausa automática al cambiar ciclo de vida Android (CP-08, RN-10)',
+    testWidgets(
+        'Pausa con botón Opción A, ajustes rápidos y cuenta regresiva 3-2-1 al reanudar (CP-08, MNT-03)',
         (tester) async {
       final (storage, audio) = await createServices();
       await tester.pumpWidget(
@@ -155,19 +157,111 @@ void main() {
       await tester.pump(const Duration(milliseconds: 80));
 
       expect(find.text('PAUSA'), findsNothing);
+      expect(find.bySemanticsLabel('Pausar partida'), findsOneWidget);
 
       // Simular envío de la app a segundo plano y regreso en Android (RN-10)
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
 
-      // Al volver al primer plano, la partida permanece pausada esperando reanudación manual
+      // Menú de pausa muestra controles rápidos sin revelar total de fases
       expect(find.text('PAUSA'), findsOneWidget);
+      expect(find.text('AJUSTES RÁPIDOS'), findsOneWidget);
+      expect(find.text('Música'), findsOneWidget);
+      expect(find.text('SFX'), findsOneWidget);
+      expect(find.text('Sensibilidad'), findsOneWidget);
       expect(find.text('REANUDAR'), findsOneWidget);
 
       await tester.tap(find.text('REANUDAR'));
       await tester.pump();
       expect(find.text('PAUSA'), findsNothing);
+      expect(find.text('PREPÁRATE'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('2'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('1'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('PREPÁRATE'), findsNothing);
+      expect(find.bySemanticsLabel('Pausar partida'), findsOneWidget);
+    });
+
+    testWidgets(
+        'Barra única de jefe Opción 2 se rellena 0%->100% al pasar de fase y no muestra /6 (MNT-03)',
+        (tester) async {
+      final (storage, audio) = await createServices();
+      final game = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.easy,
+        storageService: storage,
+        audioService: audio,
+      );
+      await game.onLoad();
+      game.setArenaTouching(true);
+
+      // Avanzar oleadas hasta que el jefe aparezca en Fase 1
+      for (int i = 0; i < 800; i++) {
+        game.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          30,
+        );
+        game.update(0.05);
+        if (game.hudNotifier.value.bossActive) break;
+      }
+      expect(game.hudNotifier.value.bossActive, isTrue);
+      expect(game.hudNotifier.value.bossPhaseNumber, 1);
+
+      // Verificar HUD sin indicar /6 ni FASE 1/6 (Opción 2 sorpresa pura)
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: GameHudOverlay(
+              hudNotifier: game.hudNotifier,
+              onPause: () {},
+              onToggleFocus: () {},
+              onTriggerBomb: () {},
+            ),
+          ),
+        ),
+      );
+      expect(find.text('AXIOM-01'), findsOneWidget);
+      expect(find.textContaining('/6'), findsNothing);
+
+      // Completar la Fase 1 y verificar transición animada de rellenado hacia Fase 2
+      for (int i = 0; i < 1200; i++) {
+        game.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          30,
+        );
+        game.update(0.05);
+        if (game.hudNotifier.value.bossPhaseNumber == 2) break;
+      }
+
+      expect(game.hudNotifier.value.bossPhaseNumber, 2);
+      expect(game.hudNotifier.value.bossRefilling, isTrue);
+      expect(game.hudNotifier.value.bossHpRatio, closeTo(0.0, 0.01));
+
+      await tester.pump();
+      expect(find.text('RECARGANDO'), findsOneWidget);
+
+      // Avanzar hasta la mitad del rellenado (0.45 s de 0.90 s -> ~50 %)
+      for (int i = 0; i < 9; i++) {
+        game.update(0.05);
+      }
+      expect(game.hudNotifier.value.bossRefilling, isTrue);
+      expect(game.hudNotifier.value.bossHpRatio, inInclusiveRange(0.40, 0.60));
+
+      // Completar el rellenado (otros 0.45 s -> 100 % y ya vulnerable en Fase 2)
+      for (int i = 0; i < 9; i++) {
+        game.update(0.05);
+      }
+      expect(game.hudNotifier.value.bossRefilling, isFalse);
+      expect(game.hudNotifier.value.bossHpRatio, closeTo(1.0, 0.01));
     });
   });
 

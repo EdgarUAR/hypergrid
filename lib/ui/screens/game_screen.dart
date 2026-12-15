@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/engine/arena_constants.dart';
 import '../../domain/models/difficulty.dart';
+import '../../domain/models/save_data.dart';
 import '../../game/hud_snapshot.dart';
 import '../../game/hypergrid_game.dart';
 import '../../services/audio_service.dart';
@@ -33,6 +36,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   late int _currentStage;
   late HypergridGame _game;
   int? _activeDragPointerId;
+  Timer? _resumeTimer;
 
   @override
   void initState() {
@@ -51,18 +55,58 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _cancelResumeTimer() {
+    _resumeTimer?.cancel();
+    _resumeTimer = null;
+  }
+
+  void _pauseGameCleanly() {
+    _cancelResumeTimer();
+    _activeDragPointerId = null;
+    _game.pauseGame();
+  }
+
+  void _startResumeCountdown() {
+    if (_game.playState != GamePlayState.paused) return;
+    _cancelResumeTimer();
+    int remaining = 3;
+    _game.beginResumeCountdown(remaining);
+    _resumeTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      remaining--;
+      if (remaining >= 1) {
+        _game.updateResumeCountdown(remaining);
+      } else {
+        timer.cancel();
+        _resumeTimer = null;
+        _game.finishResumeCountdown();
+      }
+    });
+  }
+
+  Future<void> _updateQuickSettings(SettingsData next) async {
+    await widget.storageService.updateSettings(next);
+    await widget.audioService.applySettings(next);
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // RN-10: pausa automática cuando Android envía la app a segundo plano.
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
-      _activeDragPointerId = null;
-      _game.pauseGame();
+      _pauseGameCleanly();
     }
   }
 
   @override
   void dispose() {
+    _cancelResumeTimer();
     WidgetsBinding.instance.removeObserver(this);
     widget.audioService.playBgm(BgmTrack.menu);
     super.dispose();
@@ -73,6 +117,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       Navigator.of(context).pop();
       return;
     }
+    _cancelResumeTimer();
     setState(() {
       _activeDragPointerId = null;
       _currentStage++;
@@ -86,8 +131,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (_game.playState == GamePlayState.playing) {
-          _game.pauseGame();
+        if (_game.playState == GamePlayState.playing ||
+            _game.playState == GamePlayState.resuming) {
+          _pauseGameCleanly();
         } else {
           Navigator.of(context).pop();
         }
@@ -142,30 +188,33 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   ),
                 ),
 
-                // HUD superior + botones dedicados FOCUS y BOMB
+                // HUD superior + botones dedicados FOCUS, BOMB y Pausa Opción A
                 GameHudOverlay(
                   hudNotifier: _game.hudNotifier,
-                  onPause: () {
-                    _activeDragPointerId = null;
-                    _game.pauseGame();
-                  },
+                  onPause: _pauseGameCleanly,
                   onToggleFocus: _game.toggleFocus,
                   onTriggerBomb: _game.triggerBomb,
                 ),
 
-                // Overlays modales (Pausa / Victoria / Game Over)
+                // Overlays modales (Pausa con ajustes rápidos / Victoria / Game Over)
                 ValueListenableBuilder<HudSnapshot>(
                   valueListenable: _game.hudNotifier,
                   builder: (context, hud, _) {
                     return GameModalOverlay(
                       hud: hud,
-                      onResume: _game.resumeGame,
+                      settings: widget.storageService.data.settings,
+                      onSettingsChanged: _updateQuickSettings,
+                      onResume: _startResumeCountdown,
                       onRestart: () {
+                        _cancelResumeTimer();
                         _activeDragPointerId = null;
                         _game.restartStage();
                       },
                       onNextStage: _goToNextStage,
-                      onExitToMenu: () => Navigator.of(context).pop(),
+                      onExitToMenu: () {
+                        _cancelResumeTimer();
+                        Navigator.of(context).pop();
+                      },
                     );
                   },
                 ),

@@ -4,6 +4,7 @@ import '../domain/models/difficulty.dart';
 enum GamePlayState {
   playing,
   paused,
+  resuming,
   stageClear,
   gameOver,
   finalVictory,
@@ -34,6 +35,8 @@ class HudSnapshot {
     required this.bossIsSpellCard,
     required this.bossHpRatio,
     required this.bossTimerSec,
+    required this.bossRefilling,
+    required this.resumeCountdown,
     required this.bannerText,
     required this.activeEnemyBullets,
     required this.enemyBulletCapacity,
@@ -65,6 +68,8 @@ class HudSnapshot {
   final bool bossIsSpellCard;
   final double bossHpRatio;
   final double bossTimerSec;
+  final bool bossRefilling;
+  final int resumeCountdown;
   final String? bannerText;
   final int activeEnemyBullets;
   final int enemyBulletCapacity;

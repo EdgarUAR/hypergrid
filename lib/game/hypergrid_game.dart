@@ -79,9 +79,12 @@ class HypergridGame extends FlameGame {
   double _bombDamageTick = 0.0;
 
   // Estado de jefe y fases (1..6)
+  static const double bossPhaseRefillDurationSec = 0.90;
   bool _bossWarningActive = false;
   double _bossWarningTimer = 0.0;
   bool _bossActive = false;
+  bool _bossRefilling = false;
+  double _bossRefillTimer = 0.0;
   int _bossPhaseIndex = 0; // 0..5 -> fase 1..6
   double _bossPhaseHp = 1.0;
   double _bossPhaseMaxHp = 1.0;
@@ -90,10 +93,11 @@ class HypergridGame extends FlameGame {
   bool _phaseCleanCapture = true;
   PatternRunner? _patternRunner;
 
-  // Banner y throttling de HUD
+  // Banner, cuenta regresiva y throttling de HUD
   String? _bannerText;
   double _bannerTimer = 0.0;
   double _hudSyncAccum = 0.0;
+  int _resumeCountdown = 0;
   bool _isNewHighScore = false;
 
   GamePlayState get playState => _playState;
@@ -123,6 +127,8 @@ class HypergridGame extends FlameGame {
       bossIsSpellCard: stage.boss.phases.first.isSpellCard,
       bossHpRatio: 1.0,
       bossTimerSec: stage.boss.phases.first.durationSec,
+      bossRefilling: false,
+      resumeCountdown: 0,
       bannerText: '${stage.sectorName} // ${stage.title}',
       activeEnemyBullets: 0,
       enemyBulletCapacity: difficulty.enemyBulletPoolCapacity,
@@ -233,17 +239,48 @@ class HypergridGame extends FlameGame {
   }
 
   void pauseGame() {
-    if (_playState != GamePlayState.playing) return;
+    if (_playState != GamePlayState.playing &&
+        _playState != GamePlayState.resuming) {
+      return;
+    }
     _playState = GamePlayState.paused;
+    _resumeCountdown = 0;
     _isTouchingArena = false;
     pauseEngine();
     audioService.pauseBgm();
     _pushHud(force: true);
   }
 
-  void resumeGame() {
+  /// Inicia la cuenta regresiva visual antes de soltar de nuevo la simulación (MNT-03).
+  void beginResumeCountdown(int count) {
     if (_playState != GamePlayState.paused) return;
+    _playState = GamePlayState.resuming;
+    _resumeCountdown = count;
+    _pushHud(force: true);
+  }
+
+  void updateResumeCountdown(int count) {
+    if (_playState != GamePlayState.resuming) return;
+    _resumeCountdown = count;
+    _pushHud(force: true);
+  }
+
+  void finishResumeCountdown() {
+    if (_playState != GamePlayState.resuming) return;
     _playState = GamePlayState.playing;
+    _resumeCountdown = 0;
+    resumeEngine();
+    audioService.resumeBgm();
+    _pushHud(force: true);
+  }
+
+  void resumeGame() {
+    if (_playState != GamePlayState.paused &&
+        _playState != GamePlayState.resuming) {
+      return;
+    }
+    _playState = GamePlayState.playing;
+    _resumeCountdown = 0;
     resumeEngine();
     audioService.resumeBgm();
     _pushHud(force: true);
@@ -265,6 +302,9 @@ class HypergridGame extends FlameGame {
     _bossWarningActive = false;
     _bossWarningTimer = 0.0;
     _bossActive = false;
+    _bossRefilling = false;
+    _bossRefillTimer = 0.0;
+    _resumeCountdown = 0;
     _bossComponent.visible = false;
     _bossComponent.isSpellCard = false;
     _background.spellCardActive = false;
@@ -409,7 +449,11 @@ class HypergridGame extends FlameGame {
     _startBossPhase(0);
   }
 
-  void _startBossPhase(int phaseIndex) {
+  void _startBossPhase(
+    int phaseIndex, {
+    bool withRefill = false,
+    int capturedBonus = 0,
+  }) {
     _bossPhaseIndex = phaseIndex;
     final phase = stage.boss.phases[phaseIndex];
     _bossPhaseMaxHp = phase.baseHp * difficulty.hpScale;
@@ -417,9 +461,11 @@ class HypergridGame extends FlameGame {
     _bossPhaseTimer = phase.durationSec;
     _bossPhaseElapsed = 0.0;
     _phaseCleanCapture = true;
+    _bossRefilling = withRefill;
+    _bossRefillTimer = withRefill ? bossPhaseRefillDurationSec : 0.0;
 
     _bossComponent.isSpellCard = phase.isSpellCard;
-    _bossComponent.hpRatio = 1.0;
+    _bossComponent.hpRatio = withRefill ? 0.0 : 1.0;
     _background.spellCardActive = phase.isSpellCard;
 
     _patternRunner = PatternRunner(
@@ -437,8 +483,15 @@ class HypergridGame extends FlameGame {
         speed: 420,
       );
       audioService.playSfx(SfxEffect.spell);
+    } else if (phaseIndex == 0) {
+      _showBanner('${stage.boss.name} // ${phase.title}', duration: 1.8);
+    } else if (capturedBonus > 0) {
+      _showBanner(
+        'SPELL CAPTURADA +$capturedBonus // ${phase.title}',
+        duration: 2.4,
+      );
     } else {
-      _showBanner('FASE ${phase.phaseNumber}/6 // ${phase.title}', duration: 1.8);
+      _showBanner('NUEVA FASE // ${phase.title}', duration: 2.0);
     }
 
     _pushHud(force: true);
@@ -447,7 +500,6 @@ class HypergridGame extends FlameGame {
   void _updateBoss(double dt) {
     final phase = stage.boss.phases[_bossPhaseIndex];
     _bossPhaseElapsed += dt;
-    _bossPhaseTimer = math.max(0.0, _bossPhaseTimer - dt);
 
     // Movimiento suave hacia objetivo de fase
     final target = PatternRunner.computeBossTargetPosition(
@@ -456,6 +508,22 @@ class HypergridGame extends FlameGame {
     );
     _bossComponent.x += (target.x - _bossComponent.x) * math.min(1.0, dt * 3.8);
     _bossComponent.y += (target.y - _bossComponent.y) * math.min(1.0, dt * 3.8);
+
+    // Transición animada de rellenado de barra 0 % -> 100 % al cambiar de fase (Opción 2)
+    if (_bossRefilling) {
+      _bossRefillTimer = math.max(0.0, _bossRefillTimer - dt);
+      final refillRatio =
+          (1.0 - _bossRefillTimer / bossPhaseRefillDurationSec).clamp(0.0, 1.0);
+      _bossComponent.hpRatio = refillRatio;
+      if (_bossRefillTimer <= 0.0) {
+        _bossRefilling = false;
+        _bossComponent.hpRatio = 1.0;
+      }
+      _pushHud(force: true);
+      return;
+    }
+
+    _bossPhaseTimer = math.max(0.0, _bossPhaseTimer - dt);
 
     // Emisión de patrones (intensidad extra bajo 30% en Apoteosis Hypergrid)
     final hpRatio = (_bossPhaseHp / _bossPhaseMaxHp).clamp(0.0, 1.0);
@@ -490,7 +558,7 @@ class HypergridGame extends FlameGame {
   }
 
   void _damageBoss(double damage) {
-    if (!_bossActive) return;
+    if (!_bossActive || _bossRefilling) return;
     _bossPhaseHp -= damage;
     _bossComponent.hitFlash = 0.06;
     _bossComponent.hpRatio = (_bossPhaseHp / _bossPhaseMaxHp).clamp(0.0, 1.0);
@@ -528,17 +596,14 @@ class HypergridGame extends FlameGame {
       speed: 440,
     );
 
-    if (scoreSystem.lastBonusPoints > 0) {
-      _showBanner(
-        'SPELL CAPTURADA +${scoreSystem.lastBonusPoints}',
-        duration: 2.2,
-      );
-    }
-
-    // RN-07: secuencia estricta 1 -> 2 -> 3 -> 4 -> 5 -> 6
+    // RN-07: secuencia estricta 1 -> 2 -> 3 -> 4 -> 5 -> 6 (con rellenado animado Opción 2)
     if (_bossPhaseIndex + 1 < stage.boss.phases.length) {
       audioService.playSfx(SfxEffect.phaseClear);
-      _startBossPhase(_bossPhaseIndex + 1);
+      _startBossPhase(
+        _bossPhaseIndex + 1,
+        withRefill: true,
+        capturedBonus: scoreSystem.lastBonusPoints,
+      );
     } else {
       _completeStage();
     }
@@ -645,9 +710,14 @@ class HypergridGame extends FlameGame {
       bossTotalPhases: stage.boss.phases.length,
       bossPhaseTitle: phase.title,
       bossIsSpellCard: phase.isSpellCard,
-      bossHpRatio:
-          _bossActive ? (_bossPhaseHp / _bossPhaseMaxHp).clamp(0.0, 1.0) : 1.0,
+      bossHpRatio: _bossActive
+          ? (_bossRefilling
+              ? _bossComponent.hpRatio
+              : (_bossPhaseHp / _bossPhaseMaxHp).clamp(0.0, 1.0))
+          : 1.0,
       bossTimerSec: _bossTimerOrDefault(phase.durationSec),
+      bossRefilling: _bossRefilling,
+      resumeCountdown: _resumeCountdown,
       bannerText: _bannerText,
       activeEnemyBullets: enemyBullets.activeCount,
       enemyBulletCapacity: enemyBullets.capacity,
