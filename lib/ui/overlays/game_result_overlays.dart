@@ -54,9 +54,10 @@ class GameModalOverlay extends StatelessWidget {
       color: const Color(0xCC040710),
       alignment: Alignment.center,
       padding: const EdgeInsets.all(24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 340),
-        child: Container(
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
             color: HypergridTheme.surface,
@@ -154,6 +155,7 @@ class GameModalOverlay extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -168,12 +170,15 @@ class _StatRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: const TextStyle(color: HypergridTheme.textMuted, fontSize: 13),
+          Expanded(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: HypergridTheme.textMuted, fontSize: 13),
+            ),
           ),
+          const SizedBox(width: 8),
           Text(
             value,
             style: const TextStyle(

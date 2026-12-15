@@ -1,0 +1,294 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hypergrid/domain/content/stages_catalog.dart';
+import 'package:hypergrid/domain/engine/arena_constants.dart';
+import 'package:hypergrid/domain/engine/bullet_pool.dart';
+import 'package:hypergrid/domain/engine/collision_system.dart';
+import 'package:hypergrid/domain/engine/pattern_runner.dart';
+import 'package:hypergrid/domain/models/difficulty.dart';
+import 'package:hypergrid/domain/models/stage_models.dart';
+import 'package:hypergrid/game/hud_snapshot.dart';
+import 'package:hypergrid/game/hypergrid_game.dart';
+import 'package:hypergrid/services/audio_service.dart';
+import 'package:hypergrid/services/storage_service.dart';
+import 'package:hypergrid/ui/screens/game_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  Future<(StorageService, AudioService)> createServices() async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    return (
+      StorageService.fromPreferences(prefs),
+      AudioService(enabled: false),
+    );
+  }
+
+  group('CP-02, CP-04, CP-05 y CP-08: Simulación integrada en HypergridGame', () {
+    testWidgets('Focus toggle, bomba limpia balas y bloquea con 0 bombas',
+        (tester) async {
+      final (storage, audio) = await createServices();
+      final game = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.normal,
+        storageService: storage,
+        audioService: audio,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameScreen(
+            stageNumber: 1,
+            difficulty: Difficulty.normal,
+            storageService: storage,
+            audioService: audio,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Verificar estado inicial de HypergridGame independiente
+      await game.onLoad();
+      expect(game.hudNotifier.value.isFocused, isFalse);
+      game.toggleFocus();
+      expect(game.hudNotifier.value.isFocused, isTrue);
+      game.toggleFocus();
+      expect(game.hudNotifier.value.isFocused, isFalse);
+
+      // Poblar balas enemigas y activar bomba (RF-14, RN-06)
+      for (int i = 0; i < 20; i++) {
+        game.enemyBullets.spawn(
+          x: 180,
+          y: 250,
+          vx: 0,
+          vy: 50,
+          radius: 4,
+          shape: BulletShape.orb,
+          colorArgb: 0xFF00F0FF,
+        );
+      }
+      expect(game.enemyBullets.activeCount, 20);
+      expect(game.hudNotifier.value.bombs, 3);
+
+      game.triggerBomb();
+      expect(game.hudNotifier.value.bombs, 2);
+      expect(game.enemyBullets.activeCount, 0);
+      expect(game.hudNotifier.value.score, greaterThan(0));
+
+      // Mientras la bomba sigue activa, no consume otra (RN-06)
+      game.triggerBomb();
+      expect(game.hudNotifier.value.bombs, 2);
+
+      // Avanzar hasta agotar las 2 bombas restantes y verificar bloqueo en 0
+      for (int b = 0; b < 2; b++) {
+        for (int f = 0; f < 40; f++) {
+          game.update(0.05);
+        }
+        game.triggerBomb();
+      }
+      expect(game.hudNotifier.value.bombs, 0);
+      for (int f = 0; f < 40; f++) {
+        game.update(0.05);
+      }
+      game.triggerBomb();
+      expect(game.hudNotifier.value.bombs, 0);
+    });
+
+    test('Perder las 3 vidas lleva a Game Over y guarda puntaje si aplica (CP-04)',
+        () async {
+      final (storage, audio) = await createServices();
+      final game = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.normal,
+        storageService: storage,
+        audioService: audio,
+      );
+      await game.onLoad();
+
+      // Sumar algo de puntaje antes de morir
+      game.scoreSystem.addEnemyKill(2000);
+
+      for (int hit = 0; hit < 3; hit++) {
+        // Avanzar invulnerabilidad tras el golpe previo
+        for (int f = 0; f < 50; f++) {
+          game.update(0.05);
+        }
+        game.enemyBullets.spawn(
+          x: ArenaConstants.playerStartX,
+          y: ArenaConstants.playerStartY,
+          vx: 0,
+          vy: 0,
+          radius: 4,
+          shape: BulletShape.orb,
+          colorArgb: 0xFFFF2A85,
+        );
+        game.update(0.016);
+      }
+
+      expect(game.playState, GamePlayState.gameOver);
+      expect(game.hudNotifier.value.lives, 0);
+      expect(
+        storage.data.highScoreFor(1, Difficulty.normal),
+        greaterThan(0),
+      );
+    });
+
+    testWidgets('Pausa automática al cambiar ciclo de vida Android (CP-08, RN-10)',
+        (tester) async {
+      final (storage, audio) = await createServices();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameScreen(
+            stageNumber: 1,
+            difficulty: Difficulty.normal,
+            storageService: storage,
+            audioService: audio,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 80));
+
+      expect(find.text('PAUSA'), findsNothing);
+
+      // Simular envío de la app a segundo plano y regreso en Android (RN-10)
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      // Al volver al primer plano, la partida permanece pausada esperando reanudación manual
+      expect(find.text('PAUSA'), findsOneWidget);
+      expect(find.text('REANUDAR'), findsOneWidget);
+
+      await tester.tap(find.text('REANUDAR'));
+      await tester.pump();
+      expect(find.text('PAUSA'), findsNothing);
+    });
+  });
+
+  group('CP-06: Progresión secuencial oleadas -> jefe -> 6 fases -> victoria', () {
+    test('Completar las 6 fases por tiempo/daño finaliza Escenario 1 y desbloquea Escenario 2',
+        () async {
+      final (storage, audio) = await createServices();
+      final game = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.easy,
+        storageService: storage,
+        audioService: audio,
+      );
+      await game.onLoad();
+
+      // Mantener al jugador disparando y en zona segura mientras pasan oleadas + 6 fases
+      game.setArenaTouching(true);
+      final observedPhases = <int>[];
+
+      // Simular hasta completar (límite generoso de 8000 pasos de 0.05s = 400s virtuales)
+      for (int step = 0; step < 8000; step++) {
+        // Mantener invulnerabilidad en simulación de recorrido completo de fases
+        game.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          30,
+        );
+        game.update(0.05);
+        final hud = game.hudNotifier.value;
+        if (hud.bossActive) {
+          if (observedPhases.isEmpty ||
+              observedPhases.last != hud.bossPhaseNumber) {
+            observedPhases.add(hud.bossPhaseNumber);
+          }
+        }
+        if (game.playState == GamePlayState.stageClear) {
+          break;
+        }
+      }
+
+      expect(observedPhases, [1, 2, 3, 4, 5, 6]);
+      expect(game.playState, GamePlayState.stageClear);
+      expect(storage.data.unlockedStageMax, 2);
+      expect(storage.data.isBossDefeated(1, Difficulty.easy), isTrue);
+    });
+
+    test('Derrotar Jefe 6 culmina en finalVictory', () async {
+      final (storage, audio) = await createServices();
+      final game = HypergridGame(
+        stageNumber: 6,
+        difficulty: Difficulty.easy,
+        storageService: storage,
+        audioService: audio,
+      );
+      await game.onLoad();
+      game.setArenaTouching(true);
+
+      final observedPhases = <int>[];
+      for (int step = 0; step < 9000; step++) {
+        game.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          30,
+        );
+        game.update(0.05);
+        final hud = game.hudNotifier.value;
+        if (hud.bossActive &&
+            (observedPhases.isEmpty ||
+                observedPhases.last != hud.bossPhaseNumber)) {
+          observedPhases.add(hud.bossPhaseNumber);
+        }
+        if (game.playState == GamePlayState.finalVictory) {
+          break;
+        }
+      }
+
+      expect(observedPhases, [1, 2, 3, 4, 5, 6]);
+      expect(game.playState, GamePlayState.finalVictory);
+      expect(storage.data.isBossDefeated(6, Difficulty.easy), isTrue);
+    });
+  });
+
+  group('CP-11: Estrés de CPU y BulletPool en Difícil (800 balas)', () {
+    test('600 frames en Apoteosis Hypergrid (Difícil) mantienen costo lógico < 2 ms/frame',
+        () {
+      final finalPhase = StagesCatalog.byNumber(6).boss.phases.last;
+      final pool = BulletPool(
+        capacity: Difficulty.hard.enemyBulletPoolCapacity,
+      );
+      final runner = PatternRunner(
+        difficulty: Difficulty.hard,
+        emitters: finalPhase.emitters,
+      );
+
+      int peakActive = 0;
+      final sw = Stopwatch()..start();
+
+      for (int frame = 0; frame < 600; frame++) {
+        runner.update(
+          dt: 1 / 60,
+          originX: 180,
+          originY: 124,
+          playerX: 180,
+          playerY: 520,
+          pool: pool,
+          intensityMultiplier: 1.22,
+        );
+        pool.update(1 / 60);
+        CollisionSystem.evaluatePlayerBullets(
+          playerX: 180,
+          playerY: 520,
+          invulnerable: true,
+          enemyBullets: pool,
+        );
+        if (pool.activeCount > peakActive) {
+          peakActive = pool.activeCount;
+        }
+      }
+
+      sw.stop();
+      final avgMsPerFrame = sw.elapsedMicroseconds / 1000.0 / 600.0;
+
+      // En Difícil debe superar holgadamente 300 proyectiles simultáneos sin exceder 800
+      expect(peakActive, greaterThan(300));
+      expect(peakActive, lessThanOrEqualTo(800));
+      // Presupuesto total por frame a 60 FPS es 16.6 ms; la lógica debe quedar muy por debajo
+      expect(avgMsPerFrame, lessThan(2.0));
+    });
+  });
+}
