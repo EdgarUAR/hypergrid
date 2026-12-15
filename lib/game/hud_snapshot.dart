@@ -1,0 +1,75 @@
+import '../domain/models/difficulty.dart';
+
+/// Estado macro de la sesión de combate.
+enum GamePlayState {
+  playing,
+  paused,
+  stageClear,
+  gameOver,
+  finalVictory,
+}
+
+/// Instantánea inmutable que alimenta el HUD Flutter vía ValueNotifier (D-04).
+class HudSnapshot {
+  const HudSnapshot({
+    required this.stageNumber,
+    required this.sectorName,
+    required this.stageTitle,
+    required this.themeColorArgb,
+    required this.difficulty,
+    required this.score,
+    required this.graze,
+    required this.comboCount,
+    required this.comboMultiplier,
+    required this.lives,
+    required this.bombs,
+    required this.isFocused,
+    required this.bossActive,
+    required this.bossWarningActive,
+    required this.bossName,
+    required this.bossSubtitle,
+    required this.bossPhaseNumber,
+    required this.bossTotalPhases,
+    required this.bossPhaseTitle,
+    required this.bossIsSpellCard,
+    required this.bossHpRatio,
+    required this.bossTimerSec,
+    required this.bannerText,
+    required this.activeEnemyBullets,
+    required this.enemyBulletCapacity,
+    required this.playState,
+    required this.spellCardsCaptured,
+    required this.isNewHighScore,
+    required this.waveProgress,
+  });
+
+  final int stageNumber;
+  final String sectorName;
+  final String stageTitle;
+  final int themeColorArgb;
+  final Difficulty difficulty;
+  final int score;
+  final int graze;
+  final int comboCount;
+  final double comboMultiplier;
+  final int lives;
+  final int bombs;
+  final bool isFocused;
+  final bool bossActive;
+  final bool bossWarningActive;
+  final String bossName;
+  final String bossSubtitle;
+  final int bossPhaseNumber;
+  final int bossTotalPhases;
+  final String bossPhaseTitle;
+  final bool bossIsSpellCard;
+  final double bossHpRatio;
+  final double bossTimerSec;
+  final String? bannerText;
+  final int activeEnemyBullets;
+  final int enemyBulletCapacity;
+  final GamePlayState playState;
+  final int spellCardsCaptured;
+  final bool isNewHighScore;
+  final double waveProgress;
+}
