@@ -93,11 +93,10 @@ class HypergridGame extends FlameGame {
   bool _phaseCleanCapture = true;
   PatternRunner? _patternRunner;
 
-  // Banner, cuenta regresiva y throttling de HUD
+  // Banner y throttling de HUD
   String? _bannerText;
   double _bannerTimer = 0.0;
   double _hudSyncAccum = 0.0;
-  int _resumeCountdown = 0;
   bool _isNewHighScore = false;
 
   GamePlayState get playState => _playState;
@@ -128,7 +127,6 @@ class HypergridGame extends FlameGame {
       bossHpRatio: 1.0,
       bossTimerSec: stage.boss.phases.first.durationSec,
       bossRefilling: false,
-      resumeCountdown: 0,
       bannerText: '${stage.sectorName} // ${stage.title}',
       activeEnemyBullets: 0,
       enemyBulletCapacity: difficulty.enemyBulletPoolCapacity,
@@ -239,48 +237,17 @@ class HypergridGame extends FlameGame {
   }
 
   void pauseGame() {
-    if (_playState != GamePlayState.playing &&
-        _playState != GamePlayState.resuming) {
-      return;
-    }
+    if (_playState != GamePlayState.playing) return;
     _playState = GamePlayState.paused;
-    _resumeCountdown = 0;
     _isTouchingArena = false;
     pauseEngine();
     audioService.pauseBgm();
     _pushHud(force: true);
   }
 
-  /// Inicia la cuenta regresiva visual antes de soltar de nuevo la simulación (MNT-03).
-  void beginResumeCountdown(int count) {
-    if (_playState != GamePlayState.paused) return;
-    _playState = GamePlayState.resuming;
-    _resumeCountdown = count;
-    _pushHud(force: true);
-  }
-
-  void updateResumeCountdown(int count) {
-    if (_playState != GamePlayState.resuming) return;
-    _resumeCountdown = count;
-    _pushHud(force: true);
-  }
-
-  void finishResumeCountdown() {
-    if (_playState != GamePlayState.resuming) return;
-    _playState = GamePlayState.playing;
-    _resumeCountdown = 0;
-    resumeEngine();
-    audioService.resumeBgm();
-    _pushHud(force: true);
-  }
-
   void resumeGame() {
-    if (_playState != GamePlayState.paused &&
-        _playState != GamePlayState.resuming) {
-      return;
-    }
+    if (_playState != GamePlayState.paused) return;
     _playState = GamePlayState.playing;
-    _resumeCountdown = 0;
     resumeEngine();
     audioService.resumeBgm();
     _pushHud(force: true);
@@ -304,7 +271,6 @@ class HypergridGame extends FlameGame {
     _bossActive = false;
     _bossRefilling = false;
     _bossRefillTimer = 0.0;
-    _resumeCountdown = 0;
     _bossComponent.visible = false;
     _bossComponent.isSpellCard = false;
     _background.spellCardActive = false;
@@ -717,7 +683,6 @@ class HypergridGame extends FlameGame {
           : 1.0,
       bossTimerSec: _bossTimerOrDefault(phase.durationSec),
       bossRefilling: _bossRefilling,
-      resumeCountdown: _resumeCountdown,
       bannerText: _bannerText,
       activeEnemyBullets: enemyBullets.activeCount,
       enemyBulletCapacity: enemyBullets.capacity,

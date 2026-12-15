@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,7 +34,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   late int _currentStage;
   late HypergridGame _game;
   int? _activeDragPointerId;
-  Timer? _resumeTimer;
 
   @override
   void initState() {
@@ -55,36 +52,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     );
   }
 
-  void _cancelResumeTimer() {
-    _resumeTimer?.cancel();
-    _resumeTimer = null;
-  }
-
   void _pauseGameCleanly() {
-    _cancelResumeTimer();
     _activeDragPointerId = null;
     _game.pauseGame();
-  }
-
-  void _startResumeCountdown() {
-    if (_game.playState != GamePlayState.paused) return;
-    _cancelResumeTimer();
-    int remaining = 3;
-    _game.beginResumeCountdown(remaining);
-    _resumeTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      remaining--;
-      if (remaining >= 1) {
-        _game.updateResumeCountdown(remaining);
-      } else {
-        timer.cancel();
-        _resumeTimer = null;
-        _game.finishResumeCountdown();
-      }
-    });
   }
 
   Future<void> _updateQuickSettings(SettingsData next) async {
@@ -106,7 +76,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _cancelResumeTimer();
     WidgetsBinding.instance.removeObserver(this);
     widget.audioService.playBgm(BgmTrack.menu);
     super.dispose();
@@ -117,7 +86,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       Navigator.of(context).pop();
       return;
     }
-    _cancelResumeTimer();
     setState(() {
       _activeDragPointerId = null;
       _currentStage++;
@@ -131,8 +99,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (_game.playState == GamePlayState.playing ||
-            _game.playState == GamePlayState.resuming) {
+        if (_game.playState == GamePlayState.playing) {
           _pauseGameCleanly();
         } else {
           Navigator.of(context).pop();
@@ -196,7 +163,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   onTriggerBomb: _game.triggerBomb,
                 ),
 
-                // Overlays modales (Pausa con ajustes rápidos / Victoria / Game Over)
+                // Overlays modales (Pausa con submenú de ajustes / Victoria / Game Over)
                 ValueListenableBuilder<HudSnapshot>(
                   valueListenable: _game.hudNotifier,
                   builder: (context, hud, _) {
@@ -204,17 +171,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       hud: hud,
                       settings: widget.storageService.data.settings,
                       onSettingsChanged: _updateQuickSettings,
-                      onResume: _startResumeCountdown,
+                      onResume: _game.resumeGame,
                       onRestart: () {
-                        _cancelResumeTimer();
                         _activeDragPointerId = null;
                         _game.restartStage();
                       },
                       onNextStage: _goToNextStage,
-                      onExitToMenu: () {
-                        _cancelResumeTimer();
-                        Navigator.of(context).pop();
-                      },
+                      onExitToMenu: () => Navigator.of(context).pop(),
                     );
                   },
                 ),

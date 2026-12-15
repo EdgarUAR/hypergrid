@@ -172,56 +172,6 @@ class GameHudOverlay extends StatelessWidget {
                   ),
                 ),
 
-              // Cuenta regresiva 3 · 2 · 1 al reanudar desde pausa (MNT-03)
-              if (hud.playState == GamePlayState.resuming)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: Container(
-                      color: const Color(0x88040710),
-                      alignment: Alignment.center,
-                      child: Container(
-                        width: 150,
-                        height: 150,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xDD091124),
-                          border: Border.all(color: themeColor, width: 2.6),
-                          boxShadow: [
-                            BoxShadow(
-                              color: themeColor.withValues(alpha: 0.42),
-                              blurRadius: 24,
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              '${hud.resumeCountdown}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 54,
-                                fontWeight: FontWeight.w900,
-                                height: 1.0,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'PREPÁRATE',
-                              style: TextStyle(
-                                color: themeColor,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.4,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
               // Botón dedicado FOCUS (esquina inferior izquierda, interruptor toggle)
               if (hud.playState == GamePlayState.playing)
                 Positioned(

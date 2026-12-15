@@ -141,7 +141,7 @@ void main() {
     });
 
     testWidgets(
-        'Pausa con botón Opción A, ajustes rápidos y cuenta regresiva 3-2-1 al reanudar (CP-08, MNT-03)',
+        'Pausa con botón Opción A, submenú AJUSTES y reanudación inmediata (CP-08, MNT-04)',
         (tester) async {
       final (storage, audio) = await createServices();
       await tester.pumpWidget(
@@ -164,27 +164,33 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
 
-      // Menú de pausa muestra controles rápidos sin revelar total de fases
+      // Vista principal de pausa limpia con botón AJUSTES (sin sliders expuestos)
       expect(find.text('PAUSA'), findsOneWidget);
-      expect(find.text('AJUSTES RÁPIDOS'), findsOneWidget);
+      expect(find.text('REANUDAR'), findsOneWidget);
+      expect(find.text('AJUSTES'), findsOneWidget);
+      expect(find.text('Música'), findsNothing);
+      expect(find.text('SFX'), findsNothing);
+      expect(find.text('Sensibilidad'), findsNothing);
+
+      // Abrir submenú AJUSTES
+      await tester.tap(find.text('AJUSTES'));
+      await tester.pump();
+      expect(find.text('AJUSTES'), findsOneWidget);
       expect(find.text('Música'), findsOneWidget);
       expect(find.text('SFX'), findsOneWidget);
       expect(find.text('Sensibilidad'), findsOneWidget);
+      expect(find.text('VOLVER A PAUSA'), findsOneWidget);
+
+      // Regresar al menú principal de pausa
+      await tester.tap(find.text('VOLVER A PAUSA'));
+      await tester.pump();
+      expect(find.text('PAUSA'), findsOneWidget);
       expect(find.text('REANUDAR'), findsOneWidget);
 
+      // Reanudación inmediata sin cuenta regresiva
       await tester.tap(find.text('REANUDAR'));
       await tester.pump();
       expect(find.text('PAUSA'), findsNothing);
-      expect(find.text('PREPÁRATE'), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
-
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('2'), findsOneWidget);
-
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('1'), findsOneWidget);
-
-      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('PREPÁRATE'), findsNothing);
       expect(find.bySemanticsLabel('Pausar partida'), findsOneWidget);
     });
