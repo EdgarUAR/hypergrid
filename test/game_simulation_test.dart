@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -350,6 +352,7 @@ void main() {
       final audio = AudioService(enabled: false);
       await audio.init(const SettingsData());
       await audio.playBgm(BgmTrack.stage);
+      audio.preloadBgm(BgmTrack.forBossStage(1));
       audio.playSfx(SfxEffect.shot);
       await audio.pauseBgm();
       await audio.resumeBgm();
@@ -357,6 +360,45 @@ void main() {
         const SettingsData(musicVolume: 0.5, sfxVolume: 0.8),
       );
       await audio.dispose();
+    });
+
+    test('Cada jefe tiene soundtrack único y todos los WAV repiten con continuidad sin salto (MNT-02)',
+        () {
+      final bossTracks = [
+        for (int stage = 1; stage <= 6; stage++) BgmTrack.forBossStage(stage),
+      ];
+      expect(bossTracks.toSet().length, 6);
+      expect(
+        bossTracks.map((t) => t.assetPath).toSet().length,
+        6,
+      );
+
+      for (final track in BgmTrack.values) {
+        final file = File('assets/${track.assetPath}');
+        expect(file.existsSync(), isTrue, reason: 'Falta ${file.path}');
+
+        final bytes = file.readAsBytesSync();
+        expect(bytes.length, greaterThan(44));
+        final bd = ByteData.sublistView(bytes);
+        final sampleRate = bd.getUint32(24, Endian.little);
+        final dataLen = bytes.length - 44;
+        final durationSec = dataLen / (sampleRate * 2);
+        expect(
+          durationSec,
+          greaterThanOrEqualTo(30.0),
+          reason: '${track.assetPath} dura menos de 30s',
+        );
+
+        final firstSample = bd.getInt16(44, Endian.little) / 32768.0;
+        final lastSample =
+            bd.getInt16(bytes.length - 2, Endian.little) / 32768.0;
+        expect(
+          (lastSample - firstSample).abs(),
+          lessThan(0.12),
+          reason:
+              '${track.assetPath} presenta salto en la unión de bucle: $lastSample -> $firstSample',
+        );
+      }
     });
   });
 }

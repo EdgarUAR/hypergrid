@@ -170,6 +170,7 @@ class HypergridGame extends FlameGame {
 
     _showBanner('${stage.sectorName} // ${stage.title}', duration: 2.6);
     audioService.playBgm(BgmTrack.stage);
+    audioService.preloadBgm(BgmTrack.forBossStage(stageNumber));
     _pushHud(force: true);
   }
 
@@ -332,9 +333,7 @@ class HypergridGame extends FlameGame {
       _bossWarningTimer = 2.2;
       _showBanner('WARNING // ${stage.boss.name}', duration: 2.2);
       audioService.playSfx(SfxEffect.spell);
-      audioService.playBgm(
-        stageNumber == 6 ? BgmTrack.finalBoss : BgmTrack.boss,
-      );
+      audioService.playBgm(BgmTrack.forBossStage(stageNumber));
       _pushHud(force: true);
     } else if (_bossWarningActive) {
       _bossWarningTimer -= clampedDt;

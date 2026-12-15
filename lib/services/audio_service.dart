@@ -4,15 +4,31 @@ import 'package:audioplayers/audioplayers.dart';
 
 import '../domain/models/save_data.dart';
 
-/// Pistas musicales disponibles en `assets/audio/`.
+/// Pistas musicales disponibles en `assets/audio/` (menú, escenario y 1 por cada jefe).
 enum BgmTrack {
   menu('audio/bgm_menu.wav'),
   stage('audio/bgm_stage.wav'),
-  boss('audio/bgm_boss.wav'),
-  finalBoss('audio/bgm_final_boss.wav');
+  boss1('audio/bgm_boss_1.wav'),
+  boss2('audio/bgm_boss_2.wav'),
+  boss3('audio/bgm_boss_3.wav'),
+  boss4('audio/bgm_boss_4.wav'),
+  boss5('audio/bgm_boss_5.wav'),
+  boss6('audio/bgm_boss_6.wav');
 
   const BgmTrack(this.assetPath);
   final String assetPath;
+
+  /// Devuelve el soundtrack independiente asignado al jefe del escenario [stageNumber].
+  static BgmTrack forBossStage(int stageNumber) {
+    return switch (stageNumber.clamp(1, 6)) {
+      1 => BgmTrack.boss1,
+      2 => BgmTrack.boss2,
+      3 => BgmTrack.boss3,
+      4 => BgmTrack.boss4,
+      5 => BgmTrack.boss5,
+      _ => BgmTrack.boss6,
+    };
+  }
 }
 
 /// Efectos de sonido de combate con cooldown calibrado para Android (RF-18, RNF-07).
@@ -73,15 +89,7 @@ class AudioService {
 
     try {
       await AudioCache.instance.load(BgmTrack.menu.assetPath);
-      unawaited(
-        AudioCache.instance
-            .loadAll([
-              BgmTrack.stage.assetPath,
-              BgmTrack.boss.assetPath,
-              BgmTrack.finalBoss.assetPath,
-            ])
-            .catchError((_) => <Uri>[]),
-      );
+      preloadBgm(BgmTrack.stage);
 
       final bgm = AudioPlayer(playerId: 'hypergrid_bgm');
       await bgm.setAudioContext(_bgmContext);
@@ -112,6 +120,16 @@ class AudioService {
     } catch (_) {
       _initialized = false;
     }
+  }
+
+  /// Pre-carga una pista BGM en segundo plano sin bloquear el hilo principal.
+  void preloadBgm(BgmTrack track) {
+    if (!enabled) return;
+    unawaited(
+      AudioCache.instance
+          .load(track.assetPath)
+          .catchError((_) => Uri()),
+    );
   }
 
   Future<void> applySettings(SettingsData settings) async {

@@ -2,8 +2,10 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-/// Generador reproducible de SFX y música synthwave / danmaku local (P-05, MNT-01).
+/// Generador reproducible de SFX y música synthwave / danmaku local (P-05, MNT-02).
 /// Produce archivos WAV PCM 16-bit mono 22050 Hz en `assets/audio/`.
+/// Cada pista musical usa síntesis con precalentamiento + wrap-around crossfade y
+/// cadencia armónica (turnaround V7 -> I) para repetir sin salto audible.
 void main() {
   final outDir = Directory('assets/audio');
   if (!outDir.existsSync()) {
@@ -77,21 +79,27 @@ void main() {
   );
 
   // =========================================================================
-  // 2) Composiciones musicales multi-sección (~33 a 41 s por pista)
+  // 2) 8 Pistas musicales multi-sección con enlace continuo sin salto
   // =========================================================================
   _writeWav('assets/audio/bgm_menu.wav', _buildMenuTrack());
   _writeWav('assets/audio/bgm_stage.wav', _buildStageTrack());
-  _writeWav('assets/audio/bgm_boss.wav', _buildBossTrack());
-  _writeWav('assets/audio/bgm_final_boss.wav', _buildFinalBossTrack());
+  _writeWav('assets/audio/bgm_boss_1.wav', _buildBoss1Track());
+  _writeWav('assets/audio/bgm_boss_2.wav', _buildBoss2Track());
+  _writeWav('assets/audio/bgm_boss_3.wav', _buildBoss3Track());
+  _writeWav('assets/audio/bgm_boss_4.wav', _buildBoss4Track());
+  _writeWav('assets/audio/bgm_boss_5.wav', _buildBoss5Track());
+  _writeWav('assets/audio/bgm_boss_6.wav', _buildBoss6Track());
 
-  stdout.writeln('Audio sintetizado (SFX + BGM multi-seccion) generado en assets/audio/.');
+  stdout.writeln(
+    'Audio sintetizado generado: 8 SFX + 8 pistas BGM (menu, stage, boss 1..6).',
+  );
 }
 
 const int _sampleRate = 22050;
 
 enum _Wave { sine, square, triangle, saw }
 
-enum _LeadVoice { synthPad, chiptuneBright, zunBrass, hyperSaw }
+enum _LeadVoice { synthPad, chiptuneBright, crystalBell, zunBrass, voidSynth, hyperSaw }
 
 class _Bar {
   const _Bar({
@@ -103,28 +111,17 @@ class _Bar {
     this.fillAtEnd = false,
   });
 
-  /// Nota fundamental del bajo en MIDI.
   final int bass;
-
-  /// Acorde en MIDI para el arpegio en semicorcheas.
   final List<int> chord;
-
-  /// 8 corcheas: `0` = silencio, `-1` = sostener nota previa, `>0` = MIDI nueva.
   final List<int> lead;
-
-  /// 8 corcheas opcionales de contramelodía / armonía.
   final List<int>? harmony;
-
-  /// 0 = verso/suave, 1 = desarrollo, 2 = clímax/estribillo.
   final int drive;
-
-  /// Redoble de caja/tom al final del compás.
   final bool fillAtEnd;
 }
 
 // ===========================================================================
-// Pista 1: BGM MENU — 116 BPM, 16 compases (~33.1 s), La menor synthwave
-// Estructura: A (4) -> A' (4) -> B puente (4) -> C estribillo cálido (4)
+// BGM MENU — 116 BPM, 16 compases (~33.1 s), La menor synthwave
+// Turnaround final E7 (G# -> B -> E) resuelve continuo en Am del compás 1
 // ===========================================================================
 Float64List _buildMenuTrack() {
   const am = [57, 60, 64, 69];
@@ -135,13 +132,11 @@ Float64List _buildMenuTrack() {
   const e7 = [52, 56, 59, 64];
 
   const bars = <_Bar>[
-    // Sección A: intro atmosférica suave
-    _Bar(bass: 45, chord: am, lead: [69, -1, 72, 76, -1, 74, 72, 0], drive: 0),
-    _Bar(bass: 41, chord: fM, lead: [69, -1, 72, 74, -1, 72, 69, 0], drive: 0),
+    _Bar(bass: 45, chord: am, lead: [69, -1, 72, 76, -1, 74, 72, 71], drive: 0),
+    _Bar(bass: 41, chord: fM, lead: [69, -1, 72, 74, -1, 72, 69, 67], drive: 0),
     _Bar(bass: 48, chord: cM, lead: [72, -1, 76, 79, -1, 76, 74, 72], drive: 0),
-    _Bar(bass: 43, chord: gM, lead: [71, -1, 74, 72, 71, -1, 67, 0], drive: 0, fillAtEnd: true),
+    _Bar(bass: 43, chord: gM, lead: [71, -1, 74, 72, 71, -1, 67, 68], drive: 0, fillAtEnd: true),
 
-    // Sección A': entra pulso completo y armonía sutil
     _Bar(
       bass: 45,
       chord: am,
@@ -152,8 +147,8 @@ Float64List _buildMenuTrack() {
     _Bar(
       bass: 41,
       chord: fM,
-      lead: [79, 77, 76, 72, 74, -1, 72, 0],
-      harmony: [72, -1, 72, 69, 69, -1, 69, 0],
+      lead: [79, 77, 76, 72, 74, -1, 72, 69],
+      harmony: [72, -1, 72, 69, 69, -1, 69, 65],
       drive: 1,
     ),
     _Bar(
@@ -166,19 +161,17 @@ Float64List _buildMenuTrack() {
     _Bar(
       bass: 43,
       chord: gM,
-      lead: [74, -1, 76, 74, 71, -1, 0, 69],
-      harmony: [71, -1, 71, 71, 67, -1, 0, 64],
+      lead: [74, -1, 76, 74, 71, -1, 72, 69],
+      harmony: [71, -1, 71, 71, 67, -1, 67, 64],
       drive: 1,
       fillAtEnd: true,
     ),
 
-    // Sección B: puente melódico Dm -> Am -> F -> E7
     _Bar(bass: 38, chord: dm, lead: [74, -1, 77, 76, 74, 72, 74, -1], drive: 1),
-    _Bar(bass: 45, chord: am, lead: [72, -1, 76, 79, 76, 74, 72, 0], drive: 1),
+    _Bar(bass: 45, chord: am, lead: [72, -1, 76, 79, 76, 74, 72, 71], drive: 1),
     _Bar(bass: 41, chord: fM, lead: [77, -1, 76, 74, 72, 74, 76, -1], drive: 1),
     _Bar(bass: 40, chord: e7, lead: [76, -1, 74, 72, 71, -1, 76, 79], drive: 2, fillAtEnd: true),
 
-    // Sección C: clímax synthwave luminoso y resolución hacia el bucle
     _Bar(
       bass: 45,
       chord: am,
@@ -189,8 +182,8 @@ Float64List _buildMenuTrack() {
     _Bar(
       bass: 41,
       chord: fM,
-      lead: [81, -1, 79, 77, 76, 74, 72, 0],
-      harmony: [77, -1, 76, 74, 72, 69, 69, 0],
+      lead: [81, -1, 79, 77, 76, 74, 72, 69],
+      harmony: [77, -1, 76, 74, 72, 69, 69, 65],
       drive: 2,
     ),
     _Bar(
@@ -200,11 +193,12 @@ Float64List _buildMenuTrack() {
       harmony: [74, -1, 71, 71, 67, 71, 74, 74],
       drive: 2,
     ),
+    // Cierre en tono de enlace dominante E7 -> Am (69)
     _Bar(
       bass: 40,
       chord: e7,
-      lead: [76, -1, 74, 71, 69, -1, 0, 0],
-      harmony: [71, -1, 68, 68, 64, -1, 0, 0],
+      lead: [76, -1, 74, 71, 68, 71, 74, 71],
+      harmony: [71, -1, 68, 64, 64, 68, 71, 68],
       drive: 1,
       fillAtEnd: true,
     ),
@@ -220,8 +214,8 @@ Float64List _buildMenuTrack() {
 }
 
 // ===========================================================================
-// Pista 2: BGM STAGE — 142 BPM, 24 compases (~40.5 s), Mi menor danmaku
-// Estructura: A (4) -> A' (4) -> B puente (4) -> B' tensión (4) -> C estribillo (8)
+// BGM STAGE — 142 BPM, 24 compases (~40.5 s), Mi menor danmaku
+// Turnaround final B7 (F# -> A -> B) resuelve en Mi (76)
 // ===========================================================================
 Float64List _buildStageTrack() {
   const em = [52, 55, 59, 64];
@@ -233,13 +227,11 @@ Float64List _buildStageTrack() {
   const b7 = [47, 51, 54, 59];
 
   const bars = <_Bar>[
-    // A: entrada rítmica directa en Em -> C -> D -> B7
-    _Bar(bass: 40, chord: em, lead: [76, 0, 79, 83, 81, 79, 78, 76], drive: 1),
-    _Bar(bass: 36, chord: cM, lead: [79, 0, 81, 84, 83, 79, 76, 0], drive: 1),
-    _Bar(bass: 38, chord: dM, lead: [78, 0, 81, 86, 84, 81, 79, 78], drive: 1),
-    _Bar(bass: 35, chord: b7, lead: [75, -1, 78, 83, 81, 79, 78, 0], drive: 1, fillAtEnd: true),
+    _Bar(bass: 40, chord: em, lead: [76, -1, 79, 83, 81, 79, 78, 76], drive: 1),
+    _Bar(bass: 36, chord: cM, lead: [79, -1, 81, 84, 83, 79, 76, 74], drive: 1),
+    _Bar(bass: 38, chord: dM, lead: [78, -1, 81, 86, 84, 81, 79, 78], drive: 1),
+    _Bar(bass: 35, chord: b7, lead: [75, -1, 78, 83, 81, 79, 78, 75], drive: 1, fillAtEnd: true),
 
-    // A': respuesta aguda con armonía
     _Bar(
       bass: 40,
       chord: em,
@@ -250,8 +242,8 @@ Float64List _buildStageTrack() {
     _Bar(
       bass: 36,
       chord: cM,
-      lead: [84, 83, 79, 76, 79, 83, 84, 0],
-      harmony: [79, 76, 72, 72, 76, 79, 79, 0],
+      lead: [84, 83, 79, 76, 79, 83, 84, 81],
+      harmony: [79, 76, 72, 72, 76, 79, 79, 76],
       drive: 1,
     ),
     _Bar(
@@ -264,25 +256,22 @@ Float64List _buildStageTrack() {
     _Bar(
       bass: 47,
       chord: bm,
-      lead: [83, -1, 81, 79, 78, -1, 0, 76],
-      harmony: [78, -1, 76, 74, 71, -1, 0, 71],
+      lead: [83, -1, 81, 79, 78, -1, 74, 76],
+      harmony: [78, -1, 76, 74, 71, -1, 71, 71],
       drive: 1,
       fillAtEnd: true,
     ),
 
-    // B: puente aéreo Am -> D -> G -> Em
     _Bar(bass: 45, chord: am, lead: [76, -1, 79, 81, -1, 79, 76, 74], drive: 0),
     _Bar(bass: 38, chord: dM, lead: [74, -1, 78, 81, -1, 83, 81, 78], drive: 0),
     _Bar(bass: 43, chord: gM, lead: [79, -1, 83, 86, -1, 83, 81, 79], drive: 1),
-    _Bar(bass: 40, chord: em, lead: [76, -1, 79, 83, 84, 83, 79, 0], drive: 1, fillAtEnd: true),
+    _Bar(bass: 40, chord: em, lead: [76, -1, 79, 83, 84, 83, 79, 76], drive: 1, fillAtEnd: true),
 
-    // B': crescendo Am -> B7 -> C -> D
     _Bar(bass: 45, chord: am, lead: [81, 83, 84, 81, 79, 76, 81, -1], drive: 1),
     _Bar(bass: 35, chord: b7, lead: [83, 81, 79, 78, 75, 78, 83, -1], drive: 1),
     _Bar(bass: 36, chord: cM, lead: [84, -1, 86, 84, 83, 81, 79, 83], drive: 2),
     _Bar(bass: 38, chord: dM, lead: [86, -1, 88, 86, 84, 81, 86, 88], drive: 2, fillAtEnd: true),
 
-    // C (1-4): estribillo épico estilo shmup
     _Bar(
       bass: 40,
       chord: em,
@@ -307,13 +296,12 @@ Float64List _buildStageTrack() {
     _Bar(
       bass: 43,
       chord: gM,
-      lead: [91, -1, 88, 86, 83, -1, 79, 0],
-      harmony: [83, -1, 83, 79, 79, -1, 74, 0],
+      lead: [91, -1, 88, 86, 83, -1, 79, 83],
+      harmony: [83, -1, 83, 79, 79, -1, 74, 79],
       drive: 2,
       fillAtEnd: true,
     ),
 
-    // C (5-8): segunda vuelta y cadencia hacia el inicio
     _Bar(
       bass: 45,
       chord: am,
@@ -335,11 +323,12 @@ Float64List _buildStageTrack() {
       harmony: [76, 76, 79, 79, 81, 79, 76, 72],
       drive: 2,
     ),
+    // Tono de enlace dominante B7 -> Em (76)
     _Bar(
-      bass: 38,
-      chord: dM,
-      lead: [81, -1, 78, 74, 76, -1, 0, 0],
-      harmony: [74, -1, 74, 71, 71, -1, 0, 0],
+      bass: 35,
+      chord: b7,
+      lead: [78, -1, 75, 78, 81, 79, 78, 75],
+      harmony: [71, -1, 71, 75, 78, 75, 74, 71],
       drive: 1,
       fillAtEnd: true,
     ),
@@ -355,10 +344,412 @@ Float64List _buildStageTrack() {
 }
 
 // ===========================================================================
-// Pista 3: BGM BOSS — 154 BPM, 24 compases (~37.4 s), Re menor estilo Touhou
-// Estructura: A (4) -> A' (4) -> B dramático (4) -> B' modulación (4) -> C clímax (8)
+// JEFE 1 (AXIOM-01 · Sector Cian) — 146 BPM, 24 compases (~39.5 s), Mi menor
+// Carácter: cibernético preciso, pulsos ortogonales, turnaround B7 -> Em
 // ===========================================================================
-Float64List _buildBossTrack() {
+Float64List _buildBoss1Track() {
+  const em = [52, 55, 59, 64];
+  const dM = [50, 54, 57, 62];
+  const cM = [48, 52, 55, 60];
+  const b7 = [47, 51, 54, 59];
+  const am = [57, 60, 64, 69];
+  const gM = [55, 59, 62, 67];
+
+  const bars = <_Bar>[
+    // A: motivo ortogonal staccato y limpio
+    _Bar(bass: 40, chord: em, lead: [76, 79, 83, 79, 76, 79, 86, 83], drive: 1),
+    _Bar(bass: 38, chord: dM, lead: [74, 78, 81, 78, 74, 78, 84, 81], drive: 1),
+    _Bar(bass: 36, chord: cM, lead: [72, 76, 79, 84, 83, 79, 76, 72], drive: 1),
+    _Bar(bass: 35, chord: b7, lead: [75, -1, 78, 81, 83, 81, 78, 75], drive: 1, fillAtEnd: true),
+
+    // A': respuesta aguda con armonía
+    _Bar(
+      bass: 40,
+      chord: em,
+      lead: [83, 86, 88, 86, 83, 79, 83, -1],
+      harmony: [76, 79, 83, 79, 76, 74, 76, -1],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 38,
+      chord: dM,
+      lead: [81, 84, 86, 84, 81, 78, 81, 78],
+      harmony: [78, 81, 81, 78, 74, 74, 78, 74],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 36,
+      chord: cM,
+      lead: [84, 83, 79, 83, 84, 88, 86, 84],
+      harmony: [79, 76, 72, 76, 79, 84, 81, 79],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 35,
+      chord: b7,
+      lead: [83, -1, 81, 79, 78, 75, 78, 81],
+      harmony: [78, -1, 75, 74, 71, 71, 75, 78],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+
+    // B: sección perimetral Am -> G -> C -> B7
+    _Bar(bass: 45, chord: am, lead: [81, -1, 84, 83, 81, 79, 76, 79], drive: 0),
+    _Bar(bass: 43, chord: gM, lead: [79, -1, 83, 86, -1, 83, 81, 79], drive: 0),
+    _Bar(bass: 36, chord: cM, lead: [84, -1, 83, 79, 76, 79, 83, 84], drive: 1),
+    _Bar(bass: 35, chord: b7, lead: [83, -1, 81, 78, 75, 78, 81, 83], drive: 2, fillAtEnd: true),
+
+    // B': tensión creciente
+    _Bar(bass: 40, chord: em, lead: [88, 86, 83, 79, 83, 86, 88, -1], drive: 1),
+    _Bar(bass: 38, chord: dM, lead: [86, 84, 81, 78, 81, 84, 86, -1], drive: 1),
+    _Bar(bass: 36, chord: cM, lead: [84, 86, 88, 84, 83, 84, 88, 91], drive: 2),
+    _Bar(bass: 35, chord: b7, lead: [90, -1, 87, 83, 87, 90, 91, 87], drive: 2, fillAtEnd: true),
+
+    // C (1-4): clímax Malla Perimetral
+    _Bar(
+      bass: 40,
+      chord: em,
+      lead: [88, -1, 86, 83, 86, 88, 91, -1],
+      harmony: [83, -1, 79, 76, 79, 83, 88, -1],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 36,
+      chord: cM,
+      lead: [88, 86, 84, 83, 84, 86, 88, 84],
+      harmony: [84, 81, 79, 76, 79, 81, 84, 79],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 38,
+      chord: dM,
+      lead: [86, -1, 84, 81, 83, 84, 86, 83],
+      harmony: [81, -1, 78, 74, 78, 81, 81, 78],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 43,
+      chord: gM,
+      lead: [83, -1, 86, 88, 91, 88, 86, 83],
+      harmony: [79, -1, 83, 83, 86, 83, 79, 79],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // C (5-8): cierre y enlace continuo al compás 1
+    _Bar(
+      bass: 45,
+      chord: am,
+      lead: [84, 83, 81, 79, 81, 83, 84, 81],
+      harmony: [81, 79, 76, 74, 76, 79, 81, 76],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 36,
+      chord: cM,
+      lead: [83, -1, 84, 83, 79, 76, 79, 83],
+      harmony: [79, -1, 79, 76, 72, 72, 76, 79],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 38,
+      chord: dM,
+      lead: [81, -1, 84, 86, 84, 81, 78, 74],
+      harmony: [78, -1, 81, 81, 78, 74, 74, 70],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 35,
+      chord: b7,
+      lead: [75, -1, 78, 81, 83, 81, 78, 75],
+      harmony: [71, -1, 75, 78, 79, 78, 75, 71],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+  ];
+
+  return _synthTrack(
+    bpm: 146,
+    bars: bars,
+    voice: _LeadVoice.chiptuneBright,
+    masterGain: 0.27,
+    seed: 101,
+  );
+}
+
+// ===========================================================================
+// JEFE 2 (VECTOR-IX · Sector Ámbar) — 152 BPM, 24 compases (~37.9 s), Fa# menor
+// Carácter: cinético, saltos de octava y síncopa rápida, turnaround C#7 -> F#m
+// ===========================================================================
+Float64List _buildBoss2Track() {
+  const fsm = [54, 57, 61, 66];
+  const dM = [50, 54, 57, 62];
+  const eM = [52, 56, 59, 64];
+  const cs7 = [49, 53, 56, 61];
+  const bm = [59, 62, 66, 71];
+  const aM = [57, 61, 64, 69];
+
+  const bars = <_Bar>[
+    // A: pulso cinético en F#m -> D -> E -> C#7
+    _Bar(bass: 42, chord: fsm, lead: [78, 81, 85, 84, 85, 90, 88, 85], drive: 1),
+    _Bar(bass: 38, chord: dM, lead: [86, -1, 85, 81, 78, 81, 86, 85], drive: 1),
+    _Bar(bass: 40, chord: eM, lead: [83, -1, 85, 88, 86, 85, 83, 80], drive: 1),
+    _Bar(bass: 37, chord: cs7, lead: [81, 80, 77, 80, 83, 85, 83, 80], drive: 1, fillAtEnd: true),
+
+    // A': respuesta armonizada
+    _Bar(
+      bass: 42,
+      chord: fsm,
+      lead: [90, 88, 85, 81, 85, 88, 90, -1],
+      harmony: [85, 81, 78, 78, 81, 85, 85, -1],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 38,
+      chord: dM,
+      lead: [88, 86, 85, 81, 86, 88, 90, 86],
+      harmony: [81, 81, 78, 74, 81, 81, 86, 81],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 40,
+      chord: eM,
+      lead: [88, -1, 86, 83, 85, 86, 88, 85],
+      harmony: [83, -1, 80, 76, 80, 83, 83, 80],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 37,
+      chord: cs7,
+      lead: [85, -1, 83, 80, 77, 80, 83, 85],
+      harmony: [80, -1, 77, 73, 73, 77, 80, 80],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+
+    // B: órbita de resonancia Bm -> A -> D -> C#7
+    _Bar(bass: 47, chord: bm, lead: [83, -1, 86, 90, -1, 88, 86, 83], drive: 0),
+    _Bar(bass: 45, chord: aM, lead: [81, -1, 85, 88, -1, 86, 85, 81], drive: 0),
+    _Bar(bass: 38, chord: dM, lead: [86, -1, 85, 81, 78, 81, 85, 86], drive: 1),
+    _Bar(bass: 37, chord: cs7, lead: [85, -1, 83, 80, 77, 80, 85, 89], drive: 2, fillAtEnd: true),
+
+    // B': escalada rápida
+    _Bar(bass: 42, chord: fsm, lead: [90, 88, 85, 81, 85, 90, 93, -1], drive: 1),
+    _Bar(bass: 40, chord: eM, lead: [92, 88, 86, 83, 86, 88, 92, -1], drive: 1),
+    _Bar(bass: 38, chord: dM, lead: [93, -1, 90, 86, 85, 86, 90, 93], drive: 2),
+    _Bar(bass: 37, chord: cs7, lead: [92, -1, 89, 85, 83, 85, 89, 92], drive: 2, fillAtEnd: true),
+
+    // C (1-4): clímax Sobrecarga Vectorial
+    _Bar(
+      bass: 42,
+      chord: fsm,
+      lead: [93, -1, 90, 88, 85, 88, 90, 93],
+      harmony: [85, -1, 85, 81, 78, 81, 85, 88],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 38,
+      chord: dM,
+      lead: [90, -1, 88, 86, 85, 86, 88, 90],
+      harmony: [86, -1, 81, 81, 78, 81, 85, 86],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 40,
+      chord: eM,
+      lead: [88, -1, 86, 83, 80, 83, 88, 92],
+      harmony: [83, -1, 80, 76, 76, 80, 83, 88],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 45,
+      chord: aM,
+      lead: [93, -1, 90, 88, 85, 81, 85, 88],
+      harmony: [88, -1, 85, 81, 81, 76, 81, 85],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // C (5-8): enlace armónico C#7 -> F#m (78)
+    _Bar(
+      bass: 47,
+      chord: bm,
+      lead: [90, 86, 83, 86, 90, 93, 90, 86],
+      harmony: [86, 83, 78, 83, 86, 90, 86, 83],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 38,
+      chord: dM,
+      lead: [88, -1, 86, 81, 78, 81, 86, 85],
+      harmony: [81, -1, 81, 78, 74, 78, 81, 81],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 40,
+      chord: eM,
+      lead: [83, 86, 88, 86, 83, 80, 76, 80],
+      harmony: [79, 83, 83, 80, 76, 76, 71, 76],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 37,
+      chord: cs7,
+      lead: [81, -1, 80, 77, 73, 77, 80, 77],
+      harmony: [77, -1, 73, 73, 68, 73, 77, 73],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+  ];
+
+  return _synthTrack(
+    bpm: 152,
+    bars: bars,
+    voice: _LeadVoice.chiptuneBright,
+    masterGain: 0.27,
+    seed: 202,
+  );
+}
+
+// ===========================================================================
+// JEFE 3 (KRYPTOS-3 · Sector Esmeralda) — 148 BPM, 24 compases (~38.9 s), Sol menor
+// Carácter: cristalino / fractal con timbre crystalBell, turnaround D7 -> Gm
+// ===========================================================================
+Float64List _buildBoss3Track() {
+  const gm = [55, 58, 62, 67];
+  const eb = [51, 55, 58, 63];
+  const fM = [53, 57, 60, 65];
+  const d7 = [50, 54, 57, 62];
+  const cm = [48, 51, 55, 60];
+  const bb = [46, 50, 53, 58];
+
+  const bars = <_Bar>[
+    // A: cascadas fractales en Gm -> Eb -> F -> D7
+    _Bar(bass: 43, chord: gm, lead: [79, 82, 86, 82, 79, 86, 91, 86], drive: 1),
+    _Bar(bass: 39, chord: eb, lead: [79, 82, 87, 82, 79, 87, 89, 86], drive: 1),
+    _Bar(bass: 41, chord: fM, lead: [81, 84, 89, 84, 81, 86, 84, 81], drive: 1),
+    _Bar(bass: 38, chord: d7, lead: [82, -1, 81, 78, 74, 78, 81, 78], drive: 1, fillAtEnd: true),
+
+    // A': dúo cristalino
+    _Bar(
+      bass: 43,
+      chord: gm,
+      lead: [86, 91, 89, 86, 82, 86, 91, -1],
+      harmony: [79, 86, 82, 82, 79, 82, 86, -1],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 39,
+      chord: eb,
+      lead: [91, 89, 87, 82, 87, 89, 91, 87],
+      harmony: [87, 82, 82, 79, 82, 86, 87, 82],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 41,
+      chord: fM,
+      lead: [89, 88, 86, 84, 81, 84, 89, 86],
+      harmony: [84, 81, 81, 77, 77, 81, 84, 81],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 38,
+      chord: d7,
+      lead: [86, -1, 84, 81, 78, 81, 84, 86],
+      harmony: [81, -1, 78, 74, 74, 78, 81, 81],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+
+    // B: laberinto de esmeralda Cm -> Bb -> Eb -> D7
+    _Bar(bass: 48, chord: cm, lead: [84, -1, 87, 91, -1, 89, 87, 84], drive: 0),
+    _Bar(bass: 46, chord: bb, lead: [82, -1, 86, 89, -1, 87, 86, 82], drive: 0),
+    _Bar(bass: 39, chord: eb, lead: [87, -1, 86, 82, 79, 82, 86, 87], drive: 1),
+    _Bar(bass: 38, chord: d7, lead: [86, -1, 84, 81, 78, 81, 86, 90], drive: 2, fillAtEnd: true),
+
+    // B': simetría poligonal
+    _Bar(bass: 43, chord: gm, lead: [91, 89, 86, 82, 86, 89, 91, 94], drive: 1),
+    _Bar(bass: 41, chord: fM, lead: [93, 89, 86, 84, 81, 84, 89, 93], drive: 1),
+    _Bar(bass: 39, chord: eb, lead: [91, -1, 87, 86, 82, 86, 87, 91], drive: 2),
+    _Bar(bass: 38, chord: d7, lead: [90, -1, 86, 81, 86, 90, 93, 90], drive: 2, fillAtEnd: true),
+
+    // C (1-4): clímax Teorema del Cristal
+    _Bar(
+      bass: 43,
+      chord: gm,
+      lead: [94, -1, 91, 89, 86, 89, 91, 94],
+      harmony: [86, -1, 86, 82, 79, 82, 86, 91],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 48,
+      chord: cm,
+      lead: [91, -1, 89, 87, 84, 87, 89, 91],
+      harmony: [87, -1, 84, 84, 79, 84, 87, 87],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 41,
+      chord: fM,
+      lead: [89, -1, 88, 84, 81, 84, 89, 93],
+      harmony: [84, -1, 81, 81, 77, 81, 84, 89],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 46,
+      chord: bb,
+      lead: [94, -1, 91, 89, 86, 82, 86, 89],
+      harmony: [89, -1, 86, 86, 82, 77, 82, 86],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // C (5-8): cierre y enlace D7 -> Gm (79)
+    _Bar(
+      bass: 39,
+      chord: eb,
+      lead: [91, 87, 82, 87, 91, 94, 91, 87],
+      harmony: [87, 82, 79, 82, 87, 91, 87, 82],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 48,
+      chord: cm,
+      lead: [89, -1, 87, 84, 79, 84, 87, 86],
+      harmony: [84, -1, 84, 79, 75, 79, 84, 82],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 41,
+      chord: fM,
+      lead: [84, 86, 89, 86, 84, 81, 77, 81],
+      harmony: [81, 81, 84, 81, 77, 77, 72, 77],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 38,
+      chord: d7,
+      lead: [82, -1, 81, 78, 74, 78, 81, 78],
+      harmony: [78, -1, 74, 74, 69, 74, 78, 74],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+  ];
+
+  return _synthTrack(
+    bpm: 148,
+    bars: bars,
+    voice: _LeadVoice.crystalBell,
+    masterGain: 0.27,
+    seed: 303,
+  );
+}
+
+// ===========================================================================
+// JEFE 4 (PRISMA-V · Sector Magenta) — 156 BPM, 24 compases (~36.9 s), Re menor
+// Carácter: dramático estilo ZUNpet Touhou, turnaround A7 -> Dm
+// ===========================================================================
+Float64List _buildBoss4Track() {
   const dm = [50, 53, 57, 62];
   const bb = [46, 50, 53, 58];
   const cM = [48, 52, 55, 60];
@@ -368,13 +759,11 @@ Float64List _buildBossTrack() {
   const eb = [51, 55, 58, 63];
 
   const bars = <_Bar>[
-    // A: tema principal estilo trompeta ZUN en Dm -> Bb -> C -> A7
     _Bar(bass: 38, chord: dm, lead: [74, -1, 81, 80, 81, 86, 85, 81], drive: 1),
-    _Bar(bass: 46, chord: bb, lead: [82, -1, 81, 79, 77, 79, 81, 0], drive: 1),
+    _Bar(bass: 46, chord: bb, lead: [82, -1, 81, 79, 77, 79, 81, 77], drive: 1),
     _Bar(bass: 48, chord: cM, lead: [79, -1, 84, 83, 84, 88, 86, 84], drive: 1),
-    _Bar(bass: 45, chord: a7, lead: [81, -1, 79, 76, 73, 76, 81, 0], drive: 1, fillAtEnd: true),
+    _Bar(bass: 45, chord: a7, lead: [81, -1, 79, 76, 73, 76, 81, 76], drive: 1, fillAtEnd: true),
 
-    // A': respuesta intensa con contramelodía
     _Bar(
       bass: 38,
       chord: dm,
@@ -385,8 +774,8 @@ Float64List _buildBossTrack() {
     _Bar(
       bass: 46,
       chord: bb,
-      lead: [89, 88, 86, 82, 81, 82, 86, 0],
-      harmony: [82, 81, 79, 74, 77, 79, 82, 0],
+      lead: [89, 88, 86, 82, 81, 82, 86, 82],
+      harmony: [82, 81, 79, 74, 77, 79, 82, 77],
       drive: 1,
     ),
     _Bar(
@@ -399,25 +788,22 @@ Float64List _buildBossTrack() {
     _Bar(
       bass: 45,
       chord: a7,
-      lead: [88, -1, 85, 81, 79, 76, 73, 0],
-      harmony: [81, -1, 79, 76, 73, 69, 69, 0],
+      lead: [88, -1, 85, 81, 79, 76, 73, 76],
+      harmony: [81, -1, 79, 76, 73, 69, 69, 73],
       drive: 1,
       fillAtEnd: true,
     ),
 
-    // B: sección de tensión Gm -> Dm -> Eb (napolitano) -> A7
     _Bar(bass: 43, chord: gm, lead: [79, -1, 82, 86, -1, 84, 82, 79], drive: 0),
-    _Bar(bass: 38, chord: dm, lead: [81, -1, 86, 84, 81, 79, 77, 0], drive: 0),
+    _Bar(bass: 38, chord: dm, lead: [81, -1, 86, 84, 81, 79, 77, 74], drive: 0),
     _Bar(bass: 39, chord: eb, lead: [82, -1, 87, 86, 82, 79, 82, 87], drive: 1),
     _Bar(bass: 45, chord: a7, lead: [85, -1, 81, 79, 76, 79, 81, 85], drive: 2, fillAtEnd: true),
 
-    // B': ascenso armónico F -> C -> Bb -> A7
     _Bar(bass: 41, chord: fM, lead: [84, -1, 81, 84, 89, 88, 86, 84], drive: 1),
     _Bar(bass: 48, chord: cM, lead: [86, -1, 84, 79, 84, 86, 88, -1], drive: 1),
     _Bar(bass: 46, chord: bb, lead: [89, 86, 82, 86, 89, 91, 89, 86], drive: 2),
     _Bar(bass: 45, chord: a7, lead: [88, -1, 85, 81, 85, 88, 93, -1], drive: 2, fillAtEnd: true),
 
-    // C (1-4): clímax Spell Card en Dm -> Bb -> C -> F
     _Bar(
       bass: 38,
       chord: dm,
@@ -442,13 +828,12 @@ Float64List _buildBossTrack() {
     _Bar(
       bass: 41,
       chord: fM,
-      lead: [89, -1, 86, 84, 81, -1, 77, 0],
-      harmony: [84, -1, 81, 79, 77, -1, 72, 0],
+      lead: [89, -1, 86, 84, 81, -1, 77, 81],
+      harmony: [84, -1, 81, 79, 77, -1, 72, 77],
       drive: 2,
       fillAtEnd: true,
     ),
 
-    // C (5-8): cierre dramático Gm -> C -> Bb -> A7
     _Bar(
       bass: 43,
       chord: gm,
@@ -470,30 +855,166 @@ Float64List _buildBossTrack() {
       harmony: [82, 79, 77, 74, 74, 77, 79, 82],
       drive: 2,
     ),
+    // Tono de enlace A7 -> Dm (74)
     _Bar(
       bass: 45,
       chord: a7,
-      lead: [85, -1, 81, 79, 76, 73, 74, 0],
-      harmony: [81, -1, 76, 73, 69, 69, 69, 0],
+      lead: [85, -1, 81, 79, 76, 73, 76, 73],
+      harmony: [81, -1, 76, 73, 69, 69, 73, 69],
       drive: 1,
       fillAtEnd: true,
     ),
   ];
 
   return _synthTrack(
-    bpm: 154,
+    bpm: 156,
     bars: bars,
     voice: _LeadVoice.zunBrass,
     masterGain: 0.28,
-    seed: 53,
+    seed: 404,
   );
 }
 
 // ===========================================================================
-// Pista 4: BGM FINAL BOSS (HYPERGRID-Ω) — 164 BPM, 28 compases (~40.9 s), Do menor
-// Estructura: Intro (4) -> A (4) -> A' (4) -> B (4) -> B' (4) -> C clímax final (8)
+// JEFE 5 (SINGULAR-0 · Sector Violeta) — 160 BPM, 24 compases (~36.0 s), Si menor
+// Carácter: espacial / gravitacional con timbre voidSynth, turnaround F#7 -> Bm
 // ===========================================================================
-Float64List _buildFinalBossTrack() {
+Float64List _buildBoss5Track() {
+  const bm = [59, 62, 66, 71];
+  const gM = [55, 59, 62, 67];
+  const aM = [57, 61, 64, 69];
+  const fs7 = [54, 58, 61, 66];
+  const em = [52, 55, 59, 64];
+  const dM = [50, 54, 57, 62];
+  const cM = [48, 52, 55, 60];
+
+  const bars = <_Bar>[
+    // A: tema espacial Bm -> G -> A -> F#7
+    _Bar(bass: 47, chord: bm, lead: [71, -1, 78, 79, 78, 83, 81, 78], drive: 1),
+    _Bar(bass: 43, chord: gM, lead: [79, -1, 78, 74, 71, 74, 79, 78], drive: 1),
+    _Bar(bass: 45, chord: aM, lead: [76, -1, 81, 83, 81, 85, 83, 81], drive: 1),
+    _Bar(bass: 42, chord: fs7, lead: [78, -1, 76, 73, 70, 73, 76, 73], drive: 1, fillAtEnd: true),
+
+    // A': respuesta expansiva
+    _Bar(
+      bass: 47,
+      chord: bm,
+      lead: [83, 86, 90, 86, 83, 78, 83, -1],
+      harmony: [78, 83, 83, 83, 78, 74, 78, -1],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 43,
+      chord: gM,
+      lead: [86, 83, 79, 74, 79, 83, 86, 83],
+      harmony: [79, 79, 74, 71, 74, 79, 83, 79],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 45,
+      chord: aM,
+      lead: [88, 85, 81, 76, 81, 85, 88, -1],
+      harmony: [81, 81, 76, 73, 76, 81, 85, -1],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 42,
+      chord: fs7,
+      lead: [85, -1, 82, 78, 76, 73, 76, 78],
+      harmony: [78, -1, 78, 73, 70, 70, 73, 73],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+
+    // B: horizonte de eventos Em -> Bm -> C (napolitano) -> F#7
+    _Bar(bass: 40, chord: em, lead: [76, -1, 79, 83, -1, 81, 79, 76], drive: 0),
+    _Bar(bass: 47, chord: bm, lead: [78, -1, 83, 86, -1, 83, 81, 78], drive: 0),
+    _Bar(bass: 36, chord: cM, lead: [79, -1, 84, 83, 79, 76, 79, 84], drive: 1),
+    _Bar(bass: 42, chord: fs7, lead: [82, -1, 78, 76, 73, 76, 82, 85], drive: 2, fillAtEnd: true),
+
+    // B': tensión orbital
+    _Bar(bass: 38, chord: dM, lead: [86, -1, 85, 81, 86, 90, 88, 86], drive: 1),
+    _Bar(bass: 45, chord: aM, lead: [85, -1, 81, 76, 81, 85, 88, -1], drive: 1),
+    _Bar(bass: 43, chord: gM, lead: [86, 83, 79, 83, 86, 91, 88, 86], drive: 2),
+    _Bar(bass: 42, chord: fs7, lead: [85, -1, 82, 78, 82, 85, 90, -1], drive: 2, fillAtEnd: true),
+
+    // C (1-4): clímax Eclipse de Datos
+    _Bar(
+      bass: 47,
+      chord: bm,
+      lead: [90, -1, 86, 83, 86, 88, 90, -1],
+      harmony: [83, -1, 83, 78, 78, 83, 86, -1],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 43,
+      chord: gM,
+      lead: [88, -1, 86, 83, 79, 83, 86, 88],
+      harmony: [83, -1, 79, 79, 74, 79, 83, 83],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 45,
+      chord: aM,
+      lead: [85, -1, 81, 76, 81, 85, 88, 85],
+      harmony: [81, -1, 76, 73, 76, 81, 85, 81],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 38,
+      chord: dM,
+      lead: [86, -1, 83, 81, 78, -1, 74, 78],
+      harmony: [81, -1, 78, 78, 74, -1, 69, 74],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // C (5-8): colapso y enlace F#7 -> Bm (71)
+    _Bar(
+      bass: 40,
+      chord: em,
+      lead: [83, 86, 88, 86, 83, 79, 83, -1],
+      harmony: [79, 83, 83, 79, 76, 76, 79, -1],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 45,
+      chord: aM,
+      lead: [85, -1, 81, 83, 85, 88, 85, 81],
+      harmony: [81, -1, 76, 78, 81, 85, 81, 76],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 43,
+      chord: gM,
+      lead: [83, 81, 79, 76, 74, 76, 79, 83],
+      harmony: [79, 76, 74, 71, 71, 74, 76, 79],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 42,
+      chord: fs7,
+      lead: [82, -1, 78, 76, 73, 70, 73, 70],
+      harmony: [78, -1, 73, 70, 66, 66, 70, 66],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+  ];
+
+  return _synthTrack(
+    bpm: 160,
+    bars: bars,
+    voice: _LeadVoice.voidSynth,
+    masterGain: 0.28,
+    seed: 505,
+  );
+}
+
+// ===========================================================================
+// JEFE 6 FINAL (HYPERGRID-Ω · Núcleo) — 166 BPM, 28 compases (~40.5 s), Do menor
+// Carácter: climático final hyperSaw, turnaround G7 -> Cm
+// ===========================================================================
+Float64List _buildBoss6Track() {
   const cm = [48, 51, 55, 60];
   const ab = [56, 60, 63, 68];
   const bb = [58, 62, 65, 70];
@@ -503,19 +1024,16 @@ Float64List _buildFinalBossTrack() {
   const db = [49, 53, 56, 61];
 
   const bars = <_Bar>[
-    // Intro: ostinato rápido y tensión ascendente
-    _Bar(bass: 36, chord: cm, lead: [72, 0, 75, 0, 79, 0, 84, 0], drive: 0),
-    _Bar(bass: 44, chord: ab, lead: [75, 0, 79, 0, 84, 0, 87, 0], drive: 0),
-    _Bar(bass: 41, chord: fm, lead: [77, 0, 80, 0, 84, 0, 89, 0], drive: 1),
+    _Bar(bass: 36, chord: cm, lead: [72, -1, 75, -1, 79, -1, 84, 79], drive: 0),
+    _Bar(bass: 44, chord: ab, lead: [75, -1, 79, -1, 84, -1, 87, 84], drive: 0),
+    _Bar(bass: 41, chord: fm, lead: [77, -1, 80, -1, 84, -1, 89, 84], drive: 1),
     _Bar(bass: 43, chord: g7, lead: [79, 83, 86, 89, 91, 89, 86, 83], drive: 1, fillAtEnd: true),
 
-    // A: tema principal veloz Cm -> Ab -> Bb -> G7
     _Bar(bass: 36, chord: cm, lead: [84, -1, 83, 84, 87, 86, 84, 79], drive: 2),
-    _Bar(bass: 44, chord: ab, lead: [87, -1, 86, 84, 80, 84, 87, 0], drive: 2),
+    _Bar(bass: 44, chord: ab, lead: [87, -1, 86, 84, 80, 84, 87, 84], drive: 2),
     _Bar(bass: 46, chord: bb, lead: [86, -1, 84, 82, 86, 89, 87, 86], drive: 2),
-    _Bar(bass: 43, chord: g7, lead: [83, -1, 79, 83, 86, 89, 86, 0], drive: 2, fillAtEnd: true),
+    _Bar(bass: 43, chord: g7, lead: [83, -1, 79, 83, 86, 89, 86, 83], drive: 2, fillAtEnd: true),
 
-    // A': variación aguda con armonía
     _Bar(
       bass: 36,
       chord: cm,
@@ -526,8 +1044,8 @@ Float64List _buildFinalBossTrack() {
     _Bar(
       bass: 44,
       chord: ab,
-      lead: [92, -1, 91, 87, 84, 87, 91, 0],
-      harmony: [87, -1, 84, 80, 80, 84, 87, 0],
+      lead: [92, -1, 91, 87, 84, 87, 91, 87],
+      harmony: [87, -1, 84, 80, 80, 84, 87, 84],
       drive: 2,
     ),
     _Bar(
@@ -540,25 +1058,22 @@ Float64List _buildFinalBossTrack() {
     _Bar(
       bass: 43,
       chord: g7,
-      lead: [91, -1, 89, 86, 83, -1, 79, 0],
-      harmony: [86, -1, 83, 79, 79, -1, 74, 0],
+      lead: [91, -1, 89, 86, 83, -1, 79, 83],
+      harmony: [86, -1, 83, 79, 79, -1, 74, 79],
       drive: 2,
       fillAtEnd: true,
     ),
 
-    // B: puente melódico dramático Fm -> Eb -> Db -> G7
     _Bar(bass: 41, chord: fm, lead: [80, -1, 84, 87, -1, 85, 84, 80], drive: 1),
     _Bar(bass: 39, chord: eb, lead: [79, -1, 82, 87, -1, 86, 82, 79], drive: 1),
     _Bar(bass: 37, chord: db, lead: [80, -1, 85, 89, -1, 85, 80, 77], drive: 1),
     _Bar(bass: 43, chord: g7, lead: [79, -1, 83, 86, 89, 86, 83, 79], drive: 2, fillAtEnd: true),
 
-    // B': respiro breve y subida al estribillo
-    _Bar(bass: 44, chord: ab, lead: [84, -1, 87, 91, 87, 84, 80, 0], drive: 1),
-    _Bar(bass: 46, chord: bb, lead: [86, -1, 89, 92, 89, 86, 82, 0], drive: 1),
+    _Bar(bass: 44, chord: ab, lead: [84, -1, 87, 91, 87, 84, 80, 84], drive: 1),
+    _Bar(bass: 46, chord: bb, lead: [86, -1, 89, 92, 89, 86, 82, 86], drive: 1),
     _Bar(bass: 36, chord: cm, lead: [87, 89, 91, 87, 84, 87, 91, 94], drive: 2),
     _Bar(bass: 43, chord: g7, lead: [95, -1, 91, 89, 86, 89, 91, 95], drive: 2, fillAtEnd: true),
 
-    // C (1-4): clímax Apoteosis Hypergrid
     _Bar(
       bass: 36,
       chord: cm,
@@ -583,13 +1098,12 @@ Float64List _buildFinalBossTrack() {
     _Bar(
       bass: 39,
       chord: eb,
-      lead: [91, -1, 87, 86, 82, -1, 79, 0],
-      harmony: [87, -1, 82, 79, 79, -1, 75, 0],
+      lead: [91, -1, 87, 86, 82, -1, 79, 82],
+      harmony: [87, -1, 82, 79, 79, -1, 75, 79],
       drive: 2,
       fillAtEnd: true,
     ),
 
-    // C (5-8): remate épico y enlace limpio al intro
     _Bar(
       bass: 41,
       chord: fm,
@@ -611,27 +1125,28 @@ Float64List _buildFinalBossTrack() {
       harmony: [84, 80, 75, 80, 84, 87, 84, 80],
       drive: 2,
     ),
+    // Tono de enlace dominante G7 -> Cm (72) sin silencio al final
     _Bar(
       bass: 43,
       chord: g7,
-      lead: [83, -1, 79, 83, 86, 83, 79, 0],
-      harmony: [79, -1, 74, 79, 83, 79, 74, 0],
+      lead: [83, -1, 79, 77, 74, 71, 74, 71],
+      harmony: [79, -1, 74, 74, 71, 67, 71, 67],
       drive: 1,
       fillAtEnd: true,
     ),
   ];
 
   return _synthTrack(
-    bpm: 164,
+    bpm: 166,
     bars: bars,
     voice: _LeadVoice.hyperSaw,
     masterGain: 0.29,
-    seed: 97,
+    seed: 606,
   );
 }
 
 // ===========================================================================
-// Motor de síntesis polifónica multi-sección
+// Motor de síntesis polifónica con bucle continuo (wrap-around crossfade)
 // ===========================================================================
 Float64List _synthTrack({
   required double bpm,
@@ -641,9 +1156,18 @@ Float64List _synthTrack({
   required int seed,
 }) {
   final samplesPerBeat = _sampleRate * (60.0 / bpm);
-  final samplesPerBar = samplesPerBeat * 4.0;
-  final totalSamples = (bars.length * samplesPerBar).round();
-  final samples = Float64List(totalSamples);
+  // Compás de longitud entera exacta para que el bucle wrap-around no desfase muestras.
+  final samplesPerBarInt = (samplesPerBeat * 4.0).round();
+  final samplesPerBar = samplesPerBarInt.toDouble();
+  final totalSamples = bars.length * samplesPerBarInt;
+  const crossfadeLen = 440; // ~20 ms a 22050 Hz
+
+  // 1 compás de calentamiento previo + pista completa + continuación del compás 1
+  final sequence = <_Bar>[bars.last, ...bars, bars.first];
+  final warmupSamples = samplesPerBarInt;
+  final rawTotal = warmupSamples + totalSamples + crossfadeLen;
+  final rawBuf = Float64List(rawTotal);
+
   final rng = math.Random(seed);
 
   double leadPhase = 0;
@@ -661,20 +1185,20 @@ Float64List _synthTrack({
   int lastHarmStepGlobal = -1;
   double harmNoteAge = 0;
 
-  // Patrón ascendente-descendente de arpegio de 4 notas en 16 semicorcheas
   const arpOrder = [0, 1, 2, 3, 2, 1, 0, 2, 1, 2, 3, 2, 3, 2, 1, 0];
 
-  for (int i = 0; i < totalSamples; i++) {
-    final barIdx = ((i / samplesPerBar).floor()).clamp(0, bars.length - 1);
-    final bar = bars[barIdx];
-    final barPos = (i - barIdx * samplesPerBar) / samplesPerBar; // 0..1
-    final beatInBar = barPos * 4.0; // 0..4
+  for (int i = 0; i < rawTotal; i++) {
+    final seqBarIdx =
+        ((i / samplesPerBar).floor()).clamp(0, sequence.length - 1);
+    final bar = sequence[seqBarIdx];
+    final barPos = (i - seqBarIdx * samplesPerBar) / samplesPerBar;
+    final beatInBar = barPos * 4.0;
     final eighthInBar = (barPos * 8.0).floor().clamp(0, 7);
     final sixteenthInBar = (barPos * 16.0).floor().clamp(0, 15);
     final sixteenthFrac = (barPos * 16.0) - sixteenthInBar;
 
     // 1) Melodía principal con ligaduras (-1) y silencios (0)
-    final leadStepGlobal = barIdx * 8 + eighthInBar;
+    final leadStepGlobal = seqBarIdx * 8 + eighthInBar;
     if (leadStepGlobal != lastLeadStepGlobal) {
       lastLeadStepGlobal = leadStepGlobal;
       final val = bar.lead[eighthInBar];
@@ -684,7 +1208,6 @@ Float64List _synthTrack({
         activeLeadMidi = val;
         leadNoteAge = 0;
       }
-      // val == -1 mantiene activeLeadMidi y leadNoteAge creciendo
     }
     leadNoteAge += 1.0 / _sampleRate;
 
@@ -707,10 +1230,18 @@ Float64List _synthTrack({
           _osc(_Wave.square, leadPhase) * 0.52 +
               _osc(_Wave.triangle, leadPhase * 2.0) * 0.28 +
               _osc(_Wave.saw, leadDetunePhase) * 0.20,
+        _LeadVoice.crystalBell =>
+          _osc(_Wave.sine, leadPhase) * 0.45 +
+              _osc(_Wave.triangle, leadPhase * 2.0) * 0.33 +
+              _osc(_Wave.sine, leadDetunePhase * 3.0) * 0.22,
         _LeadVoice.zunBrass =>
           _osc(_Wave.saw, leadPhase) * 0.48 +
               _osc(_Wave.square, leadDetunePhase) * 0.34 +
               _osc(_Wave.saw, leadPhase * 2.0) * 0.18,
+        _LeadVoice.voidSynth =>
+          _osc(_Wave.saw, leadPhase) * 0.40 +
+              _osc(_Wave.triangle, leadDetunePhase) * 0.38 +
+              _osc(_Wave.sine, leadPhase * 0.5) * 0.22,
         _LeadVoice.hyperSaw =>
           _osc(_Wave.saw, leadPhase) * 0.45 +
               _osc(_Wave.saw, leadDetunePhase) * 0.35 +
@@ -721,7 +1252,7 @@ Float64List _synthTrack({
 
     // 2) Contramelodía / armonía
     final harmList = bar.harmony;
-    final harmStepGlobal = barIdx * 8 + eighthInBar;
+    final harmStepGlobal = seqBarIdx * 8 + eighthInBar;
     if (harmStepGlobal != lastHarmStepGlobal) {
       lastHarmStepGlobal = harmStepGlobal;
       if (harmList == null) {
@@ -767,7 +1298,7 @@ Float64List _synthTrack({
         arpGain *
         arpEnv;
 
-    // 4) Bajo dinámico con octavas en secciones 1 y 2
+    // 4) Bajo dinámico con octavas
     final octaveJump = (bar.drive >= 2 && sixteenthInBar.isOdd) ||
         (bar.drive == 1 && (sixteenthInBar % 4 == 2));
     final bassMidi = bar.bass + (octaveJump ? 12 : 0);
@@ -780,13 +1311,12 @@ Float64List _synthTrack({
             _osc(_Wave.sine, subPhase) * 0.26) *
         bassEnv;
 
-    // 5) Percusión (kick, snare en 2 y 4, hi-hat, y redoble en compás de cierre)
+    // 5) Percusión
     final beatFrac = beatInBar - beatInBar.floor();
     final beatIndex = beatInBar.floor();
     final isFillZone = bar.fillAtEnd && sixteenthInBar >= 12;
 
     double drumSample = 0.0;
-    // Kick en tiempos 0, 1, 2, 3 (más suave en drive 0)
     if (bar.drive >= 1 || beatIndex == 0 || beatIndex == 2) {
       if (beatFrac < 0.18) {
         final kEnv = math.pow(1.0 - beatFrac / 0.18, 2.2).toDouble();
@@ -798,7 +1328,6 @@ Float64List _synthTrack({
       }
     }
 
-    // Snare en tiempos 1 y 3 (backbeat), o redoble de semicorcheas al final
     final snareTrigger = (bar.drive >= 1 &&
             (beatIndex == 1 || beatIndex == 3) &&
             beatFrac < 0.16) ||
@@ -811,30 +1340,46 @@ Float64List _synthTrack({
       drumSample += (noise * 0.65 + body) * (isFillZone ? 0.28 : 0.24) * sEnv;
     }
 
-    // Hi-hat en corcheas/semicorcheas
-    if (bar.drive >= 1 && sixteenthFrac < 0.35 && (bar.drive == 2 || sixteenthInBar.isOdd)) {
+    if (bar.drive >= 1 &&
+        sixteenthFrac < 0.35 &&
+        (bar.drive == 2 || sixteenthInBar.isOdd)) {
       final hEnv = 1.0 - (sixteenthFrac / 0.35);
       final hatLevel = sixteenthInBar % 4 == 2 ? 0.12 : 0.07;
       drumSample += (rng.nextDouble() * 2 - 1) * hatLevel * hEnv;
     }
 
-    // Mezcla y compresión suave (soft-clip) + fade de 18 ms en extremos para bucle limpio
-    final rawMix = (leadSample + harmSample + arpSample + bassSample + drumSample) *
-        masterGain *
-        1.55;
-    double out = rawMix / (1.0 + rawMix.abs() * 0.45);
-
-    const fadeSamples = 400; // ~18 ms a 22050 Hz
-    if (i < fadeSamples) {
-      out *= i / fadeSamples;
-    } else if (i > totalSamples - fadeSamples) {
-      out *= (totalSamples - i) / fadeSamples;
-    }
-
-    samples[i] = out.clamp(-0.96, 0.96);
+    final rawMix =
+        (leadSample + harmSample + arpSample + bassSample + drumSample) *
+            masterGain *
+            1.55;
+    rawBuf[i] = (rawMix / (1.0 + rawMix.abs() * 0.45)).clamp(-0.96, 0.96);
   }
 
-  return samples;
+  // Extraer el cuerpo principal tras el compás de calentamiento y empalmar
+  // el inicio con la continuación directa del final (wrap-around crossfade).
+  final out = Float64List(totalSamples);
+  for (int i = 0; i < totalSamples; i++) {
+    out[i] = rawBuf[warmupSamples + i];
+  }
+  for (int i = 0; i < crossfadeLen; i++) {
+    final t = i / crossfadeLen;
+    final tail = rawBuf[warmupSamples + totalSamples + i];
+    out[i] = (out[i] * t + tail * (1.0 - t)).clamp(-0.96, 0.96);
+  }
+  // Micro-suavizado de 2 ms en la costura (final -> inicio) para absorber flancos de saw
+  const seamLen = 44;
+  final bridgeTarget = (out[totalSamples - 1 - seamLen] + out[0]) * 0.5;
+  for (int k = 0; k < seamLen; k++) {
+    final u = (k + 1) / (seamLen + 1);
+    final idx = totalSamples - seamLen + k;
+    out[idx] = out[idx] * (1.0 - u) + bridgeTarget * u;
+  }
+  for (int k = 0; k < seamLen; k++) {
+    final u = (k + 1) / (seamLen + 1);
+    out[k] = bridgeTarget * (1.0 - u) + out[k] * u;
+  }
+
+  return out;
 }
 
 double _osc(_Wave w, double phase) {
