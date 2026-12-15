@@ -228,8 +228,6 @@ void main() {
             body: GameHudOverlay(
               hudNotifier: game.hudNotifier,
               onPause: () {},
-              onToggleFocus: () {},
-              onTriggerBomb: () {},
             ),
           ),
         ),
@@ -268,6 +266,62 @@ void main() {
       }
       expect(game.hudNotifier.value.bossRefilling, isFalse);
       expect(game.hudNotifier.value.bossHpRatio, closeTo(1.0, 0.01));
+    });
+
+    testWidgets(
+        'Gestos Opción 2: sin botones inferiores, 2.º dedo mantiene FOCUS y doble toque activa BOMBA (MNT-05)',
+        (tester) async {
+      final (storage, audio) = await createServices();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameScreen(
+            stageNumber: 1,
+            difficulty: Difficulty.normal,
+            storageService: storage,
+            audioService: audio,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 80));
+
+      // Sin botones inferiores FOCUS ni BOMB
+      expect(find.text('BOMB'), findsNothing);
+      expect(find.text('FOCUS'), findsNothing);
+
+      // 1.er dedo en pantalla: movimiento y disparo normal (sin FOCUS)
+      final finger1 = await tester.startGesture(
+        const Offset(240, 380),
+        pointer: 1,
+      );
+      await tester.pump();
+      expect(find.text('FOCUS'), findsNothing);
+
+      // 2.º dedo apoyado: activa FOCUS mientras se mantenga
+      final finger2First = await tester.startGesture(
+        const Offset(90, 380),
+        pointer: 2,
+      );
+      await tester.pump();
+      expect(find.text('FOCUS'), findsOneWidget);
+
+      // Al levantar el 2.º dedo, desactiva FOCUS de inmediato
+      await finger2First.up();
+      await tester.pump();
+      expect(find.text('FOCUS'), findsNothing);
+
+      // Segundo toque rápido con 2.º dedo (< 320 ms) dispara BOMBA (GRID PURGE)
+      final finger2Second = await tester.startGesture(
+        const Offset(90, 380),
+        pointer: 3,
+      );
+      await tester.pump();
+      expect(find.text('FOCUS'), findsOneWidget);
+      expect(find.textContaining('GRID PURGE'), findsOneWidget);
+
+      await finger2Second.up();
+      await finger1.up();
+      await tester.pump();
+      expect(find.text('FOCUS'), findsNothing);
     });
   });
 

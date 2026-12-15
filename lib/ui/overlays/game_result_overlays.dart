@@ -242,6 +242,17 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                     filled: false,
                     onPressed: widget.onExitToMenu,
                   ),
+                  if (isPaused) ...[
+                    const SizedBox(height: 12),
+                    const Text(
+                      '2.º dedo: mantener FOCUS · Doble toque 2.º dedo: BOMBA',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: HypergridTheme.textMuted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
                 ],
               ],
             ),

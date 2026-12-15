@@ -13,7 +13,7 @@ Videojuego móvil 2D del género *bullet hell* (*danmaku* estilo Touhou) desarro
   5. Sector 05 · Violeta (*Horizonte de Eventos*) — **SINGULAR-0**
   6. Sector 06 · Núcleo (*Matriz Suprema*) — **HYPERGRID-Ω**
 - **Mecánicas estilo Touhou:** *hitbox* pequeña visible, modo **focus** (*toggle*), barras segmentadas por fase, vidas, bombas (*Grid Purge*), *graze*, combo/puntuación y 3 dificultades (**Fácil / Normal / Difícil**) que escalan densidad, velocidad y capacidad del *pool* de proyectiles (`300 / 500 / 800`).
-- **Controles Android:** arrastre relativo con disparo automático al tocar, soporte multitouch con botones dedicados para **FOCUS** y **BOMB**, y pausa automática al pasar a segundo plano.
+- **Controles Android (gestos multitouch):** arrastre relativo y disparo automático con 1 dedo, mantener un **2.º dedo** para modo **FOCUS**, **doble toque rápido con el 2.º dedo** para activar **BOMBA** (pantalla inferior libre de botones), botón de **PAUSA** en esquina superior derecha y pausa automática al pasar a segundo plano.
 - **Audio y persistencia local (*offline*):** 8 pistas musicales (menú, escenario y 1 tema independiente por cada uno de los 6 jefes con bucle continuo sin salto) y 8 SFX sintetizados localmente en `assets/audio/`, más guardado JSON versionado (`hypergrid_save_v1`) de récords, progreso y ajustes.
 
 ## Estructura del proyecto

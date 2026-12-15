@@ -11,7 +11,12 @@ import '../../services/storage_service.dart';
 import '../overlays/game_hud_overlay.dart';
 import '../overlays/game_result_overlays.dart';
 
-/// Pantalla de combate que aloja `GameWidget`, multitouch y pausa automática Android (RN-10).
+/// Pantalla de combate que aloja `GameWidget`, gestos multitouch Opción 2 y pausa Android (RN-10, MNT-05).
+///
+/// Controles táctiles:
+/// - 1 dedo: arrastre relativo y disparo automático continuo.
+/// - 2.º dedo mantenido: modo FOCUS mientras permanezca apoyado.
+/// - Doble toque rápido con 2.º dedo (<= 320 ms): activa BOMBA (*Grid Purge*).
 class GameScreen extends StatefulWidget {
   const GameScreen({
     super.key,
@@ -31,9 +36,12 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
+  static const int _secondFingerDoubleTapWindowMs = 320;
+
   late int _currentStage;
   late HypergridGame _game;
-  int? _activeDragPointerId;
+  final List<int> _activePointers = [];
+  int _lastSecondFingerDownMs = 0;
 
   @override
   void initState() {
@@ -52,8 +60,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _resetTouchState() {
+    _activePointers.clear();
+    _lastSecondFingerDownMs = 0;
+  }
+
   void _pauseGameCleanly() {
-    _activeDragPointerId = null;
+    _resetTouchState();
     _game.pauseGame();
   }
 
@@ -87,10 +100,57 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       return;
     }
     setState(() {
-      _activeDragPointerId = null;
+      _resetTouchState();
       _currentStage++;
       _game = _buildGame(_currentStage);
     });
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    if (_game.playState != GamePlayState.playing) return;
+    if (!_activePointers.contains(event.pointer)) {
+      _activePointers.add(event.pointer);
+    }
+
+    if (_activePointers.length == 1) {
+      _game.setArenaTouching(true);
+      _game.setFocused(false);
+    } else if (_activePointers.length >= 2) {
+      // 2.º dedo mantenido -> activa modo FOCUS estilo Touhou de PC
+      _game.setFocused(true);
+
+      // Doble toque rápido del 2.º dedo -> activa BOMBA sin soltar el arrastre
+      final now = DateTime.now().millisecondsSinceEpoch;
+      if (_lastSecondFingerDownMs > 0 &&
+          (now - _lastSecondFingerDownMs) <= _secondFingerDoubleTapWindowMs) {
+        _lastSecondFingerDownMs = 0;
+        _game.triggerBomb();
+      } else {
+        _lastSecondFingerDownMs = now;
+      }
+    }
+  }
+
+  void _handlePointerMove(PointerMoveEvent event, double renderScale) {
+    if (_activePointers.isEmpty || event.pointer != _activePointers.first) {
+      return;
+    }
+    if (renderScale <= 0) return;
+    _game.applyRelativeScreenDrag(
+      event.delta.dx / renderScale,
+      event.delta.dy / renderScale,
+    );
+  }
+
+  void _handlePointerUpOrCancel(int pointerId) {
+    _activePointers.remove(pointerId);
+    if (_activePointers.isEmpty) {
+      _game.setArenaTouching(false);
+      _game.setFocused(false);
+    } else if (_activePointers.length == 1) {
+      // Al levantar el 2.º dedo, vuelve a velocidad normal de inmediato
+      _game.setFocused(false);
+    }
   }
 
   @override
@@ -111,7 +171,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           builder: (context, constraints) {
             final viewportW = constraints.maxWidth > 0 ? constraints.maxWidth : 360.0;
             final viewportH = constraints.maxHeight > 0 ? constraints.maxHeight : 640.0;
-            // Escala uniforme coincidente con CameraComponent.withFixedResolution(360, 640)
             final scaleX = viewportW / ArenaConstants.width;
             final scaleY = viewportH / ArenaConstants.height;
             final renderScale = scaleX < scaleY ? scaleX : scaleY;
@@ -119,48 +178,23 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             return Stack(
               fit: StackFit.expand,
               children: [
-                // Capa de arrastre relativo por pointerId (permite multitouch con botones)
+                // Capa de gestos multitouch Opción 2 (1 dedo mueve, 2.º dedo focus, doble toque 2.º bomba)
                 Listener(
                   behavior: HitTestBehavior.opaque,
-                  onPointerDown: (event) {
-                    if (_game.playState != GamePlayState.playing) return;
-                    if (_activeDragPointerId == null) {
-                      _activeDragPointerId = event.pointer;
-                      _game.setArenaTouching(true);
-                    }
-                  },
-                  onPointerMove: (event) {
-                    if (event.pointer != _activeDragPointerId) return;
-                    if (renderScale <= 0) return;
-                    _game.applyRelativeScreenDrag(
-                      event.delta.dx / renderScale,
-                      event.delta.dy / renderScale,
-                    );
-                  },
-                  onPointerUp: (event) {
-                    if (event.pointer == _activeDragPointerId) {
-                      _activeDragPointerId = null;
-                      _game.setArenaTouching(false);
-                    }
-                  },
-                  onPointerCancel: (event) {
-                    if (event.pointer == _activeDragPointerId) {
-                      _activeDragPointerId = null;
-                      _game.setArenaTouching(false);
-                    }
-                  },
+                  onPointerDown: _handlePointerDown,
+                  onPointerMove: (event) => _handlePointerMove(event, renderScale),
+                  onPointerUp: (event) => _handlePointerUpOrCancel(event.pointer),
+                  onPointerCancel: (event) => _handlePointerUpOrCancel(event.pointer),
                   child: GameWidget<HypergridGame>(
                     key: ValueKey('stage_$_currentStage'),
                     game: _game,
                   ),
                 ),
 
-                // HUD superior + botones dedicados FOCUS, BOMB y Pausa Opción A
+                // HUD superior limpio + botón de pausa Opción A (sin botones inferiores)
                 GameHudOverlay(
                   hudNotifier: _game.hudNotifier,
                   onPause: _pauseGameCleanly,
-                  onToggleFocus: _game.toggleFocus,
-                  onTriggerBomb: _game.triggerBomb,
                 ),
 
                 // Overlays modales (Pausa con submenú de ajustes / Victoria / Game Over)
@@ -173,7 +207,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       onSettingsChanged: _updateQuickSettings,
                       onResume: _game.resumeGame,
                       onRestart: () {
-                        _activeDragPointerId = null;
+                        _resetTouchState();
                         _game.restartStage();
                       },
                       onNextStage: _goToNextStage,

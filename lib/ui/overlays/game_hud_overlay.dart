@@ -2,20 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../game/hud_snapshot.dart';
 
-/// HUD reactivo y botones dedicados multitouch de FOCUS y BOMB (RF-07, RF-08, RF-16, D-04).
+/// HUD reactivo superior sin botones inferiores (controles por gestos Opción 2, MNT-05).
 class GameHudOverlay extends StatelessWidget {
   const GameHudOverlay({
     super.key,
     required this.hudNotifier,
     required this.onPause,
-    required this.onToggleFocus,
-    required this.onTriggerBomb,
   });
 
   final ValueNotifier<HudSnapshot> hudNotifier;
   final VoidCallback onPause;
-  final VoidCallback onToggleFocus;
-  final VoidCallback onTriggerBomb;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +65,32 @@ class GameHudOverlay extends StatelessWidget {
                             maxCount: 3,
                           ),
                           const Spacer(),
+                          if (hud.isFocused) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              margin: const EdgeInsets.only(right: 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0x3300F0FF),
+                                borderRadius: BorderRadius.circular(5),
+                                border: Border.all(
+                                  color: const Color(0xFF00F0FF),
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: const Text(
+                                'FOCUS',
+                                style: TextStyle(
+                                  color: Color(0xFF00F0FF),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ),
+                          ],
                           _MetricBadge(
                             label: 'GRZ',
                             value: '${hud.graze}',
@@ -172,35 +194,7 @@ class GameHudOverlay extends StatelessWidget {
                   ),
                 ),
 
-              // Botón dedicado FOCUS (esquina inferior izquierda, interruptor toggle)
-              if (hud.playState == GamePlayState.playing)
-                Positioned(
-                  left: 14,
-                  bottom: 14,
-                  child: _TactileActionButton(
-                    label: 'FOCUS',
-                    sublabel: hud.isFocused ? 'ON' : 'OFF',
-                    accentColor: const Color(0xFF00F0FF),
-                    highlighted: hud.isFocused,
-                    enabled: true,
-                    onTap: onToggleFocus,
-                  ),
-                ),
-
-              // Botón dedicado BOMB (esquina inferior derecha, multitouch)
-              if (hud.playState == GamePlayState.playing)
-                Positioned(
-                  right: 14,
-                  bottom: 14,
-                  child: _TactileActionButton(
-                    label: 'BOMB',
-                    sublabel: 'x${hud.bombs}',
-                    accentColor: const Color(0xFFFF2A85),
-                    highlighted: hud.bombs > 0,
-                    enabled: hud.bombs > 0,
-                    onTap: onTriggerBomb,
-                  ),
-                ),
+              // Sin botones inferiores: FOCUS y BOMB se controlan por gestos multitouch (MNT-05)
             ],
           ),
         );
@@ -535,80 +529,6 @@ class _MetricBadge extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Botón táctil de respuesta inmediata en `onPointerDown` para multitouch limpio (RNF-03).
-class _TactileActionButton extends StatelessWidget {
-  const _TactileActionButton({
-    required this.label,
-    required this.sublabel,
-    required this.accentColor,
-    required this.highlighted,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final String label;
-  final String sublabel;
-  final Color accentColor;
-  final bool highlighted;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final borderColor = enabled
-        ? (highlighted ? accentColor : accentColor.withValues(alpha: 0.55))
-        : Colors.white24;
-    final bgColor = highlighted && enabled
-        ? accentColor.withValues(alpha: 0.28)
-        : const Color(0xAA090F1F);
-
-    return Listener(
-      behavior: HitTestBehavior.opaque,
-      onPointerDown: enabled ? (_) => onTap() : null,
-      child: Container(
-        width: 72,
-        height: 72,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: bgColor,
-          border: Border.all(color: borderColor, width: highlighted ? 2.4 : 1.5),
-          boxShadow: highlighted && enabled
-              ? [
-                  BoxShadow(
-                    color: accentColor.withValues(alpha: 0.35),
-                    blurRadius: 12,
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: enabled ? Colors.white : Colors.white38,
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.9,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              sublabel,
-              style: TextStyle(
-                color: enabled ? accentColor : Colors.white24,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

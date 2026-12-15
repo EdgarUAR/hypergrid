@@ -24,7 +24,7 @@ Antes de trabajar:
   - Selector de **dificultad** (Fácil, Normal y Difícil).
   - **Audio:** efectos de sonido (SFX) y música.
   - **Persistencia local:** puntajes máximos por escenario/jefe y dificultad, progreso (jefes derrotados) y ajustes (sensibilidad táctil y volumen).
-- **Controles en Android:** arrastre relativo con el dedo en el área de juego, disparo automático mientras se mantiene el toque, y botones dedicados en pantalla para modo **focus** (tocar para activar/desactivar) y **bomba**.
+- **Controles en Android:** arrastre relativo con un dedo y disparo automático mientras se mantiene el toque; gestos multitouch en pantalla (Opción 2, `MNT-05`): mantener un 2.º dedo para modo **focus** y doble toque rápido con el 2.º dedo para activar **bomba** (sin botones inferiores), más botón de **pausa** en esquina superior derecha.
 - **Diseño técnico esperado:**
   - Separar presentación/overlays Flutter, motor/escenas Flame, lógica de combate/patrones/reglas y servicios de persistencia/audio.
   - Diseñar emisores y patrones de proyectiles de forma modular y parametrizable para escalar de manera sostenible los 6 jefes × 6 fases.

@@ -198,7 +198,15 @@ class HypergridGame extends FlameGame {
     _player.y = next.y;
   }
 
-  /// Botón dedicado de modo focus tipo interruptor (RF-07, RN-05).
+  /// Activa o desactiva directamente el modo focus (gesto 2.º dedo Opción 2, MNT-05).
+  void setFocused(bool focused) {
+    if (_playState != GamePlayState.playing) return;
+    if (_player.isFocused == focused) return;
+    _player.isFocused = focused;
+    _pushHud(force: true);
+  }
+
+  /// Alterna modo focus (conservado para compatibilidad de pruebas unitarias).
   void toggleFocus() {
     if (_playState != GamePlayState.playing) return;
     _player.isFocused = !_player.isFocused;
@@ -240,6 +248,7 @@ class HypergridGame extends FlameGame {
     if (_playState != GamePlayState.playing) return;
     _playState = GamePlayState.paused;
     _isTouchingArena = false;
+    _player.isFocused = false;
     pauseEngine();
     audioService.pauseBgm();
     _pushHud(force: true);

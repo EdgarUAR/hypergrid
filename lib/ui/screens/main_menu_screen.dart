@@ -55,12 +55,23 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         children: [
           const CustomPaint(painter: _MenuGridPainter()),
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Spacer(flex: 1),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 14,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Spacer(flex: 1),
                   // Emblema y título HYPERGRID
                   Center(
                     child: Container(
@@ -262,8 +273,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                     ),
                   ),
                   const Spacer(flex: 2),
+                  const SizedBox(height: 10),
                   const Text(
-                    'Arrastra para moverte y disparar · Toca FOCUS o BOMB en combate',
+                    '1 dedo: mover · 2.º dedo: mantener FOCUS · Doble toque 2.º dedo: BOMBA',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: HypergridTheme.textMuted,
@@ -272,6 +284,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      );
+              },
             ),
           ),
         ],
