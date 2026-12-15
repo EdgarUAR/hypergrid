@@ -72,8 +72,15 @@ class AudioService {
     if (!enabled || _initialized) return;
 
     try {
-      await AudioCache.instance.loadAll(
-        BgmTrack.values.map((t) => t.assetPath).toList(),
+      await AudioCache.instance.load(BgmTrack.menu.assetPath);
+      unawaited(
+        AudioCache.instance
+            .loadAll([
+              BgmTrack.stage.assetPath,
+              BgmTrack.boss.assetPath,
+              BgmTrack.finalBoss.assetPath,
+            ])
+            .catchError((_) => <Uri>[]),
       );
 
       final bgm = AudioPlayer(playerId: 'hypergrid_bgm');

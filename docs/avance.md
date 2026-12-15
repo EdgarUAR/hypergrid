@@ -51,6 +51,7 @@
 - Compilación APK *release* (`flutter build apk --release`): `build\app\outputs\flutter-apk\app-release.apk`, `49 309 373` bytes (`47,03 MB`), SHA-256 `3788CFD52710BAD6030F195E3EFACF8908DED9C11EBB9F92224B758B52153968`, firma local académica (`signingConfigs.getByName("debug")`, sin `keystore` ni secretos en repositorio).
 - Despliegue en **Pixel 8 (`3C271FDJH00169`, `android-arm64`, Android 17 / API 37)**: `adb install -r` → `Success`, `versionName=1.0.0`, `versionCode=1`, `minSdk=24`, `targetSdk=36`, arranque en frío `553 ms` (`PID 4062`), **0 errores** en `logcat`.
 - Documentación de las siete etapas completa (`etapa-1-planificacion.md` a `etapa-7-mantenimiento.md`).
+- Mejora de mantenimiento `MNT-01` (15 de diciembre de 2026): pistas musicales ampliadas a composiciones multi-sección en `tool/generate_audio.dart` (`bgm_menu.wav`: `33,1 s`; `bgm_stage.wav`: `40,56 s`; `bgm_boss.wav`: `37,4 s`; `bgm_final_boss.wav`: `40,98 s`; `6,51 MB` total de audio) y precarga asíncrona en `AudioService`. `flutter analyze` limpio, `21/21` pruebas aprobadas, APK *release* recompilado (`54 835 973` bytes / `52,3 MB`, SHA-256 `08A728F3E98706482E39C88F0CC481F38E3B8660381EA6DF23AB3624688843A1`), instalado (`Success`) y verificado activo (`PID 6308`, **0 errores** en `logcat`) en el Pixel 8.
 
 ## Cierre de Etapa 6 y estado de Etapa 7
 
@@ -70,3 +71,4 @@
 | 14 de diciembre de 2026 | Etapa 5: 21/21 pruebas, corrección de `BUG-01` (overflow), `BUG-02` (atlas GPU `drawRawAtlas`) y `BUG-03` (`AudioFocus` BGM/`SoundPool`), verificado en Pixel 8. | Etapa 5 verificada. |
 | 15 de diciembre de 2026 | Aprobación de Etapa 5; compilación APK *release* (`47,03 MB`), instalación y arranque en frío (`553 ms`, 0 errores) en Pixel 8 y entrega de `etapa-6-despliegue.md`. | Etapa 6 entregada para revisión. |
 | 15 de diciembre de 2026 | Usuario aprobó Etapa 6; se cerró Etapa 6 y se documentó la guía continua de Etapa 7 (`etapa-7-mantenimiento.md`). | Etapas 1–6 cerradas; Etapa 7 activa (continua). |
+| 15 de diciembre de 2026 | Mantenimiento `MNT-01`: soundtrack BGM ampliado a composiciones polifónicas multi-sección (`33,1–40,98 s` por pista) y precarga asíncrona; 21/21 pruebas, APK *release* (`52,3 MB`) instalado y verificado sin errores en Pixel 8. | Etapa 7 continua actualizada en el dispositivo objetivo. |
