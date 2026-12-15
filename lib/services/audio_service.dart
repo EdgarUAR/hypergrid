@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 
 import '../domain/models/save_data.dart';
@@ -13,15 +15,15 @@ enum BgmTrack {
   final String assetPath;
 }
 
-/// Efectos de sonido de combate (RF-18, RNF-07).
+/// Efectos de sonido de combate con cooldown calibrado para Android (RF-18, RNF-07).
 enum SfxEffect {
-  shot('audio/sfx_shot.wav', cooldownMs: 55),
-  hit('audio/sfx_hit.wav', cooldownMs: 45),
-  graze('audio/sfx_graze.wav', cooldownMs: 40),
-  bomb('audio/sfx_bomb.wav', cooldownMs: 120),
-  playerHit('audio/sfx_player_hit.wav', cooldownMs: 120),
-  spell('audio/sfx_spell.wav', cooldownMs: 150),
-  phaseClear('audio/sfx_phase_clear.wav', cooldownMs: 150),
+  shot('audio/sfx_shot.wav', cooldownMs: 110),
+  hit('audio/sfx_hit.wav', cooldownMs: 85),
+  graze('audio/sfx_graze.wav', cooldownMs: 75),
+  bomb('audio/sfx_bomb.wav', cooldownMs: 160),
+  playerHit('audio/sfx_player_hit.wav', cooldownMs: 160),
+  spell('audio/sfx_spell.wav', cooldownMs: 180),
+  phaseClear('audio/sfx_phase_clear.wav', cooldownMs: 180),
   victory('audio/sfx_victory.wav', cooldownMs: 250);
 
   const SfxEffect(this.assetPath, {required this.cooldownMs});
@@ -29,20 +31,40 @@ enum SfxEffect {
   final int cooldownMs;
 }
 
-/// Servicio de audio local con limitación de frecuencia por SFX (RF-18, RNF-07).
+/// Servicio de audio local optimizado para Android:
+/// - BGM en bucle con `AndroidAudioFocus.gain` y respaldo `onPlayerComplete` (BUG-03).
+/// - SFX pre-cargados en `PlayerMode.lowLatency` (`SoundPool`) con `AndroidAudioFocus.none`
+///   para no robar foco al soundtrack ni re-decodificar WAV en combate (BUG-02/BUG-03).
 class AudioService {
   AudioService({this.enabled = true});
 
   final bool enabled;
   AudioPlayer? _bgmPlayer;
-  final List<AudioPlayer> _sfxPool = [];
-  int _sfxCursor = 0;
+  StreamSubscription<void>? _bgmCompleteSub;
+  final Map<SfxEffect, AudioPlayer> _sfxPlayers = {};
 
   double _musicVolume = SettingsData.defaultMusicVolume;
   double _sfxVolume = SettingsData.defaultSfxVolume;
   BgmTrack? _currentTrack;
+  bool _bgmShouldPlay = false;
   final Map<SfxEffect, int> _lastPlayedMs = {};
   bool _initialized = false;
+
+  static final AudioContext _bgmContext = AudioContext(
+    android: const AudioContextAndroid(
+      usageType: AndroidUsageType.game,
+      contentType: AndroidContentType.music,
+      audioFocus: AndroidAudioFocus.gain,
+    ),
+  );
+
+  static final AudioContext _sfxContext = AudioContext(
+    android: const AudioContextAndroid(
+      usageType: AndroidUsageType.game,
+      contentType: AndroidContentType.sonification,
+      audioFocus: AndroidAudioFocus.none,
+    ),
+  );
 
   Future<void> init(SettingsData settings) async {
     _musicVolume = settings.musicVolume;
@@ -50,19 +72,37 @@ class AudioService {
     if (!enabled || _initialized) return;
 
     try {
-      _bgmPlayer = AudioPlayer(playerId: 'hypergrid_bgm');
-      await _bgmPlayer!.setReleaseMode(ReleaseMode.loop);
-      await _bgmPlayer!.setVolume(_musicVolume);
+      await AudioCache.instance.loadAll(
+        BgmTrack.values.map((t) => t.assetPath).toList(),
+      );
 
-      for (int i = 0; i < 6; i++) {
-        final p = AudioPlayer(playerId: 'hypergrid_sfx_$i');
+      final bgm = AudioPlayer(playerId: 'hypergrid_bgm');
+      await bgm.setAudioContext(_bgmContext);
+      await bgm.setReleaseMode(ReleaseMode.loop);
+      await bgm.setVolume(_musicVolume);
+
+      _bgmCompleteSub = bgm.onPlayerComplete.listen((_) {
+        final track = _currentTrack;
+        if (_bgmShouldPlay && track != null && _musicVolume > 0.001) {
+          bgm
+              .play(AssetSource(track.assetPath), volume: _musicVolume)
+              .catchError((_) {});
+        }
+      });
+      _bgmPlayer = bgm;
+
+      for (final effect in SfxEffect.values) {
+        final p = AudioPlayer(playerId: 'hypergrid_sfx_${effect.name}');
+        await p.setAudioContext(_sfxContext);
         await p.setPlayerMode(PlayerMode.lowLatency);
         await p.setReleaseMode(ReleaseMode.stop);
-        _sfxPool.add(p);
+        await p.setSource(AssetSource(effect.assetPath));
+        await p.setVolume(_sfxVolume);
+        _sfxPlayers[effect] = p;
       }
+
       _initialized = true;
     } catch (_) {
-      // En entornos de prueba sin canal nativo de audio, degradar silenciosamente.
       _initialized = false;
     }
   }
@@ -71,29 +111,53 @@ class AudioService {
     _musicVolume = settings.musicVolume;
     _sfxVolume = settings.sfxVolume;
     if (!enabled || !_initialized) return;
+
     try {
       await _bgmPlayer?.setVolume(_musicVolume);
       if (_musicVolume <= 0.001) {
         await _bgmPlayer?.pause();
-      } else if (_currentTrack != null) {
-        await _bgmPlayer?.resume();
+      } else if (_bgmShouldPlay && _currentTrack != null) {
+        if (_bgmPlayer?.state == PlayerState.paused) {
+          await _bgmPlayer?.resume();
+        } else if (_bgmPlayer?.state != PlayerState.playing) {
+          await _bgmPlayer?.play(
+            AssetSource(_currentTrack!.assetPath),
+            volume: _musicVolume,
+          );
+        }
+      }
+
+      for (final p in _sfxPlayers.values) {
+        await p.setVolume(_sfxVolume);
       }
     } catch (_) {}
   }
 
   Future<void> playBgm(BgmTrack track) async {
-    if (_currentTrack == track) return;
+    final sameTrack = _currentTrack == track;
     _currentTrack = track;
+    _bgmShouldPlay = true;
     if (!enabled || !_initialized) return;
+
     try {
+      if (_musicVolume <= 0.001) {
+        await _bgmPlayer?.pause();
+        return;
+      }
+      if (sameTrack && _bgmPlayer?.state == PlayerState.playing) {
+        return;
+      }
       await _bgmPlayer?.stop();
-      if (_musicVolume <= 0.001) return;
-      await _bgmPlayer?.setVolume(_musicVolume);
-      await _bgmPlayer?.play(AssetSource(track.assetPath));
+      await _bgmPlayer?.setReleaseMode(ReleaseMode.loop);
+      await _bgmPlayer?.play(
+        AssetSource(track.assetPath),
+        volume: _musicVolume,
+      );
     } catch (_) {}
   }
 
   Future<void> pauseBgm() async {
+    _bgmShouldPlay = false;
     if (!enabled || !_initialized) return;
     try {
       await _bgmPlayer?.pause();
@@ -101,36 +165,45 @@ class AudioService {
   }
 
   Future<void> resumeBgm() async {
+    _bgmShouldPlay = true;
     if (!enabled || !_initialized || _musicVolume <= 0.001) return;
     try {
-      await _bgmPlayer?.resume();
+      if (_bgmPlayer?.state == PlayerState.paused) {
+        await _bgmPlayer?.resume();
+      } else if (_currentTrack != null &&
+          _bgmPlayer?.state != PlayerState.playing) {
+        await _bgmPlayer?.play(
+          AssetSource(_currentTrack!.assetPath),
+          volume: _musicVolume,
+        );
+      }
     } catch (_) {}
   }
 
   void playSfx(SfxEffect effect) {
-    if (!enabled || !_initialized || _sfxVolume <= 0.001 || _sfxPool.isEmpty) {
-      return;
-    }
+    if (!enabled || !_initialized || _sfxVolume <= 0.001) return;
+    final player = _sfxPlayers[effect];
+    if (player == null) return;
+
     final now = DateTime.now().millisecondsSinceEpoch;
     final last = _lastPlayedMs[effect] ?? 0;
     if (now - last < effect.cooldownMs) return;
     _lastPlayedMs[effect] = now;
 
-    final player = _sfxPool[_sfxCursor];
-    _sfxCursor = (_sfxCursor + 1) % _sfxPool.length;
-    player
-        .play(AssetSource(effect.assetPath), volume: _sfxVolume)
-        .catchError((_) {});
+    player.stop().then((_) => player.resume()).catchError((_) {});
   }
 
   Future<void> dispose() async {
+    _bgmShouldPlay = false;
+    await _bgmCompleteSub?.cancel();
+    _bgmCompleteSub = null;
     try {
       await _bgmPlayer?.dispose();
-      for (final p in _sfxPool) {
+      for (final p in _sfxPlayers.values) {
         await p.dispose();
       }
     } catch (_) {}
-    _sfxPool.clear();
+    _sfxPlayers.clear();
     _initialized = false;
   }
 }

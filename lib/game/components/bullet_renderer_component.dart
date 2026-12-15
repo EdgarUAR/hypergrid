@@ -1,183 +1,331 @@
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
 
 import '../../domain/engine/bullet_pool.dart';
 import '../../domain/models/stage_models.dart';
 
-/// Renderizado en lote de todos los proyectiles del jugador y enemigos (D-02, RNF-01, RNF-04).
-/// Evita `MaskFilter.blur` por bala y reutiliza objetos `Paint` y `Path`.
+/// Renderizado GPU en lote mediante `canvas.drawRawAtlas` (corrige BUG-02).
+///
+/// Pre-hornea una sola vez las 7 geometrías neón (6 formas enemigas + disparo del jugador)
+/// en un atlas `ui.Image` offscreen (fila 0 = cuerpo/halo tintable, fila 1 = núcleo blanco).
+/// Dibuja hasta 800 proyectiles enemigos + 120 del jugador en solo 2 llamadas GPU por cuadro.
 class BulletRendererComponent extends Component {
   BulletRendererComponent({
     required this.playerBullets,
     required this.enemyBullets,
-  });
+  })  : _maxTotal = playerBullets.capacity + enemyBullets.capacity,
+        _outerTransforms = Float32List(
+          (playerBullets.capacity + enemyBullets.capacity) * 4,
+        ),
+        _outerRects = Float32List(
+          (playerBullets.capacity + enemyBullets.capacity) * 4,
+        ),
+        _outerColors = Int32List(
+          playerBullets.capacity + enemyBullets.capacity,
+        ),
+        _coreTransforms = Float32List(
+          (playerBullets.capacity + enemyBullets.capacity) * 4,
+        ),
+        _coreRects = Float32List(
+          (playerBullets.capacity + enemyBullets.capacity) * 4,
+        );
+
+  static const double _tileSize = 64.0;
+  static const double _halfTile = _tileSize * 0.5;
+  static const int _playerCol = 6;
 
   final BulletPool playerBullets;
   final BulletPool enemyBullets;
+  final int _maxTotal;
 
-  final Paint _playerOuterPaint = Paint()
-    ..color = const Color(0x6600F0FF)
-    ..style = PaintingStyle.fill;
-  final Paint _playerCorePaint = Paint()
-    ..color = const Color(0x88FFFFFF)
-    ..style = PaintingStyle.fill;
+  final Float32List _outerTransforms;
+  final Float32List _outerRects;
+  final Int32List _outerColors;
+  final Float32List _coreTransforms;
+  final Float32List _coreRects;
 
-  final Paint _haloPaint = Paint()..style = PaintingStyle.fill;
-  final Paint _outerPaint = Paint()..style = PaintingStyle.fill;
-  final Paint _ringStrokePaint = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.2;
-  final Paint _corePaint = Paint()
-    ..color = const Color(0xFFFFFFFF)
-    ..style = PaintingStyle.fill;
-  final Path _polyPath = Path();
+  final ui.Paint _atlasPaint = ui.Paint()..filterQuality = ui.FilterQuality.low;
+  ui.Image? _atlas;
+
+  bool get hasAtlas => _atlas != null;
 
   @override
-  void render(Canvas canvas) {
-    _renderPlayerBullets(canvas);
-    _renderEnemyBullets(canvas);
+  Future<void> onLoad() async {
+    await super.onLoad();
+    _atlas = await _bakeBulletAtlas();
   }
 
-  void _renderPlayerBullets(Canvas canvas) {
-    if (playerBullets.activeCount == 0) return;
-    final slots = playerBullets.slots;
-    for (int i = 0; i < playerBullets.capacity; i++) {
-      final b = slots[i];
-      if (!b.active) continue;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(b.x, b.y), width: 4.5, height: 14.0),
-          const Radius.circular(2.5),
-        ),
-        _playerOuterPaint,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(b.x, b.y), width: 2.0, height: 10.0),
-          const Radius.circular(1.0),
-        ),
-        _playerCorePaint,
-      );
-    }
+  @override
+  void onRemove() {
+    _atlas?.dispose();
+    _atlas = null;
+    super.onRemove();
   }
 
-  void _renderEnemyBullets(Canvas canvas) {
-    if (enemyBullets.activeCount == 0) return;
-    final slots = enemyBullets.slots;
+  @override
+  void render(ui.Canvas canvas) {
+    final atlas = _atlas;
+    if (atlas == null) return;
 
-    for (int i = 0; i < enemyBullets.capacity; i++) {
-      final b = slots[i];
-      if (!b.active) continue;
+    int outerCount = 0;
+    int coreCount = 0;
 
-      final color = Color(b.colorArgb);
-      final r = b.radius;
+    // 1) Proyectiles del jugador (semitransparentes cian para no tapar balas enemigas)
+    if (playerBullets.activeCount > 0) {
+      final pSlots = playerBullets.slots;
+      const srcL = _playerCol * _tileSize;
+      const srcR = srcL + _tileSize;
+      const scale = 14.0 / 34.0;
 
-      switch (b.shape) {
-        case BulletShape.orb:
-          _haloPaint.color = color.withValues(alpha: 0.28);
-          canvas.drawCircle(Offset(b.x, b.y), r * 1.48, _haloPaint);
-          _outerPaint.color = color;
-          canvas.drawCircle(Offset(b.x, b.y), r, _outerPaint);
-          canvas.drawCircle(Offset(b.x, b.y), r * 0.56, _corePaint);
+      for (int i = 0; i < playerBullets.capacity; i++) {
+        final b = pSlots[i];
+        if (!b.active) continue;
+        if (outerCount >= _maxTotal) break;
 
-        case BulletShape.ring:
-          _haloPaint.color = color.withValues(alpha: 0.22);
-          canvas.drawCircle(Offset(b.x, b.y), r * 1.45, _haloPaint);
-          _ringStrokePaint
-            ..color = color
-            ..strokeWidth = 2.4;
-          canvas.drawCircle(Offset(b.x, b.y), r * 0.95, _ringStrokePaint);
-          _ringStrokePaint
-            ..color = const Color(0xFFFFFFFF)
-            ..strokeWidth = 1.0;
-          canvas.drawCircle(Offset(b.x, b.y), r * 0.95, _ringStrokePaint);
+        final tx = b.x - _halfTile * scale;
+        final ty = b.y - _halfTile * scale;
 
-        case BulletShape.diamond:
-          final d = r * 1.35;
-          _polyPath
-            ..reset()
-            ..moveTo(b.x, b.y - d)
-            ..lineTo(b.x + d * 0.78, b.y)
-            ..lineTo(b.x, b.y + d)
-            ..lineTo(b.x - d * 0.78, b.y)
-            ..close();
-          _outerPaint.color = color;
-          canvas.drawPath(_polyPath, _outerPaint);
-          final c = d * 0.52;
-          _polyPath
-            ..reset()
-            ..moveTo(b.x, b.y - c)
-            ..lineTo(b.x + c * 0.72, b.y)
-            ..lineTo(b.x, b.y + c)
-            ..lineTo(b.x - c * 0.72, b.y)
-            ..close();
-          canvas.drawPath(_polyPath, _corePaint);
+        final o4 = outerCount * 4;
+        _outerTransforms[o4] = scale;
+        _outerTransforms[o4 + 1] = 0.0;
+        _outerTransforms[o4 + 2] = tx;
+        _outerTransforms[o4 + 3] = ty;
+        _outerRects[o4] = srcL;
+        _outerRects[o4 + 1] = 0.0;
+        _outerRects[o4 + 2] = srcR;
+        _outerRects[o4 + 3] = _tileSize;
+        _outerColors[outerCount] = 0x7700F0FF;
+        outerCount++;
 
-        case BulletShape.needle:
-          final ang = b.angle;
-          final cosA = math.cos(ang);
-          final sinA = math.sin(ang);
-          final len = r * 2.1;
-          final wid = r * 0.62;
-          _polyPath
-            ..reset()
-            ..moveTo(b.x + cosA * len, b.y + sinA * len)
-            ..lineTo(b.x - sinA * wid, b.y + cosA * wid)
-            ..lineTo(b.x - cosA * (len * 0.75), b.y - sinA * (len * 0.75))
-            ..lineTo(b.x + sinA * wid, b.y - cosA * wid)
-            ..close();
-          _outerPaint.color = color;
-          canvas.drawPath(_polyPath, _outerPaint);
-          canvas.drawCircle(Offset(b.x, b.y), r * 0.45, _corePaint);
-
-        case BulletShape.shard:
-          final ang = b.angle;
-          final cosA = math.cos(ang);
-          final sinA = math.sin(ang);
-          final tip = r * 1.75;
-          final wing = r * 1.05;
-          _polyPath
-            ..reset()
-            ..moveTo(b.x + cosA * tip, b.y + sinA * tip)
-            ..lineTo(b.x - cosA * r - sinA * wing, b.y - sinA * r + cosA * wing)
-            ..lineTo(b.x - cosA * r + sinA * wing, b.y - sinA * r - cosA * wing)
-            ..close();
-          _outerPaint.color = color;
-          canvas.drawPath(_polyPath, _outerPaint);
-          canvas.drawCircle(Offset(b.x, b.y), r * 0.48, _corePaint);
-
-        case BulletShape.beamPulse:
-          final ang = b.angle;
-          canvas.save();
-          canvas.translate(b.x, b.y);
-          canvas.rotate(ang);
-          _haloPaint.color = color.withValues(alpha: 0.32);
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromCenter(center: Offset.zero, width: r * 4.2, height: r * 2.2),
-              Radius.circular(r),
-            ),
-            _haloPaint,
-          );
-          _outerPaint.color = color;
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromCenter(center: Offset.zero, width: r * 3.4, height: r * 1.45),
-              Radius.circular(r * 0.7),
-            ),
-            _outerPaint,
-          );
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromCenter(center: Offset.zero, width: r * 2.6, height: r * 0.68),
-              Radius.circular(r * 0.35),
-            ),
-            _corePaint,
-          );
-          canvas.restore();
+        final c4 = coreCount * 4;
+        _coreTransforms[c4] = scale;
+        _coreTransforms[c4 + 1] = 0.0;
+        _coreTransforms[c4 + 2] = tx;
+        _coreTransforms[c4 + 3] = ty;
+        _coreRects[c4] = srcL;
+        _coreRects[c4 + 1] = _tileSize;
+        _coreRects[c4 + 2] = srcR;
+        _coreRects[c4 + 3] = _tileSize * 2;
+        coreCount++;
       }
     }
+
+    // 2) Proyectiles enemigos (núcleo blanco + halo neón tintado, cero trigonometría)
+    if (enemyBullets.activeCount > 0) {
+      final eSlots = enemyBullets.slots;
+
+      for (int i = 0; i < enemyBullets.capacity; i++) {
+        final b = eSlots[i];
+        if (!b.active) continue;
+        if (outerCount >= _maxTotal) break;
+
+        final col = b.shape.index;
+        final srcL = col * _tileSize;
+        final srcR = srcL + _tileSize;
+
+        final scale = b.radius / 16.0;
+        double scos = scale;
+        double ssin = 0.0;
+
+        if (b.shape == BulletShape.needle ||
+            b.shape == BulletShape.shard ||
+            b.shape == BulletShape.beamPulse) {
+          final speedSq = b.vx * b.vx + b.vy * b.vy;
+          if (speedSq > 0.0001) {
+            final inv = scale / math.sqrt(speedSq);
+            scos = b.vx * inv;
+            ssin = b.vy * inv;
+          }
+        }
+
+        final tx = b.x - _halfTile * scos + _halfTile * ssin;
+        final ty = b.y - _halfTile * ssin - _halfTile * scos;
+
+        final o4 = outerCount * 4;
+        _outerTransforms[o4] = scos;
+        _outerTransforms[o4 + 1] = ssin;
+        _outerTransforms[o4 + 2] = tx;
+        _outerTransforms[o4 + 3] = ty;
+        _outerRects[o4] = srcL;
+        _outerRects[o4 + 1] = 0.0;
+        _outerRects[o4 + 2] = srcR;
+        _outerRects[o4 + 3] = _tileSize;
+        _outerColors[outerCount] = b.colorArgb;
+        outerCount++;
+
+        final c4 = coreCount * 4;
+        _coreTransforms[c4] = scos;
+        _coreTransforms[c4 + 1] = ssin;
+        _coreTransforms[c4 + 2] = tx;
+        _coreTransforms[c4 + 3] = ty;
+        _coreRects[c4] = srcL;
+        _coreRects[c4 + 1] = _tileSize;
+        _coreRects[c4 + 2] = srcR;
+        _coreRects[c4 + 3] = _tileSize * 2;
+        coreCount++;
+      }
+    }
+
+    if (outerCount == 0) return;
+
+    canvas.drawRawAtlas(
+      atlas,
+      Float32List.sublistView(_outerTransforms, 0, outerCount * 4),
+      Float32List.sublistView(_outerRects, 0, outerCount * 4),
+      Int32List.sublistView(_outerColors, 0, outerCount),
+      ui.BlendMode.modulate,
+      null,
+      _atlasPaint,
+    );
+
+    canvas.drawRawAtlas(
+      atlas,
+      Float32List.sublistView(_coreTransforms, 0, coreCount * 4),
+      Float32List.sublistView(_coreRects, 0, coreCount * 4),
+      null,
+      ui.BlendMode.srcOver,
+      null,
+      _atlasPaint,
+    );
+  }
+
+  static Future<ui.Image> _bakeBulletAtlas() {
+    const cols = 7;
+    const width = cols * 64;
+    const height = 128;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(
+      recorder,
+      ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+    );
+
+    final glowPaint = ui.Paint()
+      ..color = const ui.Color(0x66FFFFFF)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 5.0);
+    final glowStrokePaint = ui.Paint()
+      ..color = const ui.Color(0x66FFFFFF)
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 9.0
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 5.0);
+    final solidPaint = ui.Paint()
+      ..color = const ui.Color(0xFFFFFFFF)
+      ..style = ui.PaintingStyle.fill;
+    final corePaint = ui.Paint()
+      ..color = const ui.Color(0xFFFFFFFF)
+      ..style = ui.PaintingStyle.fill;
+    final strokePaint = ui.Paint()
+      ..color = const ui.Color(0xFFFFFFFF)
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 6.5;
+    final coreStrokePaint = ui.Paint()
+      ..color = const ui.Color(0xFFFFFFFF)
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 2.6;
+
+    ui.Offset centerOf(int col, int row) =>
+        ui.Offset(col * _tileSize + _halfTile, row * _tileSize + _halfTile);
+
+    // Col 0: ORB
+    final orbOut = centerOf(BulletShape.orb.index, 0);
+    canvas.drawCircle(orbOut, 21, glowPaint);
+    canvas.drawCircle(orbOut, 16, solidPaint);
+    canvas.drawCircle(centerOf(BulletShape.orb.index, 1), 9.2, corePaint);
+
+    // Col 1: NEEDLE (orientado a +X)
+    final needleOut = centerOf(BulletShape.needle.index, 0);
+    final needlePath = ui.Path()
+      ..moveTo(needleOut.dx + 26, needleOut.dy)
+      ..lineTo(needleOut.dx, needleOut.dy + 9.5)
+      ..lineTo(needleOut.dx - 20, needleOut.dy)
+      ..lineTo(needleOut.dx, needleOut.dy - 9.5)
+      ..close();
+    canvas.drawPath(needlePath, glowPaint);
+    canvas.drawPath(needlePath, solidPaint);
+    final needleCore = centerOf(BulletShape.needle.index, 1);
+    canvas.drawOval(
+      ui.Rect.fromCenter(center: needleCore, width: 22, height: 7.5),
+      corePaint,
+    );
+
+    // Col 2: DIAMOND
+    final diaOut = centerOf(BulletShape.diamond.index, 0);
+    final diaPath = ui.Path()
+      ..moveTo(diaOut.dx, diaOut.dy - 21)
+      ..lineTo(diaOut.dx + 16, diaOut.dy)
+      ..lineTo(diaOut.dx, diaOut.dy + 21)
+      ..lineTo(diaOut.dx - 16, diaOut.dy)
+      ..close();
+    canvas.drawPath(diaPath, glowPaint);
+    canvas.drawPath(diaPath, solidPaint);
+    final diaCore = centerOf(BulletShape.diamond.index, 1);
+    final diaCorePath = ui.Path()
+      ..moveTo(diaCore.dx, diaCore.dy - 11.5)
+      ..lineTo(diaCore.dx + 8.5, diaCore.dy)
+      ..lineTo(diaCore.dx, diaCore.dy + 11.5)
+      ..lineTo(diaCore.dx - 8.5, diaCore.dy)
+      ..close();
+    canvas.drawPath(diaCorePath, corePaint);
+
+    // Col 3: RING
+    final ringOut = centerOf(BulletShape.ring.index, 0);
+    canvas.drawCircle(ringOut, 16, glowStrokePaint);
+    canvas.drawCircle(ringOut, 15.5, strokePaint);
+    canvas.drawCircle(centerOf(BulletShape.ring.index, 1), 15.5, coreStrokePaint);
+
+    // Col 4: SHARD (orientado a +X)
+    final shardOut = centerOf(BulletShape.shard.index, 0);
+    final shardPath = ui.Path()
+      ..moveTo(shardOut.dx + 24, shardOut.dy)
+      ..lineTo(shardOut.dx - 15, shardOut.dy + 15)
+      ..lineTo(shardOut.dx - 9, shardOut.dy)
+      ..lineTo(shardOut.dx - 15, shardOut.dy - 15)
+      ..close();
+    canvas.drawPath(shardPath, glowPaint);
+    canvas.drawPath(shardPath, solidPaint);
+    canvas.drawCircle(centerOf(BulletShape.shard.index, 1), 7.5, corePaint);
+
+    // Col 5: BEAM PULSE (orientado a +X)
+    final beamOut = centerOf(BulletShape.beamPulse.index, 0);
+    final beamRRect = ui.RRect.fromRectAndRadius(
+      ui.Rect.fromCenter(center: beamOut, width: 48, height: 18),
+      const ui.Radius.circular(9),
+    );
+    canvas.drawRRect(beamRRect, glowPaint);
+    canvas.drawRRect(beamRRect, solidPaint);
+    final beamCore = centerOf(BulletShape.beamPulse.index, 1);
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(
+        ui.Rect.fromCenter(center: beamCore, width: 38, height: 8.5),
+        const ui.Radius.circular(4.2),
+      ),
+      corePaint,
+    );
+
+    // Col 6: PLAYER BOLT
+    final pOut = centerOf(_playerCol, 0);
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(
+        ui.Rect.fromCenter(center: pOut, width: 14, height: 42),
+        const ui.Radius.circular(7),
+      ),
+      solidPaint,
+    );
+    final pCore = centerOf(_playerCol, 1);
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(
+        ui.Rect.fromCenter(center: pCore, width: 6, height: 30),
+        const ui.Radius.circular(3),
+      ),
+      ui.Paint()..color = const ui.Color(0x99FFFFFF),
+    );
+
+    final picture = recorder.endRecording();
+    final imageFuture = picture.toImage(width, height);
+    picture.dispose();
+    return imageFuture;
   }
 }

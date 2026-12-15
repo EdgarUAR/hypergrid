@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hypergrid/domain/content/stages_catalog.dart';
 import 'package:hypergrid/domain/engine/arena_constants.dart';
@@ -5,7 +7,9 @@ import 'package:hypergrid/domain/engine/bullet_pool.dart';
 import 'package:hypergrid/domain/engine/collision_system.dart';
 import 'package:hypergrid/domain/engine/pattern_runner.dart';
 import 'package:hypergrid/domain/models/difficulty.dart';
+import 'package:hypergrid/domain/models/save_data.dart';
 import 'package:hypergrid/domain/models/stage_models.dart';
+import 'package:hypergrid/game/components/bullet_renderer_component.dart';
 import 'package:hypergrid/game/hud_snapshot.dart';
 import 'package:hypergrid/game/hypergrid_game.dart';
 import 'package:hypergrid/services/audio_service.dart';
@@ -289,6 +293,70 @@ void main() {
       expect(peakActive, lessThanOrEqualTo(800));
       // Presupuesto total por frame a 60 FPS es 16.6 ms; la lógica debe quedar muy por debajo
       expect(avgMsPerFrame, lessThan(2.0));
+    });
+
+    test('BulletRendererComponent hornea atlas GPU y renderiza 800 balas sin errores (BUG-02)',
+        () async {
+      final enemyPool = BulletPool(
+        capacity: Difficulty.hard.enemyBulletPoolCapacity,
+      );
+      final playerPool = BulletPool(
+        capacity: ArenaConstants.playerBulletPoolCapacity,
+      );
+      final renderer = BulletRendererComponent(
+        playerBullets: playerPool,
+        enemyBullets: enemyPool,
+      );
+
+      await renderer.onLoad();
+      expect(renderer.hasAtlas, isTrue);
+
+      for (int i = 0; i < Difficulty.hard.enemyBulletPoolCapacity; i++) {
+        enemyPool.spawn(
+          x: 20.0 + (i % 20) * 16.0,
+          y: 40.0 + (i ~/ 20) * 12.0,
+          vx: 40.0,
+          vy: 110.0,
+          radius: 4.2,
+          shape: BulletShape.values[i % BulletShape.values.length],
+          colorArgb: 0xFFFF2A85,
+        );
+      }
+      for (int i = 0; i < 30; i++) {
+        playerPool.spawn(
+          x: 180.0,
+          y: 400.0 - i * 10.0,
+          vx: 0.0,
+          vy: -580.0,
+          radius: 4.0,
+          shape: BulletShape.needle,
+          colorArgb: 0xFF00F0FF,
+        );
+      }
+
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(
+        recorder,
+        const ui.Rect.fromLTWH(0, 0, ArenaConstants.width, ArenaConstants.height),
+      );
+      renderer.render(canvas);
+      final picture = recorder.endRecording();
+      picture.dispose();
+      renderer.onRemove();
+      expect(renderer.hasAtlas, isFalse);
+    });
+
+    test('AudioService maneja ciclo BGM/pausa/SFX sin errores (BUG-03)', () async {
+      final audio = AudioService(enabled: false);
+      await audio.init(const SettingsData());
+      await audio.playBgm(BgmTrack.stage);
+      audio.playSfx(SfxEffect.shot);
+      await audio.pauseBgm();
+      await audio.resumeBgm();
+      await audio.applySettings(
+        const SettingsData(musicVolume: 0.5, sfxVolume: 0.8),
+      );
+      await audio.dispose();
     });
   });
 }

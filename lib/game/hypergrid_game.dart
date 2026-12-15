@@ -363,7 +363,7 @@ class HypergridGame extends FlameGame {
     }
 
     _hudSyncAccum += clampedDt;
-    if (_hudSyncAccum >= 0.05) {
+    if (_hudSyncAccum >= 0.08) {
       _hudSyncAccum = 0.0;
       _pushHud();
     }

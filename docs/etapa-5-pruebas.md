@@ -10,10 +10,10 @@ Estado: **entregada para revisión y validación táctil del usuario en Pixel 8*
 | Verificación | Comando / Medio | Resultado real observado |
 |---|---|---|
 | Análisis estático | `flutter analyze` | `No issues found!` (0 errores, 0 advertencias, 0 avisos). |
-| Suite automatizada completa | `flutter test -r expanded` | **19/19 pruebas aprobadas** (`combat_engine_test.dart`, `game_simulation_test.dart`, `storage_and_ui_test.dart`). |
-| Compilación AOT *profile* Android | `flutter build apk --profile --target-platform android-arm64` | Exitosa: `build\app\outputs\flutter-apk\app-profile.apk` (`26,6 MB`, 82,6 s). |
+| Suite automatizada completa | `flutter test -r expanded` | **21/21 pruebas aprobadas** (`combat_engine_test.dart`, `game_simulation_test.dart`, `storage_and_ui_test.dart`). |
+| Compilación AOT *profile* Android | `flutter build apk --profile --target-platform android-arm64` | Exitosa: `build\app\outputs\flutter-apk\app-profile.apk` (`33,2 MB`, 51,7 s). |
 | Instalación en dispositivo físico | `adb install -r build\app\outputs\flutter-apk\app-profile.apk` | `Success` en **Pixel 8** (`android-arm64`, `1080×2400`, Android 17 / API 37). |
-| Arranque en frío y estabilidad | `adb shell am start -W` + `adb logcat -d -s flutter:E AndroidRuntime:E` | `Status: ok`, `LaunchState: COLD`, `TotalTime: 774 ms`, pipeline `Skia (Vulkan)`, **0 errores de ejecución**. |
+| Arranque en frío y estabilidad | `adb shell am start -W` + `adb logcat -d -s flutter:E AndroidRuntime:E` | `Status: ok`, `LaunchState: COLD`, `TotalTime: 826 ms`, **0 errores de ejecución**. |
 
 ---
 
@@ -22,6 +22,8 @@ Estado: **entregada para revisión y validación táctil del usuario en Pixel 8*
 | ID | Hallazgo | Causa y corrección aplicada | Evidencia de regresión |
 |---|---|---|---|
 | `BUG-01` | Desbordamiento horizontal de `42 px` en el modal de pausa/resultados (`game_result_overlays.dart`). | `_StatRow` colocaba la etiqueta `'Spell Cards capturadas'` y el valor en un `Row` sin `Expanded`. Se envolvió la etiqueta en `Expanded(overflow: TextOverflow.ellipsis)` y el modal en `SingleChildScrollView`. | Prueba `CP-08` falló antes de la corrección y pasó después (`19/19` pruebas en verde). |
+| `BUG-02` | Lagueos perceptibles en modo **Difícil** (hasta 800 proyectiles activos) reportados por el usuario en Pixel 8. | `BulletRendererComponent` dibujaba múltiples `drawCircle`/`drawPath` y trigonometría `atan2` por bala cada cuadro, además de recargar WAV desde disco en los SFX. Se reemplazó por un **atlas GPU offscreen (`drawRawAtlas` en 2 llamadas)** con brillo pre-horneado y sin trigonometría por cuadro, SFX pre-cargados en `SoundPool` (`PlayerMode.lowLatency`) y sincronización HUD a `0,08 s`. | Prueba de atlas con 800 balas enemigas + 30 del jugador aprobada (`21/21` pruebas), APK *profile* reinstalado en Pixel 8 (`0` errores en `logcat`). |
+| `BUG-03` | El *soundtrack* de fondo se detenía tras un tiempo jugando en Android (reportado por el usuario en Pixel 8). | En `audioplayers 6.8.1`, los reproductores SFX heredaban `AndroidAudioFocus.gain` y robaban el foco de audio al reproductor BGM al disparar SFX en combate; además faltaba respaldo ante cortes de bucle en `MediaPlayer`. Se configuró `AndroidAudioFocus.none` en los 8 reproductores `SoundPool` SFX, `AndroidAudioFocus.gain` exclusivo en BGM, precarga con `AudioCache.loadAll` y respaldo `onPlayerComplete`. | Prueba de ciclo BGM/pausa/SFX aprobada (`21/21` pruebas), reinstalado en Pixel 8 (`0` errores en `logcat`); pendiente confirmación auditiva del usuario en partida prolongada. |
 
 ---
 
@@ -57,10 +59,10 @@ La compilación *profile* de **Hypergrid** ya está instalada en tu **Pixel 8**.
 
 ## 5. Criterios de salida de Etapa 5
 
-- [x] Suite automatizada ampliada y aprobada al 100 % (**19/19** pruebas) + `flutter analyze` sin incidencias.
-- [x] Defecto `BUG-01` (overflow modal) detectado, corregido y verificado con regresión.
-- [x] Compilación *profile* ARM64 instalada y arrancada en el Pixel 8 físico sin errores en `logcat`.
-- [ ] **Validación jugable del usuario en su Pixel 8 y aprobación explícita para cerrar Etapa 5 y autorizar Etapa 6 (Despliegue: APK *release*).**
+- [x] Suite automatizada ampliada y aprobada al 100 % (**21/21** pruebas) + `flutter analyze` sin incidencias.
+- [x] Defectos `BUG-01` (overflow modal), `BUG-02` (rendimiento en Difícil con atlas `drawRawAtlas`) y `BUG-03` (foco de audio BGM vs SFX en Android) corregidos y verificados en compilación *profile*.
+- [x] Compilación *profile* ARM64 reinstalada y arrancada en el Pixel 8 físico sin errores en `logcat`.
+- [ ] **Revalidación jugable del usuario en su Pixel 8 (modo Difícil y soundtrack) y aprobación explícita para cerrar Etapa 5 y autorizar Etapa 6 (Despliegue: APK *release*).**
 
 ### Siguiente paso
 Prueba **Hypergrid** en tu Pixel 8. Si notas algún detalle de balance, controles, tamaño de botones o audio que quieras ajustar, dímelo y lo corregimos antes del APK *release*. Si todo se siente bien, confírmame explícitamente (por ejemplo: **«Apruebo etapa 5 y autorizo etapa 6: despliegue»**).
