@@ -41,6 +41,9 @@ dart run tool/generate_audio.dart
 # Compilar APK debug para Android
 flutter build apk --debug
 
+# Compilar APK release para Android
+flutter build apk --release
+
 # Ejecutar en dispositivo Android conectado
 flutter run
 ```
