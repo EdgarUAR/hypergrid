@@ -1,11 +1,11 @@
 import '../models/stage_models.dart';
 
-/// Escenario 6 — Núcleo Hypergrid: Matriz Suprema | Jefe Final: HYPERGRID-Ω.
+/// Escenario 6 — Acto VI · Luna Roja: Altar de la Luna Carmesí | Jefe Final: HYPERGRID-Ω.
 const StageDef stage6Def = StageDef(
   stageNumber: 6,
-  sectorName: 'SECTOR 06 · NÚCLEO',
-  title: 'Matriz Suprema',
-  themeColorArgb: 0xFFFF3355,
+  sectorName: 'ACTO VI · LUNA ROJA',
+  title: 'Altar de la Luna Carmesí',
+  themeColorArgb: 0xFFFF2A4B,
   waveDurationSec: 34.0,
   waves: [
     WaveSpawnEvent(
@@ -51,14 +51,14 @@ const StageDef stage6Def = StageDef(
   ],
   boss: BossDef(
     name: 'HYPERGRID-Ω',
-    subtitle: 'Núcleo Soberano',
-    primaryColorArgb: 0xFFFF3355,
-    secondaryColorArgb: 0xFF00F0FF,
+    subtitle: 'Soberana de la Retícula',
+    primaryColorArgb: 0xFFFF2A4B,
+    secondaryColorArgb: 0xFFE6B86A,
     geometrySides: 12,
     phases: [
       BossPhaseDef(
         phaseNumber: 1,
-        title: 'Matriz Suprema I',
+        title: 'Juicio Carmesí I',
         isSpellCard: false,
         baseHp: 5400,
         durationSec: 40,
@@ -67,7 +67,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.spiral,
             shape: BulletShape.orb,
-            colorArgb: 0xFFFF3355,
+            colorArgb: 0xFFFF2A4B,
             intervalSec: 0.14,
             count: 5,
             speed: 152,
@@ -76,7 +76,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.aimedFan,
             shape: BulletShape.needle,
-            colorArgb: 0xFF00F0FF,
+            colorArgb: 0xFFE6B86A,
             intervalSec: 0.95,
             count: 5,
             speed: 196,
@@ -87,7 +87,7 @@ const StageDef stage6Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 2,
-        title: 'Sinfonía de la Retícula',
+        title: 'Luna Roja «Sinfonía de la Retícula»',
         isSpellCard: true,
         baseHp: 6600,
         durationSec: 45,
@@ -96,7 +96,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.crossGrid,
             shape: BulletShape.diamond,
-            colorArgb: 0xFFFF3355,
+            colorArgb: 0xFFFF2A4B,
             intervalSec: 0.56,
             count: 7,
             speed: 138,
@@ -105,7 +105,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.spiral,
             shape: BulletShape.needle,
-            colorArgb: 0xFF00F0FF,
+            colorArgb: 0xFFE6B86A,
             intervalSec: 0.18,
             count: 4,
             speed: 148,
@@ -115,7 +115,7 @@ const StageDef stage6Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 3,
-        title: 'Matriz Suprema II',
+        title: 'Juicio Carmesí II',
         isSpellCard: false,
         baseHp: 5800,
         durationSec: 40,
@@ -134,7 +134,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.wallBounce,
             shape: BulletShape.orb,
-            colorArgb: 0xFFFF3355,
+            colorArgb: 0xFFFF2A4B,
             intervalSec: 0.92,
             count: 6,
             speed: 156,
@@ -145,7 +145,7 @@ const StageDef stage6Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 4,
-        title: 'Tormenta de Cuatro Vectores',
+        title: 'Cuatro Sellos «Tormenta del Santuario»',
         isSpellCard: true,
         baseHp: 7000,
         durationSec: 45,
@@ -154,7 +154,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.satelliteSpiral,
             shape: BulletShape.diamond,
-            colorArgb: 0xFFFF3355,
+            colorArgb: 0xFFFF2A4B,
             intervalSec: 0.18,
             count: 8,
             speed: 140,
@@ -165,7 +165,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.ring,
-            colorArgb: 0xFF00FF88,
+            colorArgb: 0xFF67E8F9,
             intervalSec: 1.55,
             count: 16,
             speed: 108,
@@ -174,7 +174,7 @@ const StageDef stage6Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 5,
-        title: 'Matriz Suprema III',
+        title: 'Juicio Carmesí III',
         isSpellCard: false,
         baseHp: 6200,
         durationSec: 40,
@@ -183,7 +183,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.beamLine,
             shape: BulletShape.beamPulse,
-            colorArgb: 0xFF00F0FF,
+            colorArgb: 0xFFE6B86A,
             intervalSec: 0.48,
             count: 6,
             speed: 206,
@@ -193,7 +193,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.orb,
-            colorArgb: 0xFFFF3355,
+            colorArgb: 0xFFFF2A4B,
             intervalSec: 0.92,
             count: 18,
             speed: 100,
@@ -204,7 +204,7 @@ const StageDef stage6Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 6,
-        title: 'Apoteosis Hypergrid',
+        title: 'Luna Eterna «Apoteosis Hypergrid»',
         isSpellCard: true,
         baseHp: 8200,
         durationSec: 45,
@@ -214,7 +214,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.curlingSpiral,
             shape: BulletShape.diamond,
-            colorArgb: 0xFFFF3355,
+            colorArgb: 0xFFFF2A4B,
             intervalSec: 0.14,
             count: 6,
             speed: 146,
@@ -225,7 +225,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.spiral,
             shape: BulletShape.shard,
-            colorArgb: 0xFF00F0FF,
+            colorArgb: 0xFF67E8F9,
             intervalSec: 0.18,
             count: 5,
             speed: 128,
@@ -234,7 +234,7 @@ const StageDef stage6Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.ring,
-            colorArgb: 0xFFFFB000,
+            colorArgb: 0xFFE6B86A,
             intervalSec: 1.45,
             count: 20,
             speed: 112,

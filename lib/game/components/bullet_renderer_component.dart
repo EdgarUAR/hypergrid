@@ -73,7 +73,7 @@ class BulletRendererComponent extends Component {
     int outerCount = 0;
     int coreCount = 0;
 
-    // 1) Proyectiles del jugador (semitransparentes cian para no tapar balas enemigas)
+    // 1) Proyectiles del jugador (talismanes dorado espiritual semitransparentes)
     if (playerBullets.activeCount > 0) {
       final pSlots = playerBullets.slots;
       const srcL = _playerCol * _tileSize;
@@ -97,7 +97,7 @@ class BulletRendererComponent extends Component {
         _outerRects[o4 + 1] = 0.0;
         _outerRects[o4 + 2] = srcR;
         _outerRects[o4 + 3] = _tileSize;
-        _outerColors[outerCount] = 0x7700F0FF;
+        _outerColors[outerCount] = 0x88FFD584;
         outerCount++;
 
         final c4 = coreCount * 4;
@@ -276,17 +276,38 @@ class BulletRendererComponent extends Component {
     canvas.drawCircle(ringOut, 15.5, strokePaint);
     canvas.drawCircle(centerOf(BulletShape.ring.index, 1), 15.5, coreStrokePaint);
 
-    // Col 4: SHARD (orientado a +X)
+    // Col 4: SHARD (estrella Touhou luminosa de 5 puntas orientada)
     final shardOut = centerOf(BulletShape.shard.index, 0);
-    final shardPath = ui.Path()
-      ..moveTo(shardOut.dx + 24, shardOut.dy)
-      ..lineTo(shardOut.dx - 15, shardOut.dy + 15)
-      ..lineTo(shardOut.dx - 9, shardOut.dy)
-      ..lineTo(shardOut.dx - 15, shardOut.dy - 15)
-      ..close();
+    final shardPath = ui.Path();
+    for (int i = 0; i < 10; i++) {
+      final a = (math.pi * i) / 5.0;
+      final r = i.isEven ? 22.0 : 10.0;
+      final px = shardOut.dx + math.cos(a) * r;
+      final py = shardOut.dy + math.sin(a) * r;
+      if (i == 0) {
+        shardPath.moveTo(px, py);
+      } else {
+        shardPath.lineTo(px, py);
+      }
+    }
+    shardPath.close();
     canvas.drawPath(shardPath, glowPaint);
     canvas.drawPath(shardPath, solidPaint);
-    canvas.drawCircle(centerOf(BulletShape.shard.index, 1), 7.5, corePaint);
+    final shardCore = centerOf(BulletShape.shard.index, 1);
+    final shardCorePath = ui.Path();
+    for (int i = 0; i < 10; i++) {
+      final a = (math.pi * i) / 5.0;
+      final r = i.isEven ? 11.5 : 5.2;
+      final px = shardCore.dx + math.cos(a) * r;
+      final py = shardCore.dy + math.sin(a) * r;
+      if (i == 0) {
+        shardCorePath.moveTo(px, py);
+      } else {
+        shardCorePath.lineTo(px, py);
+      }
+    }
+    shardCorePath.close();
+    canvas.drawPath(shardCorePath, corePaint);
 
     // Col 5: BEAM PULSE (orientado a +X)
     final beamOut = centerOf(BulletShape.beamPulse.index, 0);
@@ -305,22 +326,22 @@ class BulletRendererComponent extends Component {
       corePaint,
     );
 
-    // Col 6: PLAYER BOLT
+    // Col 6: PLAYER BOLT (talismán ofuda espiritual)
     final pOut = centerOf(_playerCol, 0);
     canvas.drawRRect(
       ui.RRect.fromRectAndRadius(
-        ui.Rect.fromCenter(center: pOut, width: 14, height: 42),
-        const ui.Radius.circular(7),
+        ui.Rect.fromCenter(center: pOut, width: 15, height: 42),
+        const ui.Radius.circular(4),
       ),
       solidPaint,
     );
     final pCore = centerOf(_playerCol, 1);
     canvas.drawRRect(
       ui.RRect.fromRectAndRadius(
-        ui.Rect.fromCenter(center: pCore, width: 6, height: 30),
-        const ui.Radius.circular(3),
+        ui.Rect.fromCenter(center: pCore, width: 7, height: 30),
+        const ui.Radius.circular(2),
       ),
-      ui.Paint()..color = const ui.Color(0x99FFFFFF),
+      ui.Paint()..color = const ui.Color(0xAAFFFFFF),
     );
 
     final picture = recorder.endRecording();

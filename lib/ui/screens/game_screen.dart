@@ -1,6 +1,7 @@
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../domain/engine/arena_constants.dart';
 import '../../domain/models/difficulty.dart';
 import '../../domain/models/save_data.dart';
@@ -166,7 +167,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF060913),
+        backgroundColor: HypergridTheme.bg,
         body: LayoutBuilder(
           builder: (context, constraints) {
             final viewportW = constraints.maxWidth > 0 ? constraints.maxWidth : 360.0;

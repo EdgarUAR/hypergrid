@@ -1,11 +1,11 @@
 import '../models/stage_models.dart';
 
-/// Escenario 3 — Sector Esmeralda: Nexo Fractal | Jefe: KRYPTOS-3.
+/// Escenario 3 — Acto III · Bambú: Bosque de Bambú Espectral | Jefe: SUISEI-3.
 const StageDef stage3Def = StageDef(
   stageNumber: 3,
-  sectorName: 'SECTOR 03 · ESMERALDA',
-  title: 'Nexo Fractal',
-  themeColorArgb: 0xFF00FF88,
+  sectorName: 'ACTO III · BAMBÚ',
+  title: 'Bosque de Bambú Espectral',
+  themeColorArgb: 0xFF2EE59D,
   waveDurationSec: 30.0,
   waves: [
     WaveSpawnEvent(
@@ -50,15 +50,15 @@ const StageDef stage3Def = StageDef(
     ),
   ],
   boss: BossDef(
-    name: 'KRYPTOS-3',
-    subtitle: 'Arquitecto Fractal',
-    primaryColorArgb: 0xFF00FF88,
-    secondaryColorArgb: 0xFF06B6D4,
+    name: 'SUISEI-3',
+    subtitle: 'Oráculo de Jade',
+    primaryColorArgb: 0xFF2EE59D,
+    secondaryColorArgb: 0xFF67E8F9,
     geometrySides: 3,
     phases: [
       BossPhaseDef(
         phaseNumber: 1,
-        title: 'Geometría Fractal I',
+        title: 'Eco de Jade I',
         isSpellCard: false,
         baseHp: 4300,
         durationSec: 35,
@@ -67,7 +67,7 @@ const StageDef stage3Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.polygon,
             shape: BulletShape.shard,
-            colorArgb: 0xFF00FF88,
+            colorArgb: 0xFF2EE59D,
             intervalSec: 0.78,
             count: 15,
             speed: 148,
@@ -88,7 +88,7 @@ const StageDef stage3Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 2,
-        title: 'Prisma en Cascada',
+        title: 'Prisma Espiritual «Cascada de Bambú»',
         isSpellCard: true,
         baseHp: 5200,
         durationSec: 40,
@@ -97,7 +97,7 @@ const StageDef stage3Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.splitBurst,
             shape: BulletShape.diamond,
-            colorArgb: 0xFF00FF88,
+            colorArgb: 0xFF2EE59D,
             intervalSec: 1.05,
             count: 6,
             speed: 132,
@@ -109,7 +109,7 @@ const StageDef stage3Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.orb,
-            colorArgb: 0xFF06B6D4,
+            colorArgb: 0xFF67E8F9,
             intervalSec: 1.8,
             count: 14,
             speed: 102,
@@ -118,7 +118,7 @@ const StageDef stage3Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 3,
-        title: 'Geometría Fractal II',
+        title: 'Eco de Jade II',
         isSpellCard: false,
         baseHp: 4500,
         durationSec: 35,
@@ -147,7 +147,7 @@ const StageDef stage3Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 4,
-        title: 'Laberinto de Esmeralda',
+        title: 'Ilusión Verde «Laberinto de Jade»',
         isSpellCard: true,
         baseHp: 5500,
         durationSec: 40,
@@ -156,7 +156,7 @@ const StageDef stage3Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.polygon,
             shape: BulletShape.diamond,
-            colorArgb: 0xFF00FF88,
+            colorArgb: 0xFF2EE59D,
             intervalSec: 0.64,
             count: 20,
             speed: 136,
@@ -166,7 +166,7 @@ const StageDef stage3Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.polygon,
             shape: BulletShape.shard,
-            colorArgb: 0xFF22D3EE,
+            colorArgb: 0xFF67E8F9,
             intervalSec: 0.96,
             count: 15,
             speed: 108,
@@ -177,7 +177,7 @@ const StageDef stage3Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 5,
-        title: 'Geometría Fractal III',
+        title: 'Eco de Jade III',
         isSpellCard: false,
         baseHp: 4700,
         durationSec: 35,
@@ -186,7 +186,7 @@ const StageDef stage3Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.spiral,
             shape: BulletShape.diamond,
-            colorArgb: 0xFF00FF88,
+            colorArgb: 0xFF2EE59D,
             intervalSec: 0.14,
             count: 4,
             speed: 146,
@@ -205,7 +205,7 @@ const StageDef stage3Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 6,
-        title: 'Teorema del Cristal',
+        title: 'Oráculo Sagrado «Teorema del Cristal»',
         isSpellCard: true,
         baseHp: 6100,
         durationSec: 45,
@@ -214,7 +214,7 @@ const StageDef stage3Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.polygon,
             shape: BulletShape.shard,
-            colorArgb: 0xFF00FF88,
+            colorArgb: 0xFF2EE59D,
             intervalSec: 0.68,
             count: 24,
             speed: 132,
@@ -224,7 +224,7 @@ const StageDef stage3Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.beamLine,
             shape: BulletShape.beamPulse,
-            colorArgb: 0xFF06B6D4,
+            colorArgb: 0xFF67E8F9,
             intervalSec: 0.85,
             count: 4,
             speed: 195,

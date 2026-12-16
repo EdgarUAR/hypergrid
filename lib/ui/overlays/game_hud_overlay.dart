@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../game/hud_snapshot.dart';
 
-/// HUD reactivo superior sin botones inferiores (controles por gestos Opción 2, MNT-05).
+/// HUD reactivo superior estilo Crimson Shrine Danmaku sin botones inferiores (MNT-03, MNT-05, MNT-06).
 class GameHudOverlay extends StatelessWidget {
   const GameHudOverlay({
     super.key,
@@ -53,14 +54,14 @@ class GameHudOverlay extends StatelessWidget {
                         children: [
                           _ResourcePips(
                             icon: Icons.favorite,
-                            color: const Color(0xFFFF3355),
+                            color: HypergridTheme.crimsonGlow,
                             count: hud.lives,
                             maxCount: 3,
                           ),
                           const SizedBox(width: 10),
                           _ResourcePips(
                             icon: Icons.auto_awesome,
-                            color: const Color(0xFFFFB000),
+                            color: HypergridTheme.goldBright,
                             count: hud.bombs,
                             maxCount: 3,
                           ),
@@ -73,17 +74,19 @@ class GameHudOverlay extends StatelessWidget {
                               ),
                               margin: const EdgeInsets.only(right: 6),
                               decoration: BoxDecoration(
-                                color: const Color(0x3300F0FF),
+                                color: HypergridTheme.gold
+                                    .withValues(alpha: 0.24),
                                 borderRadius: BorderRadius.circular(5),
                                 border: Border.all(
-                                  color: const Color(0xFF00F0FF),
+                                  color: HypergridTheme.goldBright,
                                   width: 1.0,
                                 ),
                               ),
                               child: const Text(
                                 'FOCUS',
                                 style: TextStyle(
-                                  color: Color(0xFF00F0FF),
+                                  fontFamily: 'serif',
+                                  color: HypergridTheme.goldBright,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: 0.8,
@@ -94,13 +97,13 @@ class GameHudOverlay extends StatelessWidget {
                           _MetricBadge(
                             label: 'GRZ',
                             value: '${hud.graze}',
-                            color: const Color(0xFF00F0FF),
+                            color: HypergridTheme.goldBright,
                           ),
                           const SizedBox(width: 6),
                           _MetricBadge(
                             label: 'x${hud.comboMultiplier.toStringAsFixed(1)}',
                             value: _formatScore(hud.score),
-                            color: Colors.white,
+                            color: HypergridTheme.parchment,
                           ),
                         ],
                       ),
@@ -114,25 +117,31 @@ class GameHudOverlay extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xCC140920),
+                            color: const Color(0xD81B0815),
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(
-                              color: themeColor.withValues(alpha: 0.75),
+                              color: HypergridTheme.gold
+                                  .withValues(alpha: 0.72),
                             ),
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.bolt, size: 14, color: themeColor),
+                              const Icon(
+                                Icons.auto_awesome,
+                                size: 13,
+                                color: HypergridTheme.goldBright,
+                              ),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   'SPELL CARD · ${hud.bossPhaseTitle}',
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    fontFamily: 'serif',
+                                    color: HypergridTheme.parchment,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.7,
+                                    letterSpacing: 0.5,
                                   ),
                                 ),
                               ),
@@ -168,12 +177,12 @@ class GameHudOverlay extends StatelessWidget {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xCC070C1A),
+                          color: const Color(0xD8150714),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: hud.bossWarningActive
-                                ? const Color(0xFFFF3355)
-                                : themeColor,
+                                ? HypergridTheme.crimsonGlow
+                                : HypergridTheme.gold,
                             width: 1.4,
                           ),
                         ),
@@ -181,12 +190,13 @@ class GameHudOverlay extends StatelessWidget {
                           hud.bannerText!,
                           textAlign: TextAlign.center,
                           style: TextStyle(
+                            fontFamily: 'serif',
                             color: hud.bossWarningActive
-                                ? const Color(0xFFFF5577)
-                                : Colors.white,
+                                ? const Color(0xFFFF6B81)
+                                : HypergridTheme.parchment,
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 1.2,
+                            letterSpacing: 1.1,
                           ),
                         ),
                       ),
@@ -217,19 +227,19 @@ class _BossHeaderBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final barColor =
-        hud.bossIsSpellCard ? const Color(0xFFFF2A85) : themeColor;
+        hud.bossIsSpellCard ? HypergridTheme.crimsonGlow : themeColor;
     final fill = hud.bossHpRatio.clamp(0.0, 1.0);
 
     return IgnorePointer(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: const Color(0xBB090F1F),
+          color: const Color(0xCC140815),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: hud.bossRefilling
-                ? Colors.white.withValues(alpha: 0.85)
-                : barColor.withValues(alpha: 0.65),
+                ? HypergridTheme.goldBright
+                : HypergridTheme.gold.withValues(alpha: 0.65),
           ),
         ),
         child: Column(
@@ -242,8 +252,9 @@ class _BossHeaderBar extends StatelessWidget {
                     hud.bossName,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
+                      fontFamily: 'serif',
+                      color: HypergridTheme.parchment,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.0,
                     ),
@@ -257,14 +268,17 @@ class _BossHeaderBar extends StatelessWidget {
                     ),
                     margin: const EdgeInsets.only(right: 6),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
+                      color: HypergridTheme.gold.withValues(alpha: 0.22),
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: Colors.white70, width: 0.8),
+                      border: Border.all(
+                        color: HypergridTheme.goldBright,
+                        width: 0.8,
+                      ),
                     ),
                     child: const Text(
                       'RECARGANDO',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: HypergridTheme.goldBright,
                         fontSize: 9,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.6,
@@ -279,17 +293,17 @@ class _BossHeaderBar extends StatelessWidget {
                     ),
                     margin: const EdgeInsets.only(right: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF2A85).withValues(alpha: 0.22),
+                      color: HypergridTheme.crimson.withValues(alpha: 0.28),
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(
-                        color: const Color(0xFFFF2A85),
+                        color: HypergridTheme.crimsonGlow,
                         width: 0.8,
                       ),
                     ),
                     child: const Text(
                       'SPELL',
                       style: TextStyle(
-                        color: Color(0xFFFF85C0),
+                        color: Color(0xFFFF9EB5),
                         fontSize: 9,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.6,
@@ -301,8 +315,8 @@ class _BossHeaderBar extends StatelessWidget {
                   '${hud.bossTimerSec.ceil()}s',
                   style: TextStyle(
                     color: hud.bossTimerSec <= 10
-                        ? const Color(0xFFFF3355)
-                        : const Color(0xFFFFB000),
+                        ? HypergridTheme.crimsonGlow
+                        : HypergridTheme.goldBright,
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
                   ),
@@ -318,8 +332,8 @@ class _BossHeaderBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(5),
                 border: Border.all(
                   color: hud.bossRefilling
-                      ? Colors.white70
-                      : barColor.withValues(alpha: 0.45),
+                      ? HypergridTheme.goldBright
+                      : HypergridTheme.gold.withValues(alpha: 0.45),
                   width: 0.9,
                 ),
               ),
@@ -333,8 +347,10 @@ class _BossHeaderBar extends StatelessWidget {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            barColor.withValues(alpha: 0.85),
-                            hud.bossRefilling ? Colors.white : barColor,
+                            barColor.withValues(alpha: 0.88),
+                            hud.bossRefilling
+                                ? HypergridTheme.goldBright
+                                : HypergridTheme.gold,
                           ],
                         ),
                         boxShadow: [
@@ -368,9 +384,11 @@ class _WaveHeaderBar extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xAA090F1F),
+          color: const Color(0xCC140815),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: themeColor.withValues(alpha: 0.4)),
+          border: Border.all(
+            color: HypergridTheme.gold.withValues(alpha: 0.45),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -382,10 +400,11 @@ class _WaveHeaderBar extends StatelessWidget {
                     '${hud.sectorName} · ${hud.stageTitle}',
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Colors.white,
+                      fontFamily: 'serif',
+                      color: HypergridTheme.parchment,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ),
@@ -416,7 +435,7 @@ class _WaveHeaderBar extends StatelessWidget {
   }
 }
 
-/// Botón de pausa Opción A: esquina superior derecha 46×46 neón con respuesta multitouch.
+/// Medallón de pausa Opción A: esquina superior derecha 46×46 laca+oro con respuesta multitouch.
 class _PauseButton extends StatelessWidget {
   const _PauseButton({required this.accentColor, required this.onTap});
 
@@ -435,9 +454,12 @@ class _PauseButton extends StatelessWidget {
           width: 46,
           height: 46,
           decoration: BoxDecoration(
-            color: const Color(0xCC0A1328),
+            color: const Color(0xDD1A0A18),
             borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: accentColor, width: 1.8),
+            border: Border.all(
+              color: HypergridTheme.gold,
+              width: 1.6,
+            ),
             boxShadow: [
               BoxShadow(
                 color: accentColor.withValues(alpha: 0.30),
@@ -447,7 +469,7 @@ class _PauseButton extends StatelessWidget {
           ),
           child: const Icon(
             Icons.pause_rounded,
-            color: Colors.white,
+            color: HypergridTheme.goldBright,
             size: 26,
           ),
         ),
@@ -504,9 +526,11 @@ class _MetricBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0xAA090F1F),
+        color: const Color(0xCC140815),
         borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(
+          color: HypergridTheme.gold.withValues(alpha: 0.30),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -14,7 +14,7 @@ Antes de trabajar:
 
 - **Stack obligatorio:** Flutter y Dart, utilizando el motor 2D **Flame** (`GameWidget`) sobre Flutter.
 - **Plataforma y formato:** Android en orientación **vertical (*portrait*)**, operación local (*offline*).
-- **Estilo visual:** neón geométrico de alto contraste (*Cyber-Danmaku*) sobre fondo oscuro con retícula animada, priorizando legibilidad de proyectiles y *hitbox* mediante renderizado vectorial/Canvas en Flame.
+- **Estilo visual:** *Crimson Shrine Danmaku* (santuario nocturno carmesí y oro antiguo de inspiración Touhou, con fondo ilustrado limpio en el menú principal, marcos dorados, *mahoujin*, laca oscura de alto contraste y renderizado vectorial/atlas GPU en Flame para priorizar la legibilidad de proyectiles y *hitbox*).
 - **Estructura del juego:** 6 escenarios (*stages*) con oleadas de enemigos menores previas a cada jefe y **6 jefes** con **6 fases cada uno** (incluyendo *Spell Cards* y patrones progresivos).
 - **Mecánicas acordadas:**
   - *Hitbox* pequeña visible y modo **focus** (movimiento lento de precisión).

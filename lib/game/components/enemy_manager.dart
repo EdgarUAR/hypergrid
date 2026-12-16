@@ -64,12 +64,13 @@ class EnemyManagerComponent extends Component {
   final Paint _strokePaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2.0;
+  final Paint _corePaint = Paint()..style = PaintingStyle.fill;
   final Paint _hpBgPaint = Paint()
-    ..color = const Color(0x44FFFFFF)
+    ..color = const Color(0x44E6B86A)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2.2;
   final Paint _hpPaint = Paint()
-    ..color = const Color(0xFFFFFFFF)
+    ..color = const Color(0xFFFFE09E)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2.2;
   final Path _path = Path();
@@ -322,7 +323,7 @@ class EnemyManagerComponent extends Component {
   void render(Canvas canvas) {
     for (final e in _enemies) {
       final color = e.hitFlash > 0 ? const Color(0xFFFFFFFF) : Color(e.colorArgb);
-      _fillPaint.color = const Color(0xFF10182E);
+      _fillPaint.color = const Color(0xFF190A17);
       _strokePaint.color = color;
 
       final sides = switch (e.kind) {
@@ -352,6 +353,12 @@ class EnemyManagerComponent extends Component {
 
       canvas.drawPath(_path, _fillPaint);
       canvas.drawPath(_path, _strokePaint);
+
+      // Núcleo espiritual luminoso del youkai
+      _corePaint.color = color.withValues(alpha: 0.72);
+      canvas.drawCircle(Offset(e.x, e.y), 4.2, _corePaint);
+      _corePaint.color = const Color(0xFFFFFFFF);
+      canvas.drawCircle(Offset(e.x, e.y), 1.9, _corePaint);
 
       // Arco de vida si ha recibido daño
       if (e.hp < e.maxHp) {

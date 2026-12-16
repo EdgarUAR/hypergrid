@@ -64,7 +64,7 @@ class ParticlePoolComponent extends Component {
   }
 
   void grazeSpark(double x, double y) {
-    burst(x, y, 0xFF00F0FF, count: 4, speed: 95);
+    burst(x, y, 0xFFFFD584, count: 4, speed: 95);
   }
 
   void spawnShockwave(

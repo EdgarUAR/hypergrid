@@ -1,11 +1,11 @@
 import '../models/stage_models.dart';
 
-/// Escenario 4 — Sector Magenta: Cámara de Refracción | Jefe: PRISMA-V.
+/// Escenario 4 — Acto IV · Espejo: Pabellón del Espejo | Jefe: BENI-V.
 const StageDef stage4Def = StageDef(
   stageNumber: 4,
-  sectorName: 'SECTOR 04 · MAGENTA',
-  title: 'Cámara de Refracción',
-  themeColorArgb: 0xFFFF2A85,
+  sectorName: 'ACTO IV · ESPEJO',
+  title: 'Pabellón del Espejo',
+  themeColorArgb: 0xFFE8489C,
   waveDurationSec: 30.0,
   waves: [
     WaveSpawnEvent(
@@ -50,15 +50,15 @@ const StageDef stage4Def = StageDef(
     ),
   ],
   boss: BossDef(
-    name: 'PRISMA-V',
-    subtitle: 'Espejo de Fase',
-    primaryColorArgb: 0xFFFF2A85,
-    secondaryColorArgb: 0xFFFF79C6,
+    name: 'BENI-V',
+    subtitle: 'Dama del Reflejo',
+    primaryColorArgb: 0xFFE8489C,
+    secondaryColorArgb: 0xFFFF9ECE,
     geometrySides: 8,
     phases: [
       BossPhaseDef(
         phaseNumber: 1,
-        title: 'Refracción I',
+        title: 'Reflejo de Sakura I',
         isSpellCard: false,
         baseHp: 4600,
         durationSec: 35,
@@ -67,7 +67,7 @@ const StageDef stage4Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.wallBounce,
             shape: BulletShape.diamond,
-            colorArgb: 0xFFFF2A85,
+            colorArgb: 0xFFE8489C,
             intervalSec: 0.72,
             count: 7,
             speed: 162,
@@ -77,7 +77,7 @@ const StageDef stage4Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.aimedFan,
             shape: BulletShape.needle,
-            colorArgb: 0xFFFF85C0,
+            colorArgb: 0xFFFF9ECE,
             intervalSec: 1.3,
             count: 3,
             speed: 185,
@@ -88,7 +88,7 @@ const StageDef stage4Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 2,
-        title: 'Reflejo Carmesí',
+        title: 'Espejo Maldito «Reflejo Carmesí»',
         isSpellCard: true,
         baseHp: 5600,
         durationSec: 40,
@@ -97,7 +97,7 @@ const StageDef stage4Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.wallBounce,
             shape: BulletShape.shard,
-            colorArgb: 0xFFFF2A85,
+            colorArgb: 0xFFE8489C,
             intervalSec: 0.46,
             count: 8,
             speed: 158,
@@ -117,7 +117,7 @@ const StageDef stage4Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 3,
-        title: 'Refracción II',
+        title: 'Reflejo de Sakura II',
         isSpellCard: false,
         baseHp: 4900,
         durationSec: 35,
@@ -146,7 +146,7 @@ const StageDef stage4Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 4,
-        title: 'Caleidoscopio Neón',
+        title: 'Flor Nocturna «Caleidoscopio de Pétalos»',
         isSpellCard: true,
         baseHp: 5900,
         durationSec: 40,
@@ -155,7 +155,7 @@ const StageDef stage4Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.spiral,
             shape: BulletShape.diamond,
-            colorArgb: 0xFFFF2A85,
+            colorArgb: 0xFFE8489C,
             intervalSec: 0.15,
             count: 8,
             speed: 136,
@@ -165,7 +165,7 @@ const StageDef stage4Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.ring,
-            colorArgb: 0xFFFF79C6,
+            colorArgb: 0xFFFF9ECE,
             intervalSec: 1.6,
             count: 16,
             speed: 100,
@@ -174,7 +174,7 @@ const StageDef stage4Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 5,
-        title: 'Refracción III',
+        title: 'Reflejo de Sakura III',
         isSpellCard: false,
         baseHp: 5100,
         durationSec: 35,
@@ -183,7 +183,7 @@ const StageDef stage4Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.orb,
-            colorArgb: 0xFFFF2A85,
+            colorArgb: 0xFFE8489C,
             intervalSec: 0.62,
             count: 16,
             speed: 98,
@@ -194,7 +194,7 @@ const StageDef stage4Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 6,
-        title: 'Fractura Espectral',
+        title: 'Ilusión Final «Fractura Espectral»',
         isSpellCard: true,
         baseHp: 6600,
         durationSec: 45,
@@ -203,7 +203,7 @@ const StageDef stage4Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.wallBounce,
             shape: BulletShape.needle,
-            colorArgb: 0xFFFF2A85,
+            colorArgb: 0xFFE8489C,
             intervalSec: 0.62,
             count: 6,
             speed: 166,
@@ -213,7 +213,7 @@ const StageDef stage4Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.spiral,
             shape: BulletShape.orb,
-            colorArgb: 0xFFFF79C6,
+            colorArgb: 0xFFFF9ECE,
             intervalSec: 0.14,
             count: 6,
             speed: 132,

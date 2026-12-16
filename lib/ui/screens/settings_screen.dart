@@ -5,7 +5,7 @@ import '../../domain/models/save_data.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
 
-/// Ajustes locales de sensibilidad táctil y volumen (RF-20, RNF-06).
+/// Ajustes locales de sensibilidad táctil y volumen (RF-20, RNF-06, MNT-06).
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -40,14 +40,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: HypergridTheme.surface,
-        title: const Text('Reiniciar progreso'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: HypergridTheme.gold.withValues(alpha: 0.45),
+          ),
+        ),
+        title: const Text(
+          'Reiniciar progreso',
+          style: TextStyle(
+            fontFamily: 'serif',
+            color: HypergridTheme.goldBright,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         content: const Text(
           'Se borrarán los puntajes máximos y escenarios desbloqueados en este dispositivo. Tus ajustes de sensibilidad y audio se conservarán.',
+          style: TextStyle(color: HypergridTheme.textMuted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('CANCELAR'),
+            child: const Text(
+              'CANCELAR',
+              style: TextStyle(color: HypergridTheme.textMuted),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -74,61 +91,87 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('AJUSTES')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _SliderCard(
-              title: 'Sensibilidad táctil (arrastre)',
-              subtitle:
-                  '${_settings.touchSensitivity.toStringAsFixed(2)}× (Modo Focus reduce a 45 %)',
-              value: _settings.touchSensitivity,
-              min: SettingsData.minSensitivity,
-              max: SettingsData.maxSensitivity,
-              accent: HypergridTheme.cyan,
-              onChanged: (v) => _save(_settings.copyWith(touchSensitivity: v)),
-            ),
-            const SizedBox(height: 12),
-            _SliderCard(
-              title: 'Volumen de música',
-              subtitle: '${(_settings.musicVolume * 100).round()} %',
-              value: _settings.musicVolume,
-              min: 0.0,
-              max: 1.0,
-              accent: HypergridTheme.magenta,
-              onChanged: (v) => _save(_settings.copyWith(musicVolume: v)),
-            ),
-            const SizedBox(height: 12),
-            _SliderCard(
-              title: 'Volumen de efectos (SFX)',
-              subtitle: '${(_settings.sfxVolume * 100).round()} %',
-              value: _settings.sfxVolume,
-              min: 0.0,
-              max: 1.0,
-              accent: HypergridTheme.amber,
-              onChanged: (v) => _save(_settings.copyWith(sfxVolume: v)),
-              trailing: TextButton.icon(
-                onPressed: () => widget.audioService.playSfx(SfxEffect.spell),
-                icon: const Icon(Icons.volume_up, size: 18),
-                label: const Text('Probar'),
+      appBar: AppBar(
+        title: const Text('AJUSTES'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 1,
+            color: HypergridTheme.gold.withValues(alpha: 0.35),
+          ),
+        ),
+      ),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF140714), HypergridTheme.bg],
+          ),
+        ),
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _SliderCard(
+                title: 'Sensibilidad táctil (arrastre)',
+                subtitle:
+                    '${_settings.touchSensitivity.toStringAsFixed(2)}× (Modo Focus reduce a 45 %)',
+                value: _settings.touchSensitivity,
+                min: SettingsData.minSensitivity,
+                max: SettingsData.maxSensitivity,
+                accent: HypergridTheme.gold,
+                onChanged: (v) =>
+                    _save(_settings.copyWith(touchSensitivity: v)),
               ),
-            ),
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: HypergridTheme.danger,
-                side: const BorderSide(color: HypergridTheme.danger),
-                padding: const EdgeInsets.symmetric(vertical: 14),
+              const SizedBox(height: 12),
+              _SliderCard(
+                title: 'Volumen de música',
+                subtitle: '${(_settings.musicVolume * 100).round()} %',
+                value: _settings.musicVolume,
+                min: 0.0,
+                max: 1.0,
+                accent: HypergridTheme.crimsonGlow,
+                onChanged: (v) => _save(_settings.copyWith(musicVolume: v)),
               ),
-              onPressed: _confirmResetProgress,
-              icon: const Icon(Icons.delete_outline),
-              label: const Text(
-                'REINICIAR PROGRESO Y RÉCORDS',
-                style: TextStyle(fontWeight: FontWeight.w800),
+              const SizedBox(height: 12),
+              _SliderCard(
+                title: 'Volumen de efectos (SFX)',
+                subtitle: '${(_settings.sfxVolume * 100).round()} %',
+                value: _settings.sfxVolume,
+                min: 0.0,
+                max: 1.0,
+                accent: HypergridTheme.amber,
+                onChanged: (v) => _save(_settings.copyWith(sfxVolume: v)),
+                trailing: TextButton.icon(
+                  onPressed: () => widget.audioService.playSfx(SfxEffect.spell),
+                  icon: const Icon(
+                    Icons.volume_up,
+                    size: 18,
+                    color: HypergridTheme.goldBright,
+                  ),
+                  label: const Text(
+                    'Probar',
+                    style: TextStyle(color: HypergridTheme.goldBright),
+                  ),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 24),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: HypergridTheme.danger,
+                  side: const BorderSide(color: HypergridTheme.danger),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: _confirmResetProgress,
+                icon: const Icon(Icons.delete_outline),
+                label: const Text(
+                  'REINICIAR PROGRESO Y RÉCORDS',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -163,7 +206,9 @@ class _SliderCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: HypergridTheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(
+          color: HypergridTheme.gold.withValues(alpha: 0.28),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -177,7 +222,8 @@ class _SliderCard extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
-                        color: Colors.white,
+                        fontFamily: 'serif',
+                        color: HypergridTheme.parchment,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),

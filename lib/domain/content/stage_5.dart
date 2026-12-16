@@ -1,11 +1,11 @@
 import '../models/stage_models.dart';
 
-/// Escenario 5 — Sector Violeta: Horizonte de Eventos | Jefe: SINGULAR-0.
+/// Escenario 5 — Acto V · Eclipse: Escalera del Eclipse | Jefe: TSUKUYOMI-0.
 const StageDef stage5Def = StageDef(
   stageNumber: 5,
-  sectorName: 'SECTOR 05 · VIOLETA',
-  title: 'Horizonte de Eventos',
-  themeColorArgb: 0xFF9D4EDD,
+  sectorName: 'ACTO V · ECLIPSE',
+  title: 'Escalera del Eclipse',
+  themeColorArgb: 0xFFA86BFF,
   waveDurationSec: 32.0,
   waves: [
     WaveSpawnEvent(
@@ -50,15 +50,15 @@ const StageDef stage5Def = StageDef(
     ),
   ],
   boss: BossDef(
-    name: 'SINGULAR-0',
-    subtitle: 'Guardián del Vacío',
-    primaryColorArgb: 0xFF9D4EDD,
+    name: 'TSUKUYOMI-0',
+    subtitle: 'Centinela del Vacío',
+    primaryColorArgb: 0xFFA86BFF,
     secondaryColorArgb: 0xFF6366F1,
     geometrySides: 10,
     phases: [
       BossPhaseDef(
         phaseNumber: 1,
-        title: 'Horizonte I',
+        title: 'Sombra Lunar I',
         isSpellCard: false,
         baseHp: 5000,
         durationSec: 35,
@@ -67,7 +67,7 @@ const StageDef stage5Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.curlingSpiral,
             shape: BulletShape.orb,
-            colorArgb: 0xFF9D4EDD,
+            colorArgb: 0xFFA86BFF,
             intervalSec: 0.16,
             count: 5,
             speed: 142,
@@ -88,7 +88,7 @@ const StageDef stage5Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 2,
-        title: 'Atracción Orbital',
+        title: 'Gravedad Lunar «Atracción del Eclipse»',
         isSpellCard: true,
         baseHp: 6000,
         durationSec: 40,
@@ -97,7 +97,7 @@ const StageDef stage5Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.curlingSpiral,
             shape: BulletShape.diamond,
-            colorArgb: 0xFF9D4EDD,
+            colorArgb: 0xFFA86BFF,
             intervalSec: 0.16,
             count: 6,
             speed: 138,
@@ -118,7 +118,7 @@ const StageDef stage5Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 3,
-        title: 'Horizonte II',
+        title: 'Sombra Lunar II',
         isSpellCard: false,
         baseHp: 5300,
         durationSec: 35,
@@ -147,7 +147,7 @@ const StageDef stage5Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 4,
-        title: 'Eclipse de Datos',
+        title: 'Velo Nocturno «Eclipse de Estrellas»',
         isSpellCard: true,
         baseHp: 6400,
         durationSec: 40,
@@ -176,7 +176,7 @@ const StageDef stage5Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 5,
-        title: 'Horizonte III',
+        title: 'Sombra Lunar III',
         isSpellCard: false,
         baseHp: 5600,
         durationSec: 35,
@@ -185,7 +185,7 @@ const StageDef stage5Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.diamond,
-            colorArgb: 0xFF9D4EDD,
+            colorArgb: 0xFFA86BFF,
             intervalSec: 0.48,
             count: 18,
             speed: 162,
@@ -196,7 +196,7 @@ const StageDef stage5Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 6,
-        title: 'Colapso del Horizonte',
+        title: 'Abismo Lunar «Colapso del Horizonte»',
         isSpellCard: true,
         baseHp: 7200,
         durationSec: 45,
@@ -205,7 +205,7 @@ const StageDef stage5Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.curlingSpiral,
             shape: BulletShape.shard,
-            colorArgb: 0xFF9D4EDD,
+            colorArgb: 0xFFA86BFF,
             intervalSec: 0.14,
             count: 4,
             speed: 146,

@@ -63,7 +63,8 @@ void main() {
   });
 
   group('UI principal y navegación', () {
-    testWidgets('Renderiza menú HYPERGRID y cambia dificultad actualizando capacidad D-02',
+    testWidgets(
+        'Renderiza menú Crimson Shrine en español, cambia dificultad D-02 y abre escenarios',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -73,21 +74,30 @@ void main() {
       await tester.pumpWidget(
         HypergridApp(storageService: storage, audioService: audio),
       );
+      await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text('HYPERGRID'), findsOneWidget);
+      expect(find.text('弾幕格子 ~ Hypergrid'), findsOneWidget);
+      expect(find.text('INICIAR'), findsOneWidget);
+      expect(find.text('ESCENARIOS'), findsOneWidget);
+      expect(find.text('PUNTAJES'), findsOneWidget);
+      expect(find.text('AJUSTES'), findsOneWidget);
+      expect(find.text('SALIR'), findsOneWidget);
       expect(find.text('Capacidad: 500 balas'), findsOneWidget);
 
       await tester.tap(find.text('DIFÍCIL'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Capacidad: 800 balas'), findsOneWidget);
 
       await tester.tap(find.text('FÁCIL'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Capacidad: 300 balas'), findsOneWidget);
 
-      await tester.tap(find.text('SELECCIONAR ESCENARIO'));
-      await tester.pumpAndSettle();
-      expect(find.text('Acceso Perimetral'), findsOneWidget);
+      await tester.tap(find.text('ESCENARIOS'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Santuario del Umbral'), findsOneWidget);
+      expect(find.textContaining('KAGURA-01'), findsOneWidget);
     });
   });
 }

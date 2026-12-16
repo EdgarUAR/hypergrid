@@ -1,11 +1,11 @@
 import '../models/stage_models.dart';
 
-/// Escenario 2 — Sector Ámbar: Línea de Pulso | Jefe: VECTOR-IX.
+/// Escenario 2 — Acto II · Linterna: Sendero de Linternas | Jefe: HOTARU-IX.
 const StageDef stage2Def = StageDef(
   stageNumber: 2,
-  sectorName: 'SECTOR 02 · ÁMBAR',
-  title: 'Línea de Pulso',
-  themeColorArgb: 0xFFFFB000,
+  sectorName: 'ACTO II · LINTERNA',
+  title: 'Sendero de Linternas',
+  themeColorArgb: 0xFFFFB830,
   waveDurationSec: 28.0,
   waves: [
     WaveSpawnEvent(
@@ -50,15 +50,15 @@ const StageDef stage2Def = StageDef(
     ),
   ],
   boss: BossDef(
-    name: 'VECTOR-IX',
-    subtitle: 'Tejedor Cinético',
-    primaryColorArgb: 0xFFFFB000,
-    secondaryColorArgb: 0xFFFF5E00,
+    name: 'HOTARU-IX',
+    subtitle: 'Tejedora de Llamas',
+    primaryColorArgb: 0xFFFFB830,
+    secondaryColorArgb: 0xFFFF5E2B,
     geometrySides: 8,
     phases: [
       BossPhaseDef(
         phaseNumber: 1,
-        title: 'Pulso Cinético I',
+        title: 'Flama Errante I',
         isSpellCard: false,
         baseHp: 3900,
         durationSec: 35,
@@ -67,7 +67,7 @@ const StageDef stage2Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.satelliteSpiral,
             shape: BulletShape.needle,
-            colorArgb: 0xFFFFB000,
+            colorArgb: 0xFFFFB830,
             intervalSec: 0.36,
             count: 6,
             speed: 162,
@@ -78,7 +78,7 @@ const StageDef stage2Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.aimedFan,
             shape: BulletShape.orb,
-            colorArgb: 0xFFFF6D00,
+            colorArgb: 0xFFFF5E2B,
             intervalSec: 1.35,
             count: 5,
             speed: 148,
@@ -89,7 +89,7 @@ const StageDef stage2Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 2,
-        title: 'Órbita de Resonancia',
+        title: 'Fuego Fatuo «Órbita de Linternas»',
         isSpellCard: true,
         baseHp: 4700,
         durationSec: 40,
@@ -98,7 +98,7 @@ const StageDef stage2Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.satelliteSpiral,
             shape: BulletShape.diamond,
-            colorArgb: 0xFFFFB000,
+            colorArgb: 0xFFFFB830,
             intervalSec: 0.16,
             count: 4,
             speed: 138,
@@ -109,7 +109,7 @@ const StageDef stage2Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.satelliteSpiral,
             shape: BulletShape.orb,
-            colorArgb: 0xFFFF5E00,
+            colorArgb: 0xFFFF5E2B,
             intervalSec: 0.24,
             count: 4,
             speed: 112,
@@ -121,7 +121,7 @@ const StageDef stage2Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 3,
-        title: 'Pulso Cinético II',
+        title: 'Flama Errante II',
         isSpellCard: false,
         baseHp: 4100,
         durationSec: 35,
@@ -150,7 +150,7 @@ const StageDef stage2Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 4,
-        title: 'Péndulo de Frecuencia',
+        title: 'Péndulo Áureo «Resonancia de Brasas»',
         isSpellCard: true,
         baseHp: 5000,
         durationSec: 40,
@@ -159,7 +159,7 @@ const StageDef stage2Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.oscillatingFan,
             shape: BulletShape.needle,
-            colorArgb: 0xFFFFB000,
+            colorArgb: 0xFFFFB830,
             intervalSec: 0.17,
             count: 7,
             speed: 158,
@@ -168,7 +168,7 @@ const StageDef stage2Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.ring,
-            colorArgb: 0xFFFF5E00,
+            colorArgb: 0xFFFF5E2B,
             intervalSec: 1.5,
             count: 14,
             speed: 110,
@@ -178,7 +178,7 @@ const StageDef stage2Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 5,
-        title: 'Pulso Cinético III',
+        title: 'Flama Errante III',
         isSpellCard: false,
         baseHp: 4300,
         durationSec: 35,
@@ -187,7 +187,7 @@ const StageDef stage2Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.orb,
-            colorArgb: 0xFFFFB000,
+            colorArgb: 0xFFFFB830,
             intervalSec: 0.52,
             count: 16,
             speed: 148,
@@ -198,7 +198,7 @@ const StageDef stage2Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 6,
-        title: 'Sobrecarga Vectorial',
+        title: 'Incandescencia «Santuario en Llamas»',
         isSpellCard: true,
         baseHp: 5600,
         durationSec: 45,
@@ -207,7 +207,7 @@ const StageDef stage2Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.satelliteSpiral,
             shape: BulletShape.diamond,
-            colorArgb: 0xFFFFB000,
+            colorArgb: 0xFFFFB830,
             intervalSec: 0.15,
             count: 4,
             speed: 142,

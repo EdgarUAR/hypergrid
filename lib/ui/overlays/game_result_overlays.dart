@@ -4,7 +4,7 @@ import '../../app/theme.dart';
 import '../../domain/models/save_data.dart';
 import '../../game/hud_snapshot.dart';
 
-/// Overlays modales de Pausa (con submenú de Ajustes), Victoria y Game Over (RF-04, RF-17).
+/// Overlays modales de Pausa (con submenú de Ajustes), Victoria y Game Over (RF-04, RF-17, MNT-04, MNT-06).
 class GameModalOverlay extends StatefulWidget {
   const GameModalOverlay({
     super.key,
@@ -54,13 +54,13 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
         ? (
             'AJUSTES',
             'Cambios aplicados al instante',
-            HypergridTheme.cyan,
+            HypergridTheme.gold,
           )
         : switch (hud.playState) {
             GamePlayState.paused => (
                 'PAUSA',
                 '${hud.sectorName} · ${hud.stageTitle}',
-                HypergridTheme.cyan,
+                HypergridTheme.gold,
               ),
             GamePlayState.stageClear => (
                 'ESCENARIO COMPLETADO',
@@ -69,19 +69,19 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
               ),
             GamePlayState.finalVictory => (
                 'HYPERGRID LIBERADO',
-                'Has derrotado a ${hud.bossName} y completado los 6 sectores',
-                HypergridTheme.amber,
+                'Has derrotado a ${hud.bossName} y purificado los 6 santuarios',
+                HypergridTheme.goldBright,
               ),
             GamePlayState.gameOver => (
                 'GAME OVER',
                 'Sin vidas restantes en ${hud.sectorName}',
                 HypergridTheme.danger,
               ),
-            GamePlayState.playing => ('', '', HypergridTheme.cyan),
+            GamePlayState.playing => ('', '', HypergridTheme.gold),
           };
 
     return Container(
-      color: const Color(0xCC040710),
+      color: const Color(0xD808040B),
       alignment: Alignment.center,
       padding: const EdgeInsets.all(20),
       child: SingleChildScrollView(
@@ -92,7 +92,7 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
             decoration: BoxDecoration(
               color: HypergridTheme.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: accent, width: 1.8),
+              border: Border.all(color: accent, width: 1.7),
               boxShadow: [
                 BoxShadow(
                   color: accent.withValues(alpha: 0.22),
@@ -108,10 +108,11 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                   title,
                   textAlign: TextAlign.center,
                   style: TextStyle(
+                    fontFamily: 'serif',
                     color: accent,
                     fontSize: 22,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: 1.5,
+                    letterSpacing: 1.6,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -127,18 +128,20 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                 if (inSettingsSubmenu) ...[
                   _QuickSliderRow(
                     label: 'Música',
-                    valueLabel: '${(widget.settings.musicVolume * 100).round()} %',
+                    valueLabel:
+                        '${(widget.settings.musicVolume * 100).round()} %',
                     value: widget.settings.musicVolume,
                     min: 0.0,
                     max: 1.0,
-                    accent: HypergridTheme.magenta,
+                    accent: HypergridTheme.crimsonGlow,
                     onChanged: (v) => widget.onSettingsChanged(
                       widget.settings.copyWith(musicVolume: v),
                     ),
                   ),
                   _QuickSliderRow(
                     label: 'SFX',
-                    valueLabel: '${(widget.settings.sfxVolume * 100).round()} %',
+                    valueLabel:
+                        '${(widget.settings.sfxVolume * 100).round()} %',
                     value: widget.settings.sfxVolume,
                     min: 0.0,
                     max: 1.0,
@@ -154,7 +157,7 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                     value: widget.settings.touchSensitivity,
                     min: SettingsData.minSensitivity,
                     max: SettingsData.maxSensitivity,
-                    accent: HypergridTheme.cyan,
+                    accent: HypergridTheme.gold,
                     onChanged: (v) => widget.onSettingsChanged(
                       widget.settings.copyWith(touchSensitivity: v),
                     ),
@@ -162,7 +165,7 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                   const SizedBox(height: 14),
                   _OverlayButton(
                     label: 'VOLVER A PAUSA',
-                    color: HypergridTheme.cyan,
+                    color: HypergridTheme.gold,
                     filled: true,
                     onPressed: () => setState(() => _showingSettings = false),
                   ),
@@ -187,15 +190,16 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       decoration: BoxDecoration(
-                        color: HypergridTheme.amber.withValues(alpha: 0.16),
+                        color: HypergridTheme.gold.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: HypergridTheme.amber),
+                        border: Border.all(color: HypergridTheme.gold),
                       ),
                       child: const Text(
                         '¡NUEVO RÉCORD LOCAL!',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: HypergridTheme.amber,
+                          fontFamily: 'serif',
+                          color: HypergridTheme.goldBright,
                           fontSize: 12,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.0,
@@ -207,14 +211,14 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                   if (isPaused) ...[
                     _OverlayButton(
                       label: 'REANUDAR',
-                      color: HypergridTheme.cyan,
+                      color: HypergridTheme.gold,
                       filled: true,
                       onPressed: widget.onResume,
                     ),
                     const SizedBox(height: 10),
                     _OverlayButton(
                       label: 'AJUSTES',
-                      color: HypergridTheme.cyan,
+                      color: HypergridTheme.gold,
                       filled: false,
                       onPressed: () => setState(() => _showingSettings = true),
                     ),
@@ -230,7 +234,7 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                     if (isPaused) const SizedBox(height: 10),
                     _OverlayButton(
                       label: 'REINTENTAR ESCENARIO',
-                      color: HypergridTheme.amber,
+                      color: HypergridTheme.crimsonGlow,
                       filled: hud.playState == GamePlayState.gameOver,
                       onPressed: widget.onRestart,
                     ),
@@ -238,7 +242,7 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                   const SizedBox(height: 10),
                   _OverlayButton(
                     label: 'VOLVER AL MENÚ',
-                    color: Colors.white54,
+                    color: HypergridTheme.textMuted,
                     filled: false,
                     onPressed: widget.onExitToMenu,
                   ),
@@ -294,7 +298,8 @@ class _QuickSliderRow extends StatelessWidget {
                 label,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: Colors.white,
+                  fontFamily: 'serif',
+                  color: HypergridTheme.parchment,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
@@ -354,7 +359,7 @@ class _StatRow extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              color: Colors.white,
+              color: HypergridTheme.parchment,
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
             ),
@@ -386,7 +391,7 @@ class _OverlayButton extends StatelessWidget {
           ? ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: color,
-                foregroundColor: const Color(0xFF060913),
+                foregroundColor: const Color(0xFF140714),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -395,6 +400,7 @@ class _OverlayButton extends StatelessWidget {
               child: Text(
                 label,
                 style: const TextStyle(
+                  fontFamily: 'serif',
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.0,
                 ),
@@ -412,6 +418,7 @@ class _OverlayButton extends StatelessWidget {
               child: Text(
                 label,
                 style: const TextStyle(
+                  fontFamily: 'serif',
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.9,
                 ),

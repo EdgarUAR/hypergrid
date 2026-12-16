@@ -239,7 +239,7 @@ class HypergridGame extends FlameGame {
       speed: 560,
     );
     _particles.burst(_player.x, _player.y, 0xFFFFFFFF, count: 24, speed: 210);
-    _showBanner('GRID PURGE // +$cleared PROYECTILES', duration: 1.5);
+    _showBanner('SELLO · GRID PURGE (+$cleared PROYECTILES)', duration: 1.5);
     audioService.playSfx(SfxEffect.bomb);
     _pushHud(force: true);
   }
@@ -395,7 +395,7 @@ class HypergridGame extends FlameGame {
           vy: -610,
           radius: 4.0,
           shape: BulletShape.needle,
-          colorArgb: 0xFF00F0FF,
+          colorArgb: 0xFFFFD584,
           damage: 10.5,
         );
       }
@@ -409,7 +409,7 @@ class HypergridGame extends FlameGame {
           vy: math.sin(angle) * 580,
           radius: 4.0,
           shape: BulletShape.needle,
-          colorArgb: 0xFF00F0FF,
+          colorArgb: 0xFFFFD584,
           damage: 10.0,
         );
       }

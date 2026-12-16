@@ -1,11 +1,11 @@
 import '../models/stage_models.dart';
 
-/// Escenario 1 — Sector Cian: Acceso Perimetral | Jefe: AXIOM-01.
+/// Escenario 1 — Acto I · Torii: Santuario del Umbral | Jefe: KAGURA-01.
 const StageDef stage1Def = StageDef(
   stageNumber: 1,
-  sectorName: 'SECTOR 01 · CIAN',
-  title: 'Acceso Perimetral',
-  themeColorArgb: 0xFF00F0FF,
+  sectorName: 'ACTO I · TORII',
+  title: 'Santuario del Umbral',
+  themeColorArgb: 0xFFFF4D6D,
   waveDurationSec: 26.0,
   waves: [
     WaveSpawnEvent(
@@ -16,7 +16,7 @@ const StageDef stage1Def = StageDef(
       spacingX: 60,
       targetY: 135,
       baseHp: 90,
-      colorArgb: 0xFF00F0FF,
+      colorArgb: 0xFFFF4D6D,
     ),
     WaveSpawnEvent(
       triggerTimeSec: 6.5,
@@ -26,7 +26,7 @@ const StageDef stage1Def = StageDef(
       spacingX: 55,
       targetY: 150,
       baseHp: 110,
-      colorArgb: 0xFF38BDF8,
+      colorArgb: 0xFFE6B86A,
     ),
     WaveSpawnEvent(
       triggerTimeSec: 12.5,
@@ -36,7 +36,7 @@ const StageDef stage1Def = StageDef(
       spacingX: 90,
       targetY: 125,
       baseHp: 210,
-      colorArgb: 0xFF00F0FF,
+      colorArgb: 0xFFFF4D6D,
     ),
     WaveSpawnEvent(
       triggerTimeSec: 18.5,
@@ -46,19 +46,19 @@ const StageDef stage1Def = StageDef(
       spacingX: 52,
       targetY: 145,
       baseHp: 115,
-      colorArgb: 0xFF22D3EE,
+      colorArgb: 0xFFFF758F,
     ),
   ],
   boss: BossDef(
-    name: 'AXIOM-01',
-    subtitle: 'Centinela del Borde',
-    primaryColorArgb: 0xFF00F0FF,
-    secondaryColorArgb: 0xFF3B82F6,
+    name: 'KAGURA-01',
+    subtitle: 'Guardiana del Torii',
+    primaryColorArgb: 0xFFFF4D6D,
+    secondaryColorArgb: 0xFFE6B86A,
     geometrySides: 6,
     phases: [
       BossPhaseDef(
         phaseNumber: 1,
-        title: 'Patrón Perimetral I',
+        title: 'Danza del Umbral I',
         isSpellCard: false,
         baseHp: 3400,
         durationSec: 35,
@@ -67,7 +67,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.orb,
-            colorArgb: 0xFF00F0FF,
+            colorArgb: 0xFFFF4D6D,
             intervalSec: 0.95,
             count: 14,
             speed: 125,
@@ -76,7 +76,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.aimedFan,
             shape: BulletShape.needle,
-            colorArgb: 0xFF38BDF8,
+            colorArgb: 0xFFE6B86A,
             intervalSec: 1.55,
             count: 3,
             speed: 175,
@@ -87,7 +87,7 @@ const StageDef stage1Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 2,
-        title: 'Malla Perimetral',
+        title: 'Sello Carmesí «Malla del Torii»',
         isSpellCard: true,
         baseHp: 4200,
         durationSec: 40,
@@ -96,7 +96,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.spiral,
             shape: BulletShape.diamond,
-            colorArgb: 0xFF00F0FF,
+            colorArgb: 0xFFFF4D6D,
             intervalSec: 0.16,
             count: 4,
             speed: 135,
@@ -105,7 +105,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.spiral,
             shape: BulletShape.orb,
-            colorArgb: 0xFF60A5FA,
+            colorArgb: 0xFFE6B86A,
             intervalSec: 0.22,
             count: 4,
             speed: 108,
@@ -124,7 +124,7 @@ const StageDef stage1Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 3,
-        title: 'Patrón Perimetral II',
+        title: 'Danza del Umbral II',
         isSpellCard: false,
         baseHp: 3700,
         durationSec: 35,
@@ -133,7 +133,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.aimedFan,
             shape: BulletShape.needle,
-            colorArgb: 0xFF00F0FF,
+            colorArgb: 0xFFFF4D6D,
             intervalSec: 0.68,
             count: 5,
             speed: 175,
@@ -143,7 +143,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.orb,
-            colorArgb: 0xFF38BDF8,
+            colorArgb: 0xFFE6B86A,
             intervalSec: 1.4,
             count: 10,
             speed: 112,
@@ -153,7 +153,7 @@ const StageDef stage1Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 4,
-        title: 'Retícula Ortogonal',
+        title: 'Barrera Sagrada «Retícula del Santuario»',
         isSpellCard: true,
         baseHp: 4500,
         durationSec: 40,
@@ -162,7 +162,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.crossGrid,
             shape: BulletShape.diamond,
-            colorArgb: 0xFF00F0FF,
+            colorArgb: 0xFFFF4D6D,
             intervalSec: 0.65,
             count: 6,
             speed: 122,
@@ -171,7 +171,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.aimedFan,
             shape: BulletShape.orb,
-            colorArgb: 0xFF93C5FD,
+            colorArgb: 0xFFFFE09E,
             intervalSec: 1.3,
             count: 3,
             speed: 155,
@@ -182,7 +182,7 @@ const StageDef stage1Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 5,
-        title: 'Patrón Perimetral III',
+        title: 'Danza del Umbral III',
         isSpellCard: false,
         baseHp: 4000,
         durationSec: 35,
@@ -191,7 +191,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.oscillatingFan,
             shape: BulletShape.shard,
-            colorArgb: 0xFF22D3EE,
+            colorArgb: 0xFFFF758F,
             intervalSec: 0.28,
             count: 5,
             speed: 145,
@@ -200,7 +200,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.orb,
-            colorArgb: 0xFF3B82F6,
+            colorArgb: 0xFFE6B86A,
             intervalSec: 1.25,
             count: 14,
             speed: 145,
@@ -210,7 +210,7 @@ const StageDef stage1Def = StageDef(
       ),
       BossPhaseDef(
         phaseNumber: 6,
-        title: 'Protocolo de Contención',
+        title: 'Rito de Contención «Pétalos de Sangre»',
         isSpellCard: true,
         baseHp: 5200,
         durationSec: 45,
@@ -219,7 +219,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.spiral,
             shape: BulletShape.needle,
-            colorArgb: 0xFF00F0FF,
+            colorArgb: 0xFFFF4D6D,
             intervalSec: 0.14,
             count: 3,
             speed: 120,
@@ -229,7 +229,7 @@ const StageDef stage1Def = StageDef(
           EmitterSpec(
             kind: EmitterKind.ring,
             shape: BulletShape.ring,
-            colorArgb: 0xFF60A5FA,
+            colorArgb: 0xFFE6B86A,
             intervalSec: 1.35,
             count: 18,
             speed: 115,

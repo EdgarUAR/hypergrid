@@ -232,7 +232,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('AXIOM-01'), findsOneWidget);
+      expect(find.text('KAGURA-01'), findsOneWidget);
       expect(find.textContaining('/6'), findsNothing);
 
       // Completar la Fase 1 y verificar transición animada de rellenado hacia Fase 2
