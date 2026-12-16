@@ -63,8 +63,12 @@ class AudioService {
   double _sfxVolume = SettingsData.defaultSfxVolume;
   BgmTrack? _currentTrack;
   bool _bgmShouldPlay = false;
+  bool _appInBackground = false;
   final Map<SfxEffect, int> _lastPlayedMs = {};
   bool _initialized = false;
+
+  bool get isAppInBackground => _appInBackground;
+  bool get isBgmActiveIntent => _bgmShouldPlay;
 
   static final AudioContext _bgmContext = AudioContext(
     android: const AudioContextAndroid(
@@ -98,7 +102,10 @@ class AudioService {
 
       _bgmCompleteSub = bgm.onPlayerComplete.listen((_) {
         final track = _currentTrack;
-        if (_bgmShouldPlay && track != null && _musicVolume > 0.001) {
+        if (!_appInBackground &&
+            _bgmShouldPlay &&
+            track != null &&
+            _musicVolume > 0.001) {
           bgm
               .play(AssetSource(track.assetPath), volume: _musicVolume)
               .catchError((_) {});
@@ -139,7 +146,7 @@ class AudioService {
 
     try {
       await _bgmPlayer?.setVolume(_musicVolume);
-      if (_musicVolume <= 0.001) {
+      if (_musicVolume <= 0.001 || _appInBackground) {
         await _bgmPlayer?.pause();
       } else if (_bgmShouldPlay && _currentTrack != null) {
         if (_bgmPlayer?.state == PlayerState.paused) {
@@ -162,7 +169,7 @@ class AudioService {
     final sameTrack = _currentTrack == track;
     _currentTrack = track;
     _bgmShouldPlay = true;
-    if (!enabled || !_initialized) return;
+    if (!enabled || !_initialized || _appInBackground) return;
 
     try {
       if (_musicVolume <= 0.001) {
@@ -191,7 +198,12 @@ class AudioService {
 
   Future<void> resumeBgm() async {
     _bgmShouldPlay = true;
-    if (!enabled || !_initialized || _musicVolume <= 0.001) return;
+    if (!enabled ||
+        !_initialized ||
+        _appInBackground ||
+        _musicVolume <= 0.001) {
+      return;
+    }
     try {
       if (_bgmPlayer?.state == PlayerState.paused) {
         await _bgmPlayer?.resume();
@@ -205,8 +217,43 @@ class AudioService {
     } catch (_) {}
   }
 
+  /// Pausa o reanuda automáticamente la música al cambiar entre primer y segundo plano (MNT-10).
+  Future<void> setAppInBackground(bool inBackground) async {
+    _appInBackground = inBackground;
+    if (!enabled || !_initialized) return;
+
+    try {
+      if (inBackground) {
+        await _bgmPlayer?.pause();
+      } else if (_bgmShouldPlay &&
+          _currentTrack != null &&
+          _musicVolume > 0.001) {
+        if (_bgmPlayer?.state == PlayerState.paused) {
+          await _bgmPlayer?.resume();
+        } else if (_bgmPlayer?.state != PlayerState.playing) {
+          await _bgmPlayer?.setReleaseMode(ReleaseMode.loop);
+          await _bgmPlayer?.play(
+            AssetSource(_currentTrack!.assetPath),
+            volume: _musicVolume,
+          );
+        }
+      }
+    } catch (_) {}
+  }
+
+  /// Detiene por completo la pista actual al pulsar SALIR en Android (MNT-10).
+  Future<void> stopBgmForExit() async {
+    _appInBackground = true;
+    if (!enabled || !_initialized) return;
+    try {
+      await _bgmPlayer?.stop();
+    } catch (_) {}
+  }
+
   void playSfx(SfxEffect effect) {
-    if (!enabled || !_initialized || _sfxVolume <= 0.001) return;
+    if (!enabled || !_initialized || _appInBackground || _sfxVolume <= 0.001) {
+      return;
+    }
     final player = _sfxPlayers[effect];
     if (player == null) return;
 

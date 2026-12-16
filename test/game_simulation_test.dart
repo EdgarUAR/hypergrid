@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hypergrid/app/hypergrid_app.dart';
 import 'package:hypergrid/domain/content/stages_catalog.dart';
 import 'package:hypergrid/domain/engine/arena_constants.dart';
 import 'package:hypergrid/domain/engine/bullet_pool.dart';
@@ -549,18 +550,57 @@ void main() {
       expect(renderer.hasAtlas, isFalse);
     });
 
-    test('AudioService maneja ciclo BGM/pausa/SFX sin errores (BUG-03)', () async {
+    test('AudioService maneja ciclo BGM/pausa/SFX y segundo plano sin errores (BUG-03, MNT-10)',
+        () async {
       final audio = AudioService(enabled: false);
       await audio.init(const SettingsData());
       await audio.playBgm(BgmTrack.stage);
+      expect(audio.isBgmActiveIntent, isTrue);
+      expect(audio.isAppInBackground, isFalse);
+
+      await audio.setAppInBackground(true);
+      expect(audio.isAppInBackground, isTrue);
+      expect(audio.isBgmActiveIntent, isTrue);
+
+      await audio.setAppInBackground(false);
+      expect(audio.isAppInBackground, isFalse);
+
+      await audio.stopBgmForExit();
+      expect(audio.isAppInBackground, isTrue);
+
       audio.preloadBgm(BgmTrack.forBossStage(1));
       audio.playSfx(SfxEffect.shot);
       await audio.pauseBgm();
+      expect(audio.isBgmActiveIntent, isFalse);
       await audio.resumeBgm();
+      expect(audio.isBgmActiveIntent, isTrue);
       await audio.applySettings(
         const SettingsData(musicVolume: 0.5, sfxVolume: 0.8),
       );
       await audio.dispose();
+    });
+
+    testWidgets(
+        'HypergridApp pausa y reanuda estado en segundo plano ante ciclo de vida Android (MNT-10)',
+        (tester) async {
+      final (storage, _) = await createServices();
+      final audio = AudioService(enabled: false);
+      await tester.pumpWidget(
+        HypergridApp(storageService: storage, audioService: audio),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(audio.isAppInBackground, isFalse);
+      expect(audio.isBgmActiveIntent, isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      expect(audio.isAppInBackground, isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      expect(audio.isAppInBackground, isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(audio.isAppInBackground, isFalse);
     });
 
     test('Cada jefe tiene soundtrack único y todos los WAV repiten con continuidad sin salto (MNT-02)',

@@ -59,9 +59,10 @@ class _MainMenuScreenState extends State<MainMenuScreen>
     }
   }
 
-  void _exitApp() {
+  Future<void> _exitApp() async {
     setState(() => _focusedIndex = 4);
-    SystemNavigator.pop();
+    await widget.audioService.stopBgmForExit();
+    await SystemNavigator.pop();
   }
 
   @override
