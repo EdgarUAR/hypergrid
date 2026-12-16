@@ -20,6 +20,7 @@ class HypergridTheme {
   static const Color magenta = Color(0xFFEC4899);
   static const Color amber = Color(0xFFF5B841);
   static const Color emerald = Color(0xFF2EE59D);
+  static const Color lunarViolet = Color(0xFFC084FC);
   static const Color danger = Color(0xFFFF3355);
   static const Color textPrimary = Color(0xFFFDF3E0);
   static const Color textMuted = Color(0xFFC9A99B);

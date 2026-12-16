@@ -71,16 +71,20 @@ class _StageSelectScreenState extends State<StageSelectScreen> {
                       Difficulty.easy => HypergridTheme.emerald,
                       Difficulty.normal => HypergridTheme.gold,
                       Difficulty.hard => HypergridTheme.crimsonGlow,
+                      Difficulty.lunatic => HypergridTheme.lunarViolet,
                     };
                     return Expanded(
                       child: Padding(
                         padding: EdgeInsets.only(
-                          right: d == Difficulty.hard ? 0 : 8,
+                          right: d == Difficulty.values.last ? 0 : 6,
                         ),
                         child: GestureDetector(
                           onTap: () => setState(() => _difficulty = d),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 9,
+                              horizontal: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: selected
                                   ? accent.withValues(alpha: 0.22)
@@ -98,22 +102,26 @@ class _StageSelectScreenState extends State<StageSelectScreen> {
                               children: [
                                 Text(
                                   d.label.toUpperCase(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontFamily: 'serif',
                                     color: selected
                                         ? HypergridTheme.parchment
                                         : HypergridTheme.textMuted,
-                                    fontSize: 12,
+                                    fontSize: 10.5,
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
                                 Text(
                                   '${d.enemyBulletPoolCapacity} balas',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: selected
                                         ? accent
                                         : HypergridTheme.textMuted,
-                                    fontSize: 10,
+                                    fontSize: 9.5,
                                   ),
                                 ),
                               ],

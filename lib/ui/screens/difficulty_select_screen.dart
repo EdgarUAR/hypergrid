@@ -108,8 +108,8 @@ class DifficultySelectScreen extends StatelessWidget {
                                 );
                               },
                             ),
-                            if (d != Difficulty.hard)
-                              const SizedBox(height: 14),
+                            if (d != Difficulty.values.last)
+                              const SizedBox(height: 12),
                           ],
                           const SizedBox(height: 16),
                           Text(
@@ -165,6 +165,11 @@ class _DifficultyCard extends StatelessWidget {
           HypergridTheme.crimsonGlow,
           'Luna Sangrienta',
           'RETO DANMAKU',
+        ),
+      Difficulty.lunatic => (
+          HypergridTheme.lunarViolet,
+          'Eclipse Absoluto',
+          'MODO EXTREMO',
         ),
     };
 

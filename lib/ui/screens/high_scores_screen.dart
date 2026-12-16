@@ -61,16 +61,20 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
                       Difficulty.easy => HypergridTheme.emerald,
                       Difficulty.normal => HypergridTheme.gold,
                       Difficulty.hard => HypergridTheme.crimsonGlow,
+                      Difficulty.lunatic => HypergridTheme.lunarViolet,
                     };
                     return Expanded(
                       child: Padding(
                         padding: EdgeInsets.only(
-                          right: d == Difficulty.hard ? 0 : 8,
+                          right: d == Difficulty.values.last ? 0 : 6,
                         ),
                         child: GestureDetector(
                           onTap: () => setState(() => _difficulty = d),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 10,
+                              horizontal: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: selected
                                   ? accent.withValues(alpha: 0.22)
@@ -86,6 +90,8 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
                             ),
                             child: Text(
                               d.label.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontFamily: 'serif',
@@ -93,7 +99,7 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
                                     ? HypergridTheme.parchment
                                     : HypergridTheme.textMuted,
                                 fontWeight: FontWeight.w900,
-                                fontSize: 12,
+                                fontSize: 10.5,
                               ),
                             ),
                           ),

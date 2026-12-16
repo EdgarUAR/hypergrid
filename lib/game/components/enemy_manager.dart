@@ -174,6 +174,7 @@ class EnemyManagerComponent extends Component {
       }
 
       if (e.hp <= 0) {
+        _spawnRevengeBulletsIfNeeded(e);
         onEnemyKilled(e.x, e.y, e.colorArgb, 1000);
         _enemies.removeAt(i);
         continue;
@@ -202,6 +203,34 @@ class EnemyManagerComponent extends Component {
           colorArgb: wave.colorArgb,
           startX: sx,
         ),
+      );
+    }
+  }
+
+  /// Regla C (MNT-11): al morir enemigos menores en Lunático sueltan 3 orbes lentos dirigidos.
+  void _spawnRevengeBulletsIfNeeded(_ActiveEnemy e) {
+    final count = difficulty.revengeBulletsCount;
+    if (count <= 0) return;
+    final dx = playerX - e.x;
+    final dy = playerY - e.y;
+    if (dx * dx + dy * dy <= 42.0 * 42.0) return;
+
+    final aim = math.atan2(dy, dx);
+    const spread = 0.52;
+    final start = count == 1 ? aim : aim - spread * 0.5;
+    final step = count == 1 ? 0.0 : spread / (count - 1);
+    const revengeSpeed = 108.0;
+
+    for (int k = 0; k < count; k++) {
+      final a = start + step * k;
+      enemyBullets.spawn(
+        x: e.x,
+        y: e.y,
+        vx: math.cos(a) * revengeSpeed,
+        vy: math.sin(a) * revengeSpeed,
+        radius: 3.8,
+        shape: BulletShape.orb,
+        colorArgb: 0xFFC084FC,
       );
     }
   }
@@ -240,7 +269,7 @@ class EnemyManagerComponent extends Component {
 
       case EnemyKind.fanTurret:
         e.fireCooldown = 1.45;
-        final n = (5 * difficulty.densityScale).round().clamp(3, 7);
+        final n = (5 * difficulty.densityScale).round().clamp(3, 9);
         final start = aim - 0.55;
         final step = 1.10 / (n - 1);
         for (int i = 0; i < n; i++) {
@@ -258,7 +287,7 @@ class EnemyManagerComponent extends Component {
 
       case EnemyKind.ringEmitter:
         e.fireCooldown = 1.75;
-        final n = (10 * difficulty.densityScale).round().clamp(6, 14);
+        final n = (10 * difficulty.densityScale).round().clamp(6, 18);
         final step = (math.pi * 2) / n;
         for (int i = 0; i < n; i++) {
           final a = e.spin + step * i;

@@ -41,6 +41,15 @@ void main() {
       expect(reloaded.data.unlockedStageMax, 2);
       expect(reloaded.data.isBossDefeated(1, Difficulty.normal), isTrue);
       expect(reloaded.data.highScoreFor(1, Difficulty.normal), 85000);
+
+      await reloaded.recordStageClear(
+        stageNumber: 1,
+        difficulty: Difficulty.lunatic,
+        score: 210000,
+      );
+      final withLunatic = StorageService.fromPreferences(prefs);
+      expect(withLunatic.data.isBossDefeated(1, Difficulty.lunatic), isTrue);
+      expect(withLunatic.data.highScoreFor(1, Difficulty.lunatic), 210000);
       expect(reloaded.data.settings.touchSensitivity, closeTo(1.45, 0.001));
       expect(reloaded.data.settings.musicVolume, closeTo(0.4, 0.001));
       expect(reloaded.data.settings.sfxVolume, closeTo(0.9, 0.001));
@@ -94,9 +103,11 @@ void main() {
       expect(find.text('FÁCIL'), findsOneWidget);
       expect(find.text('NORMAL'), findsOneWidget);
       expect(find.text('DIFÍCIL'), findsOneWidget);
+      expect(find.text('LUNÁTICO'), findsOneWidget);
       expect(find.textContaining('300 balas'), findsOneWidget);
       expect(find.textContaining('500 balas'), findsOneWidget);
       expect(find.textContaining('800 balas'), findsOneWidget);
+      expect(find.textContaining('1100 balas'), findsOneWidget);
 
       // Regresar al menú y abrir ESCENARIOS
       await tester.pageBack();

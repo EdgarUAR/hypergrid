@@ -205,10 +205,14 @@ void main() {
       }
     });
 
-    test('Capacidad de proyectiles y densidad escalan según dificultad (D-02, RN-08)', () {
+    test('Capacidad de proyectiles y densidad escalan según dificultad (D-02, RN-08, MNT-11)',
+        () {
       expect(Difficulty.easy.enemyBulletPoolCapacity, 300);
       expect(Difficulty.normal.enemyBulletPoolCapacity, 500);
       expect(Difficulty.hard.enemyBulletPoolCapacity, 800);
+      expect(Difficulty.lunatic.enemyBulletPoolCapacity, 1100);
+      expect(Difficulty.hard.revengeBulletsCount, 0);
+      expect(Difficulty.lunatic.revengeBulletsCount, 3);
 
       int simulatePhase(Difficulty diff) {
         final phase = StagesCatalog.byNumber(1).boss.phases[1];
@@ -232,9 +236,11 @@ void main() {
       final easyTotal = simulatePhase(Difficulty.easy);
       final normalTotal = simulatePhase(Difficulty.normal);
       final hardTotal = simulatePhase(Difficulty.hard);
+      final lunaticTotal = simulatePhase(Difficulty.lunatic);
 
       expect(easyTotal, lessThan(normalTotal));
       expect(normalTotal, lessThan(hardTotal));
+      expect(hardTotal, lessThan(lunaticTotal));
     });
 
     test('BulletPool reutiliza ranuras y respeta capacidad fija sin desbordar (RNF-02)', () {

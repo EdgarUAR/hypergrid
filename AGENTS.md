@@ -21,7 +21,7 @@ Antes de trabajar:
   - Fases de jefe / *Spell Cards* con barra única de vida con rellenado animado por fase.
   - Sistema de **vidas**, **bombas** (*spell bomb* que limpia proyectiles en pantalla) y **Poder (`1.00–4.00`)** con ítems coleccionables de atracción magnética que escalan los disparos (*ofudas* + cristales celestes).
   - Mecánica de **graze** (roce cercano de proyectiles) y sistema de puntuación/combo.
-  - Selector de **dificultad** (Fácil, Normal y Difícil).
+  - Selector de **dificultad** (Fácil, Normal, Difícil y **Lunático**, esta última con `1100` balas y balas de venganza en oleadas).
   - **Audio:** efectos de sonido (SFX) y música.
   - **Persistencia local:** puntajes máximos por escenario/jefe y dificultad, progreso (jefes derrotados) y ajustes (sensibilidad táctil y volumen).
 - **Controles en Android:** arrastre relativo con un dedo y disparo automático mientras se mantiene el toque; gestos multitouch en pantalla (Opción 2, `MNT-05`): mantener un 2.º dedo para modo **focus** y doble toque rápido con el 2.º dedo para activar **bomba** (sin botones inferiores), más botón de **pausa** en esquina superior derecha.

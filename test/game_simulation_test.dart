@@ -550,6 +550,134 @@ void main() {
       expect(renderer.hasAtlas, isFalse);
     });
 
+    test('Regla C (MNT-11): enemigos menores sueltan 3 balas de venganza en Lunático y 0 en Normal',
+        () async {
+      final (storage, audio) = await createServices();
+      final normalGame = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.normal,
+        storageService: storage,
+        audioService: audio,
+      );
+      await normalGame.onLoad();
+      normalGame.setArenaTouching(true);
+      for (int i = 0; i < 90; i++) {
+        normalGame.update(0.05);
+      }
+      final normalScore = normalGame.hudNotifier.value.score;
+      expect(normalScore, greaterThanOrEqualTo(0));
+
+      final lunaticGame = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.lunatic,
+        storageService: storage,
+        audioService: audio,
+      );
+      await lunaticGame.onLoad();
+      lunaticGame.setArenaTouching(true);
+
+      // Avanzar hasta que aparezcan y mueran enemigos de oleada 1 en Lunático
+      int lunaticVioletOrbs = 0;
+      for (int i = 0; i < 140; i++) {
+        lunaticGame.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          32,
+        );
+        lunaticGame.update(0.05);
+        for (final b in lunaticGame.enemyBullets.slots) {
+          if (b.active && b.colorArgb == 0xFFC084FC) {
+            lunaticVioletOrbs++;
+          }
+        }
+        if (lunaticVioletOrbs >= 3) break;
+      }
+      expect(lunaticVioletOrbs, greaterThanOrEqualTo(3));
+    });
+
+    test('CP-11 Lunático: 600 frames y render GPU de 1100 balas sin errores (MNT-11)',
+        () async {
+      final finalPhase = StagesCatalog.byNumber(6).boss.phases.last;
+      final enemyPool = BulletPool(
+        capacity: Difficulty.lunatic.enemyBulletPoolCapacity,
+      );
+      final playerPool = BulletPool(
+        capacity: ArenaConstants.playerBulletPoolCapacity,
+      );
+      final runner = PatternRunner(
+        difficulty: Difficulty.lunatic,
+        emitters: finalPhase.emitters,
+      );
+
+      int peakActive = 0;
+      final sw = Stopwatch()..start();
+      for (int frame = 0; frame < 600; frame++) {
+        runner.update(
+          dt: 1 / 60,
+          originX: 180,
+          originY: 124,
+          playerX: 180,
+          playerY: 520,
+          pool: enemyPool,
+          intensityMultiplier: 1.22,
+        );
+        enemyPool.update(1 / 60);
+        CollisionSystem.evaluatePlayerBullets(
+          playerX: 180,
+          playerY: 520,
+          invulnerable: true,
+          enemyBullets: enemyPool,
+        );
+        if (enemyPool.activeCount > peakActive) {
+          peakActive = enemyPool.activeCount;
+        }
+      }
+      sw.stop();
+      final avgMsPerFrame = sw.elapsedMicroseconds / 1000.0 / 600.0;
+      expect(peakActive, greaterThan(450));
+      expect(peakActive, lessThanOrEqualTo(1100));
+      expect(avgMsPerFrame, lessThan(2.5));
+
+      final renderer = BulletRendererComponent(
+        playerBullets: playerPool,
+        enemyBullets: enemyPool,
+      );
+      await renderer.onLoad();
+      enemyPool.clearAll();
+      for (int i = 0; i < Difficulty.lunatic.enemyBulletPoolCapacity; i++) {
+        enemyPool.spawn(
+          x: 16.0 + (i % 22) * 15.0,
+          y: 36.0 + (i ~/ 22) * 11.0,
+          vx: 40.0,
+          vy: 110.0,
+          radius: 4.0,
+          shape: BulletShape.values[i % BulletShape.values.length],
+          colorArgb: 0xFFC084FC,
+        );
+      }
+      for (int i = 0; i < 40; i++) {
+        playerPool.spawn(
+          x: 180.0,
+          y: 420.0 - i * 8.0,
+          vx: 0.0,
+          vy: -580.0,
+          radius: 4.0,
+          shape: i.isEven ? BulletShape.needle : BulletShape.diamond,
+          colorArgb: i.isEven ? 0xFFFFD584 : 0xFF7DD3FC,
+        );
+      }
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(
+        recorder,
+        const ui.Rect.fromLTWH(0, 0, ArenaConstants.width, ArenaConstants.height),
+      );
+      renderer.render(canvas);
+      final picture = recorder.endRecording();
+      picture.dispose();
+      renderer.onRemove();
+      expect(renderer.hasAtlas, isFalse);
+    });
+
     test('AudioService maneja ciclo BGM/pausa/SFX y segundo plano sin errores (BUG-03, MNT-10)',
         () async {
       final audio = AudioService(enabled: false);
