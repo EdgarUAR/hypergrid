@@ -321,7 +321,7 @@ class HypergridGame extends FlameGame {
           _particles.burst(x, y, colorArgb, count: 14, speed: 145);
           powerItems.spawn(x: x - 8, y: y, vx: -24, vy: -80);
           powerItems.spawn(x: x + 8, y: y, vx: 24, vy: -80);
-          audioService.playSfx(SfxEffect.phaseClear);
+          audioService.playSfx(SfxEffect.enemyDeath);
         }
       },
       onEnemyHit: () => audioService.playSfx(SfxEffect.hit),
@@ -726,9 +726,11 @@ class HypergridGame extends FlameGame {
               : '¡PODER NIVEL $nextTier!',
           duration: 1.4,
         );
-        audioService.playSfx(SfxEffect.phaseClear);
+        audioService.playSfx(
+          nextTier >= 4 ? SfxEffect.phaseClear : SfxEffect.powerup,
+        );
       } else {
-        audioService.playSfx(SfxEffect.graze);
+        audioService.playSfx(SfxEffect.powerup);
       }
       _pushHud(force: true);
     }

@@ -981,6 +981,63 @@ void main() {
       }
     });
 
+    test('Los 10 SFX están en 44.1 kHz PCM mono con duraciones Touhou y existen los 14 MIDI (MNT-19)',
+        () {
+      expect(SfxEffect.values.length, 10);
+
+      for (final effect in SfxEffect.values) {
+        final file = File('assets/${effect.assetPath}');
+        expect(file.existsSync(), isTrue, reason: 'Falta ${file.path}');
+
+        final bytes = file.readAsBytesSync();
+        expect(bytes.length, greaterThan(44));
+        final bd = ByteData.sublistView(bytes);
+        final channels = bd.getUint16(22, Endian.little);
+        final sampleRate = bd.getUint32(24, Endian.little);
+        final bitsPerSample = bd.getUint16(34, Endian.little);
+        expect(channels, 1, reason: '${effect.assetPath} debe ser mono');
+        expect(
+          sampleRate,
+          44100,
+          reason: '${effect.assetPath} debe ser 44100 Hz',
+        );
+        expect(bitsPerSample, 16);
+
+        final dataLen = bytes.length - 44;
+        final durationSec = dataLen / (sampleRate * 2);
+        if (effect == SfxEffect.shot) {
+          expect(durationSec, lessThan(0.06));
+        } else if (effect == SfxEffect.graze) {
+          expect(durationSec, lessThan(0.04));
+        }
+
+        double peak = 0.0;
+        for (int off = 44; off + 1 < bytes.length; off += 2) {
+          final v = bd.getInt16(off, Endian.little).abs() / 32768.0;
+          if (v > peak) peak = v;
+        }
+        expect(
+          peak,
+          greaterThan(0.05),
+          reason: '${effect.assetPath} resultó silencioso',
+        );
+      }
+
+      final midiFiles = <String>[
+        'tools/audio/midi/boss_theme_base.mid',
+        for (final track in BgmTrack.values)
+          'tools/audio/midi/${track.assetPath.split('/').last.replaceAll('.wav', '.mid')}',
+      ];
+      expect(midiFiles.toSet().length, 14);
+      for (final mPath in midiFiles) {
+        final f = File(mPath);
+        expect(f.existsSync(), isTrue, reason: 'Falta MIDI $mPath');
+        final bytes = f.readAsBytesSync();
+        expect(bytes.length, greaterThan(32));
+        expect(String.fromCharCodes(bytes.take(4)), 'MThd');
+      }
+    });
+
     test('Existen los 6 fondos, los 6 jefes, los 6 sprites jugables y los 7 sprites enemigos (MNT-07, MNT-14, MNT-15)',
         () {
       for (int stage = 1; stage <= 6; stage++) {

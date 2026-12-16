@@ -48,11 +48,13 @@ enum BgmTrack {
   }
 }
 
-/// Efectos de sonido de combate con cooldown calibrado para Android (RF-18, RNF-07).
+/// Efectos de sonido de combate con cooldown calibrado para Android (RF-18, RNF-07, MNT-19).
 enum SfxEffect {
-  shot('audio/sfx_shot.wav', cooldownMs: 110),
-  hit('audio/sfx_hit.wav', cooldownMs: 85),
-  graze('audio/sfx_graze.wav', cooldownMs: 75),
+  shot('audio/sfx_shot.wav', cooldownMs: 95),
+  hit('audio/sfx_hit.wav', cooldownMs: 80),
+  graze('audio/sfx_graze.wav', cooldownMs: 65),
+  enemyDeath('audio/sfx_enemy_death.wav', cooldownMs: 95),
+  powerup('audio/sfx_powerup.wav', cooldownMs: 80),
   bomb('audio/sfx_bomb.wav', cooldownMs: 160),
   playerHit('audio/sfx_player_hit.wav', cooldownMs: 160),
   spell('audio/sfx_spell.wav', cooldownMs: 180),
