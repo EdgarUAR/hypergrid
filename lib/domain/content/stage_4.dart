@@ -113,6 +113,16 @@ const StageDef stage4Def = StageDef(
             speed: 108,
             angularStepRad: 0.25,
           ),
+          EmitterSpec(
+            kind: EmitterKind.aimedFan,
+            shape: BulletShape.diamond,
+            colorArgb: 0xFFFF9ECE,
+            intervalSec: 2.0,
+            count: 3,
+            speed: 145,
+            spreadRad: 0.48,
+            aimed: true,
+          ),
         ],
       ),
       BossPhaseDef(

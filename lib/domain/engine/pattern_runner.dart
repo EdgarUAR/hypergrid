@@ -142,13 +142,18 @@ class PatternRunner {
         }
 
       case EmitterKind.aimedFan:
+        var fanCount = count;
+        // Preservar simetría impar en abanicos dirigidos para no abrir hueco central en Fácil (MNT-08).
+        if (spec.aimed && spec.count.isOdd && fanCount.isEven) {
+          fanCount = fanCount <= 2 ? math.min(spec.count, 3) : fanCount - 1;
+        }
         final base = spec.aimed ? aimAngle : math.pi / 2;
-        if (count == 1) {
+        if (fanCount == 1) {
           emit(originX, originY, base, speed);
         } else {
           final start = base - spec.spreadRad * 0.5;
-          final step = spec.spreadRad / (count - 1);
-          for (int i = 0; i < count; i++) {
+          final step = spec.spreadRad / (fanCount - 1);
+          for (int i = 0; i < fanCount; i++) {
             emit(originX, originY, start + step * i, speed);
           }
         }
@@ -187,23 +192,24 @@ class PatternRunner {
         }
 
       case EmitterKind.crossGrid:
-        // Paredes ortogonales con brechas rítmicas (Retícula Ortogonal / Sinfonía).
+        // Paredes ortogonales con brechas rítmicas y cobertura completa inferior (MNT-08).
         final lanes = count.clamp(3, 12);
         final horizontalPhase = state.volleyIndex.isEven;
         final offset = (state.volleyIndex % 3) * 14.0;
         if (horizontalPhase) {
           final spacing = ArenaConstants.width / lanes;
+          final osc = math.sin(state.spinAngle) * 0.14;
           for (int i = 0; i < lanes; i++) {
             final bx = (i * spacing + offset) % ArenaConstants.width;
-            emit(bx, 22.0, math.pi / 2 + state.spinAngle * 0.08, speed);
+            emit(bx, 22.0, math.pi / 2 + osc, speed);
           }
         } else {
           final fromLeft = (state.volleyIndex % 4) == 1;
           final startX = fromLeft ? 8.0 : ArenaConstants.width - 8.0;
           final dirAngle = fromLeft ? 0.30 : (math.pi - 0.30);
-          final spacing = (ArenaConstants.height * 0.58) / lanes;
+          final spacing = (ArenaConstants.height * 0.85) / lanes;
           for (int i = 0; i < lanes; i++) {
-            final by = 70.0 + i * spacing + (offset * 0.5);
+            final by = 64.0 + i * spacing + (offset * 0.5);
             emit(startX, by, dirAngle, speed * 0.92);
           }
         }

@@ -117,6 +117,11 @@ class BulletPool {
         final nvy = b.vx * sinT + b.vy * cosT;
         b.vx = nvx;
         b.vy = nvy;
+        // Decaimiento progresivo para evitar órbitas cerradas sin alcance inferior (MNT-08)
+        b.angularVel *= math.exp(-0.95 * dt);
+        if (b.angularVel.abs() < 0.01) {
+          b.angularVel = 0.0;
+        }
       }
 
       if (b.accel != 0.0) {

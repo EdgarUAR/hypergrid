@@ -321,5 +321,74 @@ void main() {
       expect(atMax.gainedPower, 0.0);
       expect(atMax.bonusScore, 500);
     });
+
+    test('Auditoría de cobertura inferior en las 36 fases (sin puntos ciegos, MNT-08)',
+        () {
+      const testSpots = [
+        (name: 'izquierda', x: 52.0, y: 595.0),
+        (name: 'centro', x: 180.0, y: 595.0),
+        (name: 'derecha', x: 308.0, y: 595.0),
+      ];
+      const threatRadiusSq = 26.0 * 26.0;
+
+      final failures = <String>[];
+      for (final difficulty in [Difficulty.easy, Difficulty.normal]) {
+        for (final stage in StagesCatalog.stages) {
+          for (final phase in stage.boss.phases) {
+            for (final spot in testSpots) {
+              final pool = BulletPool(
+                capacity: difficulty.enemyBulletPoolCapacity,
+              );
+              final runner = PatternRunner(
+                difficulty: difficulty,
+                emitters: phase.emitters,
+              );
+              bool reached = false;
+
+              for (int step = 0; step < 720; step++) {
+                final elapsed = step / 60.0;
+                final bossPos = PatternRunner.computeBossTargetPosition(
+                  phase.motion,
+                  elapsed,
+                );
+                runner.update(
+                  dt: 1 / 60,
+                  originX: bossPos.x,
+                  originY: bossPos.y,
+                  playerX: spot.x,
+                  playerY: spot.y,
+                  pool: pool,
+                );
+                pool.update(1 / 60);
+
+                for (int i = 0; i < pool.capacity; i++) {
+                  final b = pool.slots[i];
+                  if (!b.active) continue;
+                  final dx = b.x - spot.x;
+                  final dy = b.y - spot.y;
+                  if (dx * dx + dy * dy <= threatRadiusSq) {
+                    reached = true;
+                    break;
+                  }
+                }
+                if (reached) break;
+              }
+
+              if (!reached) {
+                failures.add(
+                  'Acto ${stage.stageNumber} F${phase.phaseNumber} (${phase.title}) [${difficulty.label}] @ ${spot.name}',
+                );
+              }
+            }
+          }
+        }
+      }
+
+      expect(
+        failures,
+        isEmpty,
+        reason: 'Puntos ciegos detectados:\n${failures.join('\n')}',
+      );
+    });
   });
 }

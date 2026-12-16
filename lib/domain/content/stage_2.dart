@@ -194,6 +194,16 @@ const StageDef stage2Def = StageDef(
             dualSpeedRatio: 0.65,
             angularStepRad: 0.22,
           ),
+          EmitterSpec(
+            kind: EmitterKind.aimedFan,
+            shape: BulletShape.needle,
+            colorArgb: 0xFFFFD54F,
+            intervalSec: 1.9,
+            count: 3,
+            speed: 138,
+            spreadRad: 0.52,
+            aimed: true,
+          ),
         ],
       ),
       BossPhaseDef(
