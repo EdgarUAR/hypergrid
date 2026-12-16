@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../game/hud_snapshot.dart';
+import '../formatters/score_formatter.dart';
 
 /// HUD flotante minimalista en español estilo Touhou/Crimson Shrine sin botones inferiores (MNT-03, MNT-05, MNT-07).
 class GameHudOverlay extends StatelessWidget {
@@ -106,7 +107,7 @@ class GameHudOverlay extends StatelessWidget {
                                         ),
                                       ),
                                       TextSpan(
-                                        text: _formatScoreCommas(hud.score),
+                                        text: formatScore(hud.score),
                                         style: const TextStyle(
                                           color: HypergridTheme.parchment,
                                           fontSize: 15,
@@ -312,18 +313,6 @@ class GameHudOverlay extends StatelessWidget {
         );
       },
     );
-  }
-
-  static String _formatScoreCommas(int score) {
-    final s = score.toString().padLeft(8, '0');
-    final buf = StringBuffer();
-    for (int i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) {
-        buf.write(',');
-      }
-      buf.write(s[i]);
-    }
-    return buf.toString();
   }
 }
 

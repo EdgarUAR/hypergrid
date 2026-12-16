@@ -14,7 +14,7 @@ Videojuego móvil 2D del género *bullet hell* (*danmaku* estilo Touhou) desarro
   6. Acto VI · Luna Roja (*Altar de la Luna Carmesí*) — **HYPERGRID-Ω** (*Soberana de la Retícula*)
 - **Mecánicas estilo Touhou:** *hitbox* pequeña visible, modo **focus** por gesto multitouch, barra única de fase con rellenado animado al cambiar de fase, vidas, bombas (*Grid Purge*), **Poder (`1.00 / 4.00`)** con ítems coleccionables que añaden disparos (*ofudas* dorados + cristales celestes), *graze*, combo/puntuación y 4 dificultades (**Fácil / Normal / Difícil / Lunático**) que escalan densidad, velocidad, balas de venganza en oleadas (*Lunático*) y capacidad del *pool* de proyectiles (`300 / 500 / 800 / 1100`).
 - **Controles Android (gestos multitouch):** arrastre relativo y disparo automático con 1 dedo, mantener un **2.º dedo** para modo **FOCUS**, **doble toque rápido con el 2.º dedo** para activar **BOMBA** (pantalla inferior libre de botones), botón de **PAUSA** en esquina superior derecha con submenú de **AJUSTES** y pausa automática al pasar a segundo plano.
-- **Audio y persistencia local (*offline*):** 8 pistas musicales (menú, escenario y 1 tema independiente por cada uno de los 6 jefes con bucle continuo sin salto) y 8 SFX sintetizados localmente en `assets/audio/`, más guardado JSON versionado (`hypergrid_save_v1`) de récords, progreso y ajustes.
+- **Audio y persistencia local (*offline*):** 13 pistas musicales (menú, 6 soundtracks temáticos para cada escenario y 1 tema independiente por cada uno de los 6 jefes con bucle continuo sin salto) y 8 SFX sintetizados localmente en `assets/audio/`, más guardado JSON versionado (`hypergrid_save_v1`) de récords, progreso y ajustes.
 
 ## Estructura del proyecto
 

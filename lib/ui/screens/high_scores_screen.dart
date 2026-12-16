@@ -4,6 +4,7 @@ import '../../app/theme.dart';
 import '../../domain/content/stages_catalog.dart';
 import '../../domain/models/difficulty.dart';
 import '../../services/storage_service.dart';
+import '../formatters/score_formatter.dart';
 
 /// Pantalla de puntajes máximos locales por santuario y dificultad (RF-19, RN-09, MNT-06).
 class HighScoresScreen extends StatefulWidget {
@@ -134,7 +135,7 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
                             ),
                           ),
                           Text(
-                            '$totalScore pts',
+                            '${formatScore(totalScore)} pts',
                             style: const TextStyle(
                               color: HypergridTheme.goldBright,
                               fontSize: 20,
@@ -230,7 +231,7 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
                               ),
                             ),
                             Text(
-                              best > 0 ? '$best' : '—',
+                              best > 0 ? formatScore(best) : '—',
                               style: const TextStyle(
                                 color: HypergridTheme.goldBright,
                                 fontSize: 16,

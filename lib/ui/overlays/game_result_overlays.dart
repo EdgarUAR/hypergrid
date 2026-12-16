@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../domain/models/save_data.dart';
 import '../../game/hud_snapshot.dart';
+import '../formatters/score_formatter.dart';
 
 /// Overlays modales de Pausa (con submenú de Ajustes), Victoria y Game Over (RF-04, RF-17, MNT-04, MNT-06).
 class GameModalOverlay extends StatefulWidget {
@@ -178,7 +179,7 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                   _StatRow('Dificultad', hud.difficulty.label),
                   if (isPaused)
                     _StatRow('Vidas / Bombas', '${hud.lives} / ${hud.bombs}'),
-                  _StatRow('Puntaje', '${hud.score}'),
+                  _StatRow('Puntaje', formatScore(hud.score)),
                   _StatRow('Graze', '${hud.graze}'),
                   if (!isPaused)
                     _StatRow(

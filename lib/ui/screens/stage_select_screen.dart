@@ -5,6 +5,7 @@ import '../../domain/content/stages_catalog.dart';
 import '../../domain/models/difficulty.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
+import '../formatters/score_formatter.dart';
 import 'game_screen.dart';
 
 /// Selector de los 6 santuarios con estado de desbloqueo y dificultad (RF-02, RF-03, P-01, MNT-06).
@@ -277,7 +278,7 @@ class _StageSelectScreenState extends State<StageSelectScreen> {
                                     const SizedBox(height: 4),
                                     Text(
                                       unlocked
-                                          ? 'Récord (${_difficulty.label}): $best pts'
+                                          ? 'Récord (${_difficulty.label}): ${formatScore(best)} pts'
                                           : 'Derrota al jefe anterior para desbloquear',
                                       style: TextStyle(
                                         color: unlocked

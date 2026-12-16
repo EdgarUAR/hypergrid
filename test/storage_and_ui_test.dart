@@ -2,8 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hypergrid/app/hypergrid_app.dart';
 import 'package:hypergrid/domain/models/difficulty.dart';
 import 'package:hypergrid/domain/models/save_data.dart';
+import 'package:hypergrid/game/hud_snapshot.dart';
 import 'package:hypergrid/services/audio_service.dart';
 import 'package:hypergrid/services/storage_service.dart';
+import 'package:hypergrid/ui/formatters/score_formatter.dart';
+import 'package:hypergrid/ui/overlays/game_hud_overlay.dart';
+import 'package:hypergrid/ui/screens/high_scores_screen.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -119,6 +124,92 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Santuario del Umbral'), findsOneWidget);
       expect(find.textContaining('KAGURA-01'), findsOneWidget);
+    });
+
+    test('formatScore muestra 0 inicial y separa miles sin relleno (MNT-12)', () {
+      expect(formatScore(0), '0');
+      expect(formatScore(45), '45');
+      expect(formatScore(999), '999');
+      expect(formatScore(1000), '1,000');
+      expect(formatScore(42850), '42,850');
+      expect(formatScore(1250000), '1,250,000');
+    });
+
+    testWidgets(
+        'GameHudOverlay y HighScoresScreen unifican el puntaje desde 0 con comas (MNT-12)',
+        (tester) async {
+      HudSnapshot makeHud(int score) => HudSnapshot(
+            stageNumber: 1,
+            sectorName: 'ACTO I · TORII',
+            stageTitle: 'Santuario del Umbral',
+            themeColorArgb: 0xFFFF4D6D,
+            difficulty: Difficulty.normal,
+            score: score,
+            graze: 0,
+            comboCount: 0,
+            comboMultiplier: 1.0,
+            power: 1.0,
+            lives: 3,
+            bombs: 3,
+            isFocused: false,
+            bossActive: false,
+            bossWarningActive: false,
+            bossName: 'KAGURA-01',
+            bossSubtitle: 'Oráculo Carmesí',
+            bossPhaseNumber: 1,
+            bossTotalPhases: 6,
+            bossPhaseTitle: '',
+            bossIsSpellCard: false,
+            bossHpRatio: 1.0,
+            bossTimerSec: 0,
+            bossRefilling: false,
+            bannerText: null,
+            activeEnemyBullets: 0,
+            enemyBulletCapacity: 500,
+            playState: GamePlayState.playing,
+            spellCardsCaptured: 0,
+            isNewHighScore: false,
+            waveProgress: 0.2,
+          );
+
+      final notifier = ValueNotifier<HudSnapshot>(makeHud(0));
+      addTearDown(notifier.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: GameHudOverlay(
+              hudNotifier: notifier,
+              onPause: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('00,000,000', findRichText: true), findsNothing);
+      expect(find.text('PUNTAJE: 0', findRichText: true), findsOneWidget);
+
+      notifier.value = makeHud(1250);
+      await tester.pump();
+      expect(find.text('PUNTAJE: 1,250', findRichText: true), findsOneWidget);
+
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService.fromPreferences(prefs);
+      await storage.recordStageClear(
+        stageNumber: 1,
+        difficulty: Difficulty.normal,
+        score: 85000,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HighScoresScreen(storageService: storage),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('85,000'), findsOneWidget);
+      expect(find.text('85,000 pts'), findsOneWidget);
     });
   });
 }

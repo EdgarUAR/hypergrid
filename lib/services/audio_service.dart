@@ -4,10 +4,15 @@ import 'package:audioplayers/audioplayers.dart';
 
 import '../domain/models/save_data.dart';
 
-/// Pistas musicales disponibles en `assets/audio/` (menú, escenario y 1 por cada jefe).
+/// Pistas musicales disponibles en `assets/audio/` (menú, 6 escenarios temáticos y 6 jefes).
 enum BgmTrack {
   menu('audio/bgm_menu.wav'),
-  stage('audio/bgm_stage.wav'),
+  stage1('audio/bgm_stage_1.wav'),
+  stage2('audio/bgm_stage_2.wav'),
+  stage3('audio/bgm_stage_3.wav'),
+  stage4('audio/bgm_stage_4.wav'),
+  stage5('audio/bgm_stage_5.wav'),
+  stage6('audio/bgm_stage_6.wav'),
   boss1('audio/bgm_boss_1.wav'),
   boss2('audio/bgm_boss_2.wav'),
   boss3('audio/bgm_boss_3.wav'),
@@ -17,6 +22,18 @@ enum BgmTrack {
 
   const BgmTrack(this.assetPath);
   final String assetPath;
+
+  /// Devuelve el soundtrack temático asignado a las oleadas del escenario [stageNumber].
+  static BgmTrack forStage(int stageNumber) {
+    return switch (stageNumber.clamp(1, 6)) {
+      1 => BgmTrack.stage1,
+      2 => BgmTrack.stage2,
+      3 => BgmTrack.stage3,
+      4 => BgmTrack.stage4,
+      5 => BgmTrack.stage5,
+      _ => BgmTrack.stage6,
+    };
+  }
 
   /// Devuelve el soundtrack independiente asignado al jefe del escenario [stageNumber].
   static BgmTrack forBossStage(int stageNumber) {
@@ -93,7 +110,7 @@ class AudioService {
 
     try {
       await AudioCache.instance.load(BgmTrack.menu.assetPath);
-      preloadBgm(BgmTrack.stage);
+      preloadBgm(BgmTrack.stage1);
 
       final bgm = AudioPlayer(playerId: 'hypergrid_bgm');
       await bgm.setAudioContext(_bgmContext);

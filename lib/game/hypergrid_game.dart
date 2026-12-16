@@ -190,7 +190,7 @@ class HypergridGame extends FlameGame {
     ]);
 
     _showBanner('${stage.sectorName} // ${stage.title}', duration: 2.6);
-    audioService.playBgm(BgmTrack.stage);
+    audioService.playBgm(BgmTrack.forStage(stageNumber));
     audioService.preloadBgm(BgmTrack.forBossStage(stageNumber));
     _pushHud(force: true);
   }
@@ -310,7 +310,7 @@ class HypergridGame extends FlameGame {
 
     resumeEngine();
     _showBanner('${stage.sectorName} // ${stage.title}', duration: 2.4);
-    audioService.playBgm(BgmTrack.stage);
+    audioService.playBgm(BgmTrack.forStage(stageNumber));
     _pushHud(force: true);
   }
 

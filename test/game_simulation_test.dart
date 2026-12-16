@@ -682,7 +682,7 @@ void main() {
         () async {
       final audio = AudioService(enabled: false);
       await audio.init(const SettingsData());
-      await audio.playBgm(BgmTrack.stage);
+      await audio.playBgm(BgmTrack.forStage(1));
       expect(audio.isBgmActiveIntent, isTrue);
       expect(audio.isAppInBackground, isFalse);
 
@@ -731,15 +731,22 @@ void main() {
       expect(audio.isAppInBackground, isFalse);
     });
 
-    test('Cada jefe tiene soundtrack único y todos los WAV repiten con continuidad sin salto (MNT-02)',
+    test('Cada escenario y cada jefe tiene soundtrack único y todos los WAV repiten con continuidad sin salto (MNT-02, MNT-12)',
         () {
+      expect(BgmTrack.values.length, 13);
+      expect(File('assets/audio/bgm_stage.wav').existsSync(), isFalse);
+
+      final stageTracks = [
+        for (int stage = 1; stage <= 6; stage++) BgmTrack.forStage(stage),
+      ];
       final bossTracks = [
         for (int stage = 1; stage <= 6; stage++) BgmTrack.forBossStage(stage),
       ];
+      expect(stageTracks.toSet().length, 6);
       expect(bossTracks.toSet().length, 6);
       expect(
-        bossTracks.map((t) => t.assetPath).toSet().length,
-        6,
+        {...stageTracks, ...bossTracks}.map((t) => t.assetPath).toSet().length,
+        12,
       );
 
       for (final track in BgmTrack.values) {

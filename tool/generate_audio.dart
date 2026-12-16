@@ -79,10 +79,15 @@ void main() {
   );
 
   // =========================================================================
-  // 2) 8 Pistas musicales multi-sección con enlace continuo sin salto
+  // 2) 13 Pistas musicales multi-sección con enlace continuo sin salto
   // =========================================================================
   _writeWav('assets/audio/bgm_menu.wav', _buildMenuTrack());
-  _writeWav('assets/audio/bgm_stage.wav', _buildStageTrack());
+  _writeWav('assets/audio/bgm_stage_1.wav', _buildStage1Track());
+  _writeWav('assets/audio/bgm_stage_2.wav', _buildStage2Track());
+  _writeWav('assets/audio/bgm_stage_3.wav', _buildStage3Track());
+  _writeWav('assets/audio/bgm_stage_4.wav', _buildStage4Track());
+  _writeWav('assets/audio/bgm_stage_5.wav', _buildStage5Track());
+  _writeWav('assets/audio/bgm_stage_6.wav', _buildStage6Track());
   _writeWav('assets/audio/bgm_boss_1.wav', _buildBoss1Track());
   _writeWav('assets/audio/bgm_boss_2.wav', _buildBoss2Track());
   _writeWav('assets/audio/bgm_boss_3.wav', _buildBoss3Track());
@@ -91,7 +96,7 @@ void main() {
   _writeWav('assets/audio/bgm_boss_6.wav', _buildBoss6Track());
 
   stdout.writeln(
-    'Audio sintetizado generado: 8 SFX + 8 pistas BGM (menu, stage, boss 1..6).',
+    'Audio sintetizado generado: 8 SFX + 13 pistas BGM (menu, stage 1..6, boss 1..6).',
   );
 }
 
@@ -99,7 +104,16 @@ const int _sampleRate = 22050;
 
 enum _Wave { sine, square, triangle, saw }
 
-enum _LeadVoice { synthPad, chiptuneBright, crystalBell, zunBrass, voidSynth, hyperSaw }
+enum _LeadVoice {
+  synthPad,
+  chiptuneBright,
+  crystalBell,
+  zunBrass,
+  voidSynth,
+  hyperSaw,
+  kotoPluck,
+  mysticFlute,
+}
 
 class _Bar {
   const _Bar({
@@ -214,10 +228,11 @@ Float64List _buildMenuTrack() {
 }
 
 // ===========================================================================
-// BGM STAGE — 142 BPM, 24 compases (~40.5 s), Mi menor danmaku
-// Turnaround final B7 (F# -> A -> B) resuelve en Mi (76)
+// ESCENARIO 1 (Acto I · Torii — Santuario del Umbral)
+// 132 BPM, 20 compases (~36.4 s), Mi menor + pentatónica japonesa
+// Voz: kotoPluck | Turnaround B7 -> Em (76)
 // ===========================================================================
-Float64List _buildStageTrack() {
+Float64List _buildStage1Track() {
   const em = [52, 55, 59, 64];
   const cM = [48, 52, 55, 60];
   const dM = [50, 54, 57, 62];
@@ -227,16 +242,18 @@ Float64List _buildStageTrack() {
   const b7 = [47, 51, 54, 59];
 
   const bars = <_Bar>[
-    _Bar(bass: 40, chord: em, lead: [76, -1, 79, 83, 81, 79, 78, 76], drive: 1),
-    _Bar(bass: 36, chord: cM, lead: [79, -1, 81, 84, 83, 79, 76, 74], drive: 1),
-    _Bar(bass: 38, chord: dM, lead: [78, -1, 81, 86, 84, 81, 79, 78], drive: 1),
-    _Bar(bass: 35, chord: b7, lead: [75, -1, 78, 83, 81, 79, 78, 75], drive: 1, fillAtEnd: true),
+    // A: entrada nocturna al umbral del torii
+    _Bar(bass: 40, chord: em, lead: [76, 79, 83, 81, 79, 76, 74, 76], drive: 0),
+    _Bar(bass: 36, chord: cM, lead: [79, 81, 83, 79, 76, 74, 72, 74], drive: 0),
+    _Bar(bass: 38, chord: dM, lead: [78, 81, 86, 83, 81, 79, 78, 74], drive: 1),
+    _Bar(bass: 35, chord: b7, lead: [75, 78, 83, 81, 79, 78, 75, 71], drive: 1, fillAtEnd: true),
 
+    // A': respuesta aguda con armonía en koto
     _Bar(
       bass: 40,
       chord: em,
-      lead: [83, 84, 83, 79, 76, 79, 83, -1],
-      harmony: [76, -1, 76, 74, 71, 74, 76, -1],
+      lead: [83, 86, 88, 86, 83, 79, 76, 79],
+      harmony: [76, 79, 83, 79, 76, 74, 71, 74],
       drive: 1,
     ),
     _Bar(
@@ -249,97 +266,733 @@ Float64List _buildStageTrack() {
     _Bar(
       bass: 38,
       chord: dM,
-      lead: [86, 84, 81, 78, 81, 84, 86, 83],
-      harmony: [81, 78, 74, 74, 78, 81, 81, 78],
+      lead: [86, 83, 81, 78, 81, 83, 86, 88],
+      harmony: [81, 78, 74, 74, 78, 78, 81, 83],
       drive: 1,
     ),
     _Bar(
       bass: 47,
       chord: bm,
-      lead: [83, -1, 81, 79, 78, -1, 74, 76],
-      harmony: [78, -1, 76, 74, 71, -1, 71, 71],
+      lead: [83, 81, 79, 78, 76, 74, 76, 79],
+      harmony: [78, 76, 74, 71, 71, 71, 71, 74],
       drive: 1,
       fillAtEnd: true,
     ),
 
-    _Bar(bass: 45, chord: am, lead: [76, -1, 79, 81, -1, 79, 76, 74], drive: 0),
-    _Bar(bass: 38, chord: dM, lead: [74, -1, 78, 81, -1, 83, 81, 78], drive: 0),
-    _Bar(bass: 43, chord: gM, lead: [79, -1, 83, 86, -1, 83, 81, 79], drive: 1),
-    _Bar(bass: 40, chord: em, lead: [76, -1, 79, 83, 84, 83, 79, 76], drive: 1, fillAtEnd: true),
+    // B: puente místico hacia el patio del santuario
+    _Bar(bass: 45, chord: am, lead: [76, 79, 81, 83, 81, 79, 76, 74], drive: 1),
+    _Bar(bass: 38, chord: dM, lead: [74, 78, 81, 86, 83, 81, 78, 74], drive: 1),
+    _Bar(bass: 43, chord: gM, lead: [79, 83, 86, 88, 86, 83, 81, 79], drive: 1),
+    _Bar(bass: 40, chord: em, lead: [83, 81, 79, 76, 79, 83, 81, 79], drive: 1, fillAtEnd: true),
 
-    _Bar(bass: 45, chord: am, lead: [81, 83, 84, 81, 79, 76, 81, -1], drive: 1),
-    _Bar(bass: 35, chord: b7, lead: [83, 81, 79, 78, 75, 78, 83, -1], drive: 1),
-    _Bar(bass: 36, chord: cM, lead: [84, -1, 86, 84, 83, 81, 79, 83], drive: 2),
-    _Bar(bass: 38, chord: dM, lead: [86, -1, 88, 86, 84, 81, 86, 88], drive: 2, fillAtEnd: true),
-
-    _Bar(
-      bass: 40,
-      chord: em,
-      lead: [88, -1, 86, 83, 84, 86, 88, -1],
-      harmony: [83, -1, 79, 76, 79, 81, 83, -1],
-      drive: 2,
-    ),
+    // C: avance decidido por las escalinatas
     _Bar(
       bass: 36,
       chord: cM,
-      lead: [84, -1, 83, 79, 81, 83, 84, 86],
-      harmony: [79, -1, 76, 72, 76, 79, 79, 81],
+      lead: [84, 86, 88, 86, 84, 83, 79, 83],
+      harmony: [79, 81, 83, 81, 79, 76, 72, 76],
       drive: 2,
     ),
     _Bar(
       bass: 38,
       chord: dM,
-      lead: [86, -1, 84, 81, 83, 84, 86, 88],
-      harmony: [81, -1, 78, 74, 78, 81, 81, 83],
+      lead: [86, 88, 90, 88, 86, 83, 81, 83],
+      harmony: [81, 83, 86, 83, 81, 78, 78, 78],
       drive: 2,
     ),
     _Bar(
-      bass: 43,
-      chord: gM,
-      lead: [91, -1, 88, 86, 83, -1, 79, 83],
-      harmony: [83, -1, 83, 79, 79, -1, 74, 79],
-      drive: 2,
-      fillAtEnd: true,
-    ),
-
-    _Bar(
-      bass: 45,
-      chord: am,
-      lead: [88, 86, 84, 81, 84, 86, 88, -1],
-      harmony: [84, 81, 79, 76, 79, 81, 84, -1],
+      bass: 40,
+      chord: em,
+      lead: [88, 86, 83, 81, 79, 83, 86, 88],
+      harmony: [83, 79, 76, 76, 76, 79, 83, 83],
       drive: 2,
     ),
     _Bar(
       bass: 35,
       chord: b7,
-      lead: [87, -1, 86, 83, 81, 79, 78, 75],
-      harmony: [83, -1, 81, 78, 75, 75, 71, 71],
+      lead: [87, 83, 81, 78, 79, 81, 83, 81],
+      harmony: [83, 78, 75, 75, 75, 78, 79, 75],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // C': cierre y enlace dominante B7 -> Em
+    _Bar(
+      bass: 45,
+      chord: am,
+      lead: [88, 86, 84, 81, 84, 86, 88, 84],
+      harmony: [84, 81, 79, 76, 79, 81, 84, 79],
       drive: 2,
     ),
     _Bar(
       bass: 36,
       chord: cM,
-      lead: [79, 81, 83, 84, 86, 84, 83, 79],
-      harmony: [76, 76, 79, 79, 81, 79, 76, 72],
+      lead: [83, 84, 86, 84, 83, 79, 81, 83],
+      harmony: [79, 79, 81, 79, 76, 72, 76, 79],
       drive: 2,
     ),
-    // Tono de enlace dominante B7 -> Em (76)
+    _Bar(
+      bass: 38,
+      chord: dM,
+      lead: [86, 84, 83, 81, 79, 78, 79, 81],
+      harmony: [81, 79, 78, 74, 74, 74, 74, 78],
+      drive: 2,
+    ),
     _Bar(
       bass: 35,
       chord: b7,
-      lead: [78, -1, 75, 78, 81, 79, 78, 75],
-      harmony: [71, -1, 71, 75, 78, 75, 74, 71],
+      lead: [79, 78, 75, 78, 81, 79, 78, 75],
+      harmony: [75, 71, 71, 75, 78, 75, 74, 71],
       drive: 1,
       fillAtEnd: true,
     ),
   ];
 
   return _synthTrack(
-    bpm: 142,
+    bpm: 132,
     bars: bars,
-    voice: _LeadVoice.chiptuneBright,
+    voice: _LeadVoice.kotoPluck,
+    masterGain: 0.26,
+    seed: 1011,
+  );
+}
+
+// ===========================================================================
+// ESCENARIO 2 (Acto II · Linterna — Sendero de Linternas)
+// 136 BPM, 20 compases (~35.3 s), Re menor / escala Yo festiva sincopada
+// Voz: kotoPluck | Turnaround A7 -> Dm (74)
+// ===========================================================================
+Float64List _buildStage2Track() {
+  const dm = [50, 53, 57, 62];
+  const fM = [53, 57, 60, 65];
+  const gM = [55, 58, 62, 67]; // Gm7/Bb color procesión
+  const cM = [48, 52, 55, 60];
+  const bb = [58, 62, 65, 70];
+  const a7 = [45, 49, 52, 57];
+
+  const bars = <_Bar>[
+    // A: faroles cálidos flotando en el sendero
+    _Bar(bass: 38, chord: dm, lead: [74, -1, 77, 79, 81, -1, 79, 77], drive: 0),
+    _Bar(bass: 41, chord: fM, lead: [77, -1, 81, 84, 86, -1, 84, 81], drive: 0),
+    _Bar(bass: 43, chord: gM, lead: [79, 81, 82, 81, 79, 77, 79, -1], drive: 1),
+    _Bar(bass: 45, chord: a7, lead: [81, -1, 79, 76, 73, 76, 79, 76], drive: 1, fillAtEnd: true),
+
+    // A': síncopa alegre con respuesta de koto agudo
+    _Bar(
+      bass: 38,
+      chord: dm,
+      lead: [81, 84, 86, -1, 84, 81, 79, 77],
+      harmony: [74, 77, 81, -1, 79, 77, 74, 74],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 46,
+      chord: bb,
+      lead: [82, 84, 86, 84, 82, 79, 81, -1],
+      harmony: [77, 79, 82, 79, 77, 74, 77, -1],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 48,
+      chord: cM,
+      lead: [84, 86, 88, 86, 84, 81, 79, 76],
+      harmony: [79, 81, 84, 81, 79, 76, 74, 72],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 45,
+      chord: a7,
+      lead: [81, -1, 79, 77, 76, -1, 73, 76],
+      harmony: [76, -1, 73, 73, 69, -1, 69, 73],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+
+    // B: baile de luciérnagas en el puente de madera
+    _Bar(bass: 46, chord: bb, lead: [77, 82, 86, 82, 84, 82, 79, 77], drive: 1),
+    _Bar(bass: 48, chord: cM, lead: [79, 84, 88, 84, 86, 84, 81, 79], drive: 1),
+    _Bar(bass: 38, chord: dm, lead: [81, 86, 89, 86, 84, 81, 79, 77], drive: 2),
+    _Bar(bass: 41, chord: fM, lead: [84, 81, 79, 77, 81, 84, 81, 77], drive: 2, fillAtEnd: true),
+
+    // C: procesión iluminada en crescendo
+    _Bar(
+      bass: 43,
+      chord: gM,
+      lead: [86, 84, 82, 81, 79, 82, 86, -1],
+      harmony: [82, 79, 77, 77, 74, 79, 82, -1],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 48,
+      chord: cM,
+      lead: [88, 86, 84, 81, 79, 84, 88, 86],
+      harmony: [84, 81, 79, 76, 76, 79, 84, 81],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 38,
+      chord: dm,
+      lead: [89, 86, 84, 81, 84, 86, 89, 86],
+      harmony: [86, 81, 79, 77, 79, 81, 86, 81],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 45,
+      chord: a7,
+      lead: [85, -1, 84, 81, 79, 76, 79, 81],
+      harmony: [81, -1, 79, 76, 73, 73, 76, 76],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // C': cierre dorado hacia A7 -> Dm
+    _Bar(
+      bass: 46,
+      chord: bb,
+      lead: [86, 84, 82, 79, 82, 84, 86, 82],
+      harmony: [82, 79, 77, 74, 77, 79, 82, 77],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 48,
+      chord: cM,
+      lead: [84, 86, 88, 84, 81, 79, 81, 84],
+      harmony: [79, 81, 84, 79, 76, 74, 76, 79],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 38,
+      chord: dm,
+      lead: [86, 84, 81, 79, 77, 79, 81, 77],
+      harmony: [81, 79, 77, 74, 74, 74, 77, 74],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 45,
+      chord: a7,
+      lead: [79, 76, 73, 76, 79, 77, 76, 73],
+      harmony: [76, 73, 69, 73, 76, 73, 73, 69],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+  ];
+
+  return _synthTrack(
+    bpm: 136,
+    bars: bars,
+    voice: _LeadVoice.kotoPluck,
+    masterGain: 0.26,
+    seed: 1022,
+  );
+}
+
+// ===========================================================================
+// ESCENARIO 3 (Acto III · Bambú — Bosque de Bambú Espectral)
+// 120 BPM, 16 compases (32.0 s), Fa# menor dórico neblinoso
+// Voz: mysticFlute | Turnaround C#7 -> F#m (78)
+// ===========================================================================
+Float64List _buildStage3Track() {
+  const fsm = [54, 57, 61, 66];
+  const dM = [50, 54, 57, 62];
+  const eM = [52, 56, 59, 64];
+  const bm = [59, 62, 66, 71];
+  const aM = [57, 61, 64, 69];
+  const cs7 = [49, 53, 56, 61];
+
+  const bars = <_Bar>[
+    // A: brisa espectral entre cañas de bambú
+    _Bar(bass: 42, chord: fsm, lead: [78, -1, 81, -1, 85, -1, 83, 81], drive: 0),
+    _Bar(bass: 38, chord: dM, lead: [78, -1, 81, 83, 86, -1, 83, 81], drive: 0),
+    _Bar(bass: 40, chord: eM, lead: [80, -1, 83, 85, 88, -1, 85, 83], drive: 1),
+    _Bar(bass: 37, chord: cs7, lead: [80, -1, 77, 80, 83, -1, 80, 77], drive: 1, fillAtEnd: true),
+
+    // A': flauta etérea duplicada con eco suave
+    _Bar(
+      bass: 42,
+      chord: fsm,
+      lead: [85, -1, 88, 90, 88, 85, 83, 81],
+      harmony: [78, -1, 81, 85, 81, 78, 78, 76],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 47,
+      chord: bm,
+      lead: [83, -1, 86, 85, 83, 81, 78, 81],
+      harmony: [78, -1, 81, 81, 78, 76, 74, 76],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 40,
+      chord: eM,
+      lead: [83, 85, 88, 85, 83, 80, 76, 80],
+      harmony: [76, 80, 83, 80, 76, 76, 71, 76],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 37,
+      chord: cs7,
+      lead: [85, -1, 83, 80, 77, -1, 73, 77],
+      harmony: [80, -1, 77, 73, 73, -1, 68, 73],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+
+    // B: claros de luna que atraviesan la niebla
+    _Bar(
+      bass: 38,
+      chord: dM,
+      lead: [81, -1, 86, 90, 88, 86, 83, 81],
+      harmony: [74, -1, 81, 86, 83, 81, 78, 76],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 45,
+      chord: aM,
+      lead: [85, -1, 88, 93, 90, 88, 85, 81],
+      harmony: [81, -1, 85, 88, 85, 85, 81, 76],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 47,
+      chord: bm,
+      lead: [86, 85, 83, 81, 78, 81, 83, 86],
+      harmony: [83, 81, 78, 78, 74, 78, 78, 83],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 40,
+      chord: eM,
+      lead: [88, -1, 85, 83, 80, 76, 80, 83],
+      harmony: [83, -1, 80, 80, 76, 71, 76, 80],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // C: desenlace brumoso hacia C#7 -> F#m
+    _Bar(
+      bass: 42,
+      chord: fsm,
+      lead: [90, -1, 88, 85, 83, 81, 85, -1],
+      harmony: [85, -1, 83, 81, 78, 78, 81, -1],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 38,
+      chord: dM,
+      lead: [86, 85, 83, 81, 78, 81, 83, 86],
+      harmony: [81, 81, 78, 78, 74, 78, 78, 81],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 47,
+      chord: bm,
+      lead: [83, 81, 78, 76, 78, 81, 83, 81],
+      harmony: [78, 76, 74, 74, 74, 78, 78, 76],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 37,
+      chord: cs7,
+      lead: [80, -1, 77, 80, 83, 80, 77, 73],
+      harmony: [77, -1, 73, 77, 80, 77, 73, 71],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+  ];
+
+  return _synthTrack(
+    bpm: 120,
+    bars: bars,
+    voice: _LeadVoice.mysticFlute,
+    masterGain: 0.26,
+    seed: 1033,
+  );
+}
+
+// ===========================================================================
+// ESCENARIO 4 (Acto IV · Espejo — Pabellón del Espejo)
+// 138 BPM, 20 compases (~34.8 s), Do menor melancólico con eco espejo
+// Voz: crystalBell | Turnaround G7 -> Cm (72)
+// ===========================================================================
+Float64List _buildStage4Track() {
+  const cm = [48, 51, 55, 60];
+  const ab = [56, 60, 63, 68];
+  const fm = [53, 56, 60, 65];
+  const eb = [51, 55, 58, 63];
+  const bb = [58, 62, 65, 70];
+  const g7 = [55, 59, 62, 67];
+
+  const bars = <_Bar>[
+    // A: reflejos cristalinos y pétalos suspendidos
+    _Bar(bass: 36, chord: cm, lead: [72, -1, 79, 75, 74, 75, 79, 84], drive: 0),
+    _Bar(bass: 44, chord: ab, lead: [80, -1, 84, 87, 86, 84, 80, 79], drive: 0),
+    _Bar(bass: 41, chord: fm, lead: [77, -1, 80, 84, 87, 84, 80, 77], drive: 1),
+    _Bar(bass: 43, chord: g7, lead: [79, 83, 86, 83, 79, 77, 74, 79], drive: 1, fillAtEnd: true),
+
+    // A': diálogo en espejo (armonía responde en contrapunto)
+    _Bar(
+      bass: 36,
+      chord: cm,
+      lead: [84, 83, 84, 87, 86, 84, 79, -1],
+      harmony: [79, 77, 79, 84, 83, 79, 75, -1],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 39,
+      chord: eb,
+      lead: [87, 86, 82, 79, 82, 86, 87, 84],
+      harmony: [82, 79, 79, 75, 79, 82, 82, 79],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 41,
+      chord: fm,
+      lead: [84, 80, 77, 80, 84, 87, 89, 84],
+      harmony: [80, 77, 72, 77, 80, 84, 84, 80],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 43,
+      chord: g7,
+      lead: [86, -1, 83, 79, 77, -1, 74, 79],
+      harmony: [79, -1, 77, 74, 71, -1, 71, 74],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+
+    // B: vals de sombras simétricas en el salón
+    _Bar(bass: 44, chord: ab, lead: [80, 84, 87, 84, 80, 84, 87, 91], drive: 1),
+    _Bar(bass: 46, chord: bb, lead: [82, 86, 89, 86, 82, 86, 89, 92], drive: 1),
+    _Bar(bass: 36, chord: cm, lead: [91, 87, 84, 87, 91, 89, 87, 84], drive: 2),
+    _Bar(bass: 43, chord: g7, lead: [89, 86, 83, 79, 83, 86, 89, 86], drive: 2, fillAtEnd: true),
+
+    // C: clímax especular con doblado octavado
+    _Bar(
+      bass: 36,
+      chord: cm,
+      lead: [91, -1, 87, 84, 86, 87, 91, -1],
+      harmony: [84, -1, 84, 79, 83, 84, 87, -1],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 44,
+      chord: ab,
+      lead: [92, -1, 91, 87, 84, 87, 91, 87],
+      harmony: [87, -1, 84, 80, 80, 84, 87, 84],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 41,
+      chord: fm,
+      lead: [89, 87, 84, 80, 84, 89, 92, 89],
+      harmony: [84, 80, 77, 77, 80, 84, 87, 84],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 39,
+      chord: eb,
+      lead: [87, -1, 86, 82, 79, 82, 86, 82],
+      harmony: [82, -1, 82, 79, 75, 79, 82, 79],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // C': retorno cristalino hacia G7 -> Cm
+    _Bar(
+      bass: 41,
+      chord: fm,
+      lead: [84, 87, 89, 87, 84, 80, 77, 80],
+      harmony: [80, 84, 84, 80, 77, 77, 72, 77],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 44,
+      chord: ab,
+      lead: [87, 84, 80, 79, 80, 84, 87, 84],
+      harmony: [80, 80, 75, 75, 75, 80, 84, 80],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 36,
+      chord: cm,
+      lead: [84, 83, 79, 75, 79, 83, 84, 79],
+      harmony: [79, 75, 75, 72, 75, 79, 79, 75],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 43,
+      chord: g7,
+      lead: [83, 79, 77, 74, 77, 79, 83, 79],
+      harmony: [79, 74, 74, 71, 74, 74, 77, 74],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+  ];
+
+  return _synthTrack(
+    bpm: 138,
+    bars: bars,
+    voice: _LeadVoice.crystalBell,
+    masterGain: 0.26,
+    seed: 1044,
+  );
+}
+
+// ===========================================================================
+// ESCENARIO 5 (Acto V · Eclipse — Escalera del Eclipse)
+// 146 BPM, 20 compases (~32.9 s), Sol# menor cósmico tenso e hipnótico
+// Voz: mysticFlute | Turnaround D#7 -> G#m (80)
+// ===========================================================================
+Float64List _buildStage5Track() {
+  const gsm = [56, 59, 63, 68];
+  const eM = [52, 56, 59, 64];
+  const fs = [54, 58, 61, 66];
+  const csm = [49, 52, 56, 61];
+  const bM = [59, 63, 66, 71];
+  const ds7 = [51, 55, 58, 63];
+
+  const bars = <_Bar>[
+    // A: ascenso orbital bajo el cielo oscurecido
+    _Bar(bass: 44, chord: gsm, lead: [80, -1, 83, 87, 85, 83, 82, 80], drive: 1),
+    _Bar(bass: 40, chord: eM, lead: [83, -1, 85, 88, 87, 83, 80, 78], drive: 1),
+    _Bar(bass: 42, chord: fs, lead: [82, -1, 85, 90, 88, 85, 83, 82], drive: 1),
+    _Bar(bass: 39, chord: ds7, lead: [79, -1, 82, 87, 85, 83, 82, 79], drive: 1, fillAtEnd: true),
+
+    // A': pulso estelar con armonía suspensiva
+    _Bar(
+      bass: 44,
+      chord: gsm,
+      lead: [87, 88, 87, 83, 80, 83, 87, -1],
+      harmony: [80, -1, 83, 80, 75, 80, 83, -1],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 40,
+      chord: eM,
+      lead: [88, 87, 83, 80, 83, 87, 88, 85],
+      harmony: [83, 80, 76, 76, 80, 83, 83, 80],
+      drive: 1,
+    ),
+    _Bar(
+      bass: 42,
+      chord: fs,
+      lead: [90, 88, 85, 82, 85, 88, 90, 87],
+      harmony: [85, 82, 78, 78, 82, 85, 85, 82],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 39,
+      chord: ds7,
+      lead: [87, -1, 85, 83, 82, -1, 79, 82],
+      harmony: [82, -1, 79, 78, 75, -1, 75, 79],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // B: umbral lunar en el cielo alto
+    _Bar(bass: 37, chord: csm, lead: [80, -1, 83, 85, -1, 83, 80, 78], drive: 1),
+    _Bar(bass: 42, chord: fs, lead: [78, -1, 82, 85, -1, 87, 85, 82], drive: 1),
+    _Bar(bass: 47, chord: bM, lead: [83, -1, 87, 90, -1, 87, 85, 83], drive: 2),
+    _Bar(bass: 44, chord: gsm, lead: [87, -1, 85, 83, 80, 83, 87, 83], drive: 2, fillAtEnd: true),
+
+    // C: vórtice gravitacional antes de Tsukuyomi
+    _Bar(
+      bass: 40,
+      chord: eM,
+      lead: [88, 87, 85, 83, 80, 83, 88, -1],
+      harmony: [83, 80, 80, 76, 76, 80, 83, -1],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 42,
+      chord: fs,
+      lead: [90, 88, 87, 85, 82, 85, 90, 88],
+      harmony: [85, 85, 82, 82, 78, 82, 85, 85],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 44,
+      chord: gsm,
+      lead: [92, -1, 90, 87, 83, 87, 92, -1],
+      harmony: [87, -1, 87, 83, 80, 83, 87, -1],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 39,
+      chord: ds7,
+      lead: [91, -1, 87, 85, 82, 79, 82, 87],
+      harmony: [87, -1, 82, 79, 79, 75, 79, 82],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // C': cierre hipnótico D#7 -> G#m
+    _Bar(
+      bass: 37,
+      chord: csm,
+      lead: [88, 87, 85, 83, 80, 83, 85, 88],
+      harmony: [85, 83, 80, 80, 76, 80, 83, 85],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 40,
+      chord: eM,
+      lead: [87, 85, 83, 80, 83, 85, 87, 83],
+      harmony: [83, 80, 80, 76, 80, 80, 83, 80],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 42,
+      chord: fs,
+      lead: [85, 83, 82, 80, 78, 80, 82, 85],
+      harmony: [82, 78, 78, 78, 75, 78, 78, 82],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 39,
+      chord: ds7,
+      lead: [82, -1, 79, 82, 85, 83, 82, 79],
+      harmony: [79, -1, 75, 79, 82, 79, 78, 75],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+  ];
+
+  return _synthTrack(
+    bpm: 146,
+    bars: bars,
+    voice: _LeadVoice.mysticFlute,
     masterGain: 0.27,
-    seed: 29,
+    seed: 1055,
+  );
+}
+
+// ===========================================================================
+// ESCENARIO 6 (Acto VI · Luna Roja — Altar de la Luna Carmesí)
+// 152 BPM, 20 compases (~31.6 s), La menor frigio urgente y majestuoso
+// Voz: zunBrass | Turnaround E7 -> Am (81)
+// ===========================================================================
+Float64List _buildStage6Track() {
+  const am = [57, 60, 64, 69];
+  const bb = [58, 62, 65, 70]; // IIb napolitano / frigio carmesí
+  const gM = [55, 59, 62, 67];
+  const fM = [53, 57, 60, 65];
+  const dm = [50, 53, 57, 62];
+  const e7 = [52, 56, 59, 64];
+
+  const bars = <_Bar>[
+    // A: marcha carmesí hacia el altar final
+    _Bar(bass: 45, chord: am, lead: [81, 82, 84, 86, 88, 86, 84, 81], drive: 1),
+    _Bar(bass: 46, chord: bb, lead: [82, 86, 89, 88, 86, 82, 81, 82], drive: 1),
+    _Bar(bass: 43, chord: gM, lead: [83, 86, 91, 88, 86, 83, 81, 79], drive: 1),
+    _Bar(bass: 40, chord: e7, lead: [80, 83, 88, 86, 83, 80, 76, 80], drive: 2, fillAtEnd: true),
+
+    // A': respuesta solemne con metales
+    _Bar(
+      bass: 45,
+      chord: am,
+      lead: [88, 89, 88, 84, 81, 84, 88, -1],
+      harmony: [81, 84, 84, 81, 76, 81, 84, -1],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 46,
+      chord: bb,
+      lead: [89, 88, 86, 82, 86, 89, 93, 89],
+      harmony: [84, 82, 82, 77, 82, 84, 89, 84],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 41,
+      chord: fM,
+      lead: [93, 91, 89, 88, 86, 84, 81, 84],
+      harmony: [89, 88, 84, 84, 81, 81, 77, 81],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 40,
+      chord: e7,
+      lead: [92, -1, 88, 86, 83, 80, 83, 88],
+      harmony: [88, -1, 83, 83, 80, 76, 80, 83],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // B: fanfarria previa al sello HYPERGRID-Ω
+    _Bar(bass: 38, chord: dm, lead: [86, 89, 93, 89, 86, 84, 81, 86], drive: 2),
+    _Bar(bass: 45, chord: am, lead: [88, 91, 93, 91, 88, 84, 81, 84], drive: 2),
+    _Bar(bass: 46, chord: bb, lead: [89, 93, 94, 93, 89, 86, 82, 86], drive: 2),
+    _Bar(bass: 40, chord: e7, lead: [92, 91, 88, 86, 83, 86, 88, 92], drive: 2, fillAtEnd: true),
+
+    // C: tormenta de ofudas bajo la luna roja
+    _Bar(
+      bass: 41,
+      chord: fM,
+      lead: [93, -1, 91, 89, 88, 89, 93, -1],
+      harmony: [89, -1, 88, 84, 84, 84, 89, -1],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 43,
+      chord: gM,
+      lead: [91, -1, 89, 88, 86, 88, 91, 95],
+      harmony: [86, -1, 86, 83, 83, 83, 86, 91],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 45,
+      chord: am,
+      lead: [96, 95, 93, 91, 88, 91, 93, 96],
+      harmony: [91, 91, 88, 88, 84, 88, 88, 93],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 40,
+      chord: e7,
+      lead: [95, -1, 92, 88, 86, 83, 86, 88],
+      harmony: [91, -1, 88, 83, 83, 80, 83, 83],
+      drive: 2,
+      fillAtEnd: true,
+    ),
+
+    // C': última escalada y cadencia E7 -> Am
+    _Bar(
+      bass: 46,
+      chord: bb,
+      lead: [94, 93, 89, 86, 89, 93, 94, 89],
+      harmony: [89, 89, 86, 82, 86, 89, 89, 86],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 41,
+      chord: fM,
+      lead: [93, 91, 89, 88, 84, 88, 89, 93],
+      harmony: [89, 88, 84, 84, 81, 84, 84, 89],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 38,
+      chord: dm,
+      lead: [89, 88, 86, 84, 81, 84, 86, 89],
+      harmony: [86, 84, 81, 81, 77, 81, 81, 86],
+      drive: 2,
+    ),
+    _Bar(
+      bass: 40,
+      chord: e7,
+      lead: [88, 86, 83, 80, 83, 86, 83, 80],
+      harmony: [83, 83, 80, 76, 80, 83, 80, 76],
+      drive: 1,
+      fillAtEnd: true,
+    ),
+  ];
+
+  return _synthTrack(
+    bpm: 152,
+    bars: bars,
+    voice: _LeadVoice.zunBrass,
+    masterGain: 0.27,
+    seed: 1066,
   );
 }
 
@@ -1219,8 +1872,17 @@ Float64List _synthTrack({
       final hz = _midiToHz(activeLeadMidi) * (1.0 + vib);
       leadPhase += hz / _sampleRate;
       leadDetunePhase += (hz * 1.005) / _sampleRate;
-      final attack = (leadNoteAge / 0.014).clamp(0.0, 1.0);
-      final decay = math.exp(-leadNoteAge * 2.1).clamp(0.32, 1.0);
+      final attackSec = switch (voice) {
+        _LeadVoice.kotoPluck => 0.004,
+        _LeadVoice.mysticFlute => 0.032,
+        _ => 0.014,
+      };
+      final attack = (leadNoteAge / attackSec).clamp(0.0, 1.0);
+      final decay = switch (voice) {
+        _LeadVoice.kotoPluck => math.exp(-leadNoteAge * 5.0).clamp(0.12, 1.0),
+        _LeadVoice.mysticFlute => math.exp(-leadNoteAge * 1.4).clamp(0.45, 1.0),
+        _ => math.exp(-leadNoteAge * 2.1).clamp(0.32, 1.0),
+      };
       final raw = switch (voice) {
         _LeadVoice.synthPad =>
           _osc(_Wave.triangle, leadPhase) * 0.58 +
@@ -1246,6 +1908,16 @@ Float64List _synthTrack({
           _osc(_Wave.saw, leadPhase) * 0.45 +
               _osc(_Wave.saw, leadDetunePhase) * 0.35 +
               _osc(_Wave.square, leadPhase * 0.5) * 0.20,
+        _LeadVoice.kotoPluck =>
+          _osc(_Wave.triangle, leadPhase) * 0.44 +
+              _osc(_Wave.saw, leadDetunePhase) * 0.28 +
+              _osc(_Wave.sine, leadPhase * 2.0) * 0.18 +
+              _osc(_Wave.sine, leadPhase * 3.0) * 0.10,
+        _LeadVoice.mysticFlute =>
+          _osc(_Wave.sine, leadPhase) * 0.56 +
+              _osc(_Wave.triangle, leadDetunePhase) * 0.24 +
+              _osc(_Wave.sine, leadPhase * 2.0) * 0.15 +
+              _osc(_Wave.sine, leadPhase * 3.0) * 0.05,
       };
       leadSample = raw * 0.38 * attack * decay;
     }
