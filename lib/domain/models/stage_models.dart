@@ -134,7 +134,7 @@ class BossDef {
   final List<BossPhaseDef> phases;
 }
 
-/// Evento programado de aparición de enemigos menores en una oleada (RF-09).
+/// Evento programado de aparición de enemigos menores en una oleada (RF-09, MNT-14).
 class WaveSpawnEvent {
   const WaveSpawnEvent({
     required this.triggerTimeSec,
@@ -145,6 +145,8 @@ class WaveSpawnEvent {
     required this.targetY,
     required this.baseHp,
     required this.colorArgb,
+    this.isMiniBoss = false,
+    this.stayDurationSec = 8.5,
   });
 
   final double triggerTimeSec;
@@ -155,6 +157,8 @@ class WaveSpawnEvent {
   final double targetY;
   final double baseHp;
   final int colorArgb;
+  final bool isMiniBoss;
+  final double stayDurationSec;
 }
 
 /// Definición completa de uno de los 6 escenarios de Hypergrid.

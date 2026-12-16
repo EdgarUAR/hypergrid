@@ -4,8 +4,8 @@ Videojuego móvil 2D del género *bullet hell* (*danmaku* estilo Touhou) desarro
 
 ## Características principales (versión 1.0 + mantenimiento)
 
-- **Estética *Crimson Shrine Danmaku*:** santuario nocturno carmesí, laca oscura y oro antiguo de inspiración Touhou; menú principal ilustrado con capas animadas en Flutter (*mahoujin*, cursor Yin-Yang llameante, pétalos y *ofuda*) en español (`INICIAR`, `ESCENARIOS`, `PUNTAJES`, `AJUSTES`, `SALIR`), **6 fondos ilustrados distintos** por acto con velo oscuro de contraste (~47 % / ~58 %) para legibilidad total, **sprites ilustrados** para la protagonista (*miko*) y los **6 jefes**, y HUD flotante minimalista en español sobre pantalla vertical (`360 × 640` lógico).
-- **6 escenarios y 6 jefes × 6 fases (36 fases / 18 *Spell Cards*):**
+- **Estética *Crimson Shrine Danmaku*:** santuario nocturno carmesí, laca oscura y oro antiguo de inspiración Touhou; menú principal ilustrado con capas animadas en Flutter (*mahoujin*, cursor Yin-Yang llameante, pétalos y *ofuda*) en español (`INICIAR`, `ARCADE`, `ESCENARIOS`, `PUNTAJES`, `AJUSTES`, `SALIR`), **6 fondos ilustrados distintos** por acto con velo oscuro de contraste (~47 % / ~58 %) para legibilidad total, **sprites ilustrados** para la protagonista (*miko*), los **7 tipos de enemigos comunes** (`enemy_*.png`) y los **6 jefes**, más secuencia animada de ***Spell Card* (*Cut-in* + *Mahoujin* expansivo)** y HUD flotante minimalista en español sobre pantalla vertical (`360 × 640` lógico).
+- **6 escenarios con oleadas extendidas (`65–80 s` + mini-jefe intermedio) y 6 jefes × 6 fases (36 fases / 18 *Spell Cards*):**
   1. Acto I · Torii (*Santuario del Umbral*) — **KAGURA-01** (*Guardiana del Torii*)
   2. Acto II · Linterna (*Sendero de Linternas*) — **HOTARU-IX** (*Tejedora de Llamas*)
   3. Acto III · Bambú (*Bosque de Bambú Espectral*) — **SUISEI-3** (*Oráculo de Jade*)
@@ -23,7 +23,7 @@ Videojuego móvil 2D del género *bullet hell* (*danmaku* estilo Touhou) desarro
 - `lib/domain/`: lógica pura Dart (modelos, `BulletPool`, colisiones, puntuación, `PatternRunner` y catálogo de 6 escenarios místicos).
 - `lib/game/`: motor Flame (`HypergridGame`), renderizado en lote de balas (`drawRawAtlas`), partículas, fondo del santuario nocturno, espíritu jugador, oleadas y jefes con *mahoujin*.
 - `lib/ui/`: menú principal ilustrado (`INICIAR`, `ARCADE`, `ESCENARIOS`, `PUNTAJES`, `AJUSTES`, `SALIR`), pantalla dedicada de selección de dificultad para Campaña o Arcade, selector de escenario/dificultad, puntajes máximos (`CAMPAÑA | ARCADE`), ajustes, pantalla de juego, HUD y overlays.
-- `assets/images/`: ilustración limpia del menú (`menu_shrine_bg.jpg`), 6 fondos de acto (`stages/stage_1..6_bg.jpg`) y 7 sprites PNG transparentes (`sprites/player_miko.png`, `sprites/boss_1..6.png`).
+- `assets/images/`: ilustración limpia del menú (`menu_shrine_bg.jpg`), 6 fondos de acto (`stages/stage_1..6_bg.jpg`) y 14 sprites PNG transparentes (`sprites/player_miko.png`, `sprites/boss_1..6.png`, `sprites/enemy_*.png`).
 - `lib/services/`: persistencia local (`StorageService`) y audio con limitación de frecuencia (`AudioService`).
 - `tool/generate_audio.dart`: generador reproducible de los archivos WAV locales en `assets/audio/`.
 - `docs/`: documentación de las etapas del proyecto y bitácora en `docs/avance.md`.

@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
+import 'package:flutter/services.dart';
 
 import '../../domain/engine/arena_constants.dart';
 import '../../domain/engine/bullet_pool.dart';
@@ -18,6 +20,8 @@ class _ActiveEnemy {
     required this.maxHp,
     required this.colorArgb,
     required this.startX,
+    required this.isMiniBoss,
+    required this.stayDurationSec,
   }) : hp = maxHp;
 
   final EnemyKind kind;
@@ -25,6 +29,8 @@ class _ActiveEnemy {
   final double targetY;
   final double maxHp;
   final int colorArgb;
+  final bool isMiniBoss;
+  final double stayDurationSec;
 
   double x;
   double y;
@@ -35,7 +41,7 @@ class _ActiveEnemy {
   double hitFlash = 0.0;
 }
 
-/// Gestor de oleadas de enemigos menores previas a cada jefe (RF-09).
+/// Gestor de oleadas de enemigos menores con sprites dedicados y mini-jefe intermedio (RF-09, MNT-14).
 class EnemyManagerComponent extends Component {
   EnemyManagerComponent({
     required this.stage,
@@ -44,15 +50,24 @@ class EnemyManagerComponent extends Component {
     required this.playerBullets,
     required this.onEnemyKilled,
     required this.onEnemyHit,
+    this.onMiniBossSpawned,
   });
 
   final StageDef stage;
   final Difficulty difficulty;
   final BulletPool enemyBullets;
   final BulletPool playerBullets;
-  final void Function(double x, double y, int colorArgb, int points) onEnemyKilled;
+  final void Function(
+    double x,
+    double y,
+    int colorArgb,
+    int points, {
+    required bool isMiniBoss,
+  }) onEnemyKilled;
   final void Function() onEnemyHit;
+  final void Function()? onMiniBossSpawned;
 
+  final Map<EnemyKind, ui.Image> _sprites = {};
   final List<_ActiveEnemy> _enemies = [];
   int _nextWaveIndex = 0;
   double _elapsed = 0.0;
@@ -60,22 +75,73 @@ class EnemyManagerComponent extends Component {
   double playerX = ArenaConstants.playerStartX;
   double playerY = ArenaConstants.playerStartY;
 
-  final Paint _fillPaint = Paint()..style = PaintingStyle.fill;
-  final Paint _wingPaint = Paint()..style = PaintingStyle.fill;
-  final Paint _auraPaint = Paint()..style = PaintingStyle.fill;
-  final Paint _strokePaint = Paint()
-    ..style = PaintingStyle.stroke
+  final ui.Paint _spritePaint = ui.Paint()
+    ..filterQuality = ui.FilterQuality.medium;
+  final ui.Paint _hitFlashPaint = ui.Paint()
+    ..color = const ui.Color(0x88FFFFFF)
+    ..style = ui.PaintingStyle.fill;
+  final ui.Paint _fillPaint = ui.Paint()..style = ui.PaintingStyle.fill;
+  final ui.Paint _wingPaint = ui.Paint()..style = ui.PaintingStyle.fill;
+  final ui.Paint _auraPaint = ui.Paint()..style = ui.PaintingStyle.fill;
+  final ui.Paint _strokePaint = ui.Paint()
+    ..style = ui.PaintingStyle.stroke
     ..strokeWidth = 1.6;
-  final Paint _corePaint = Paint()..style = PaintingStyle.fill;
-  final Paint _hpBgPaint = Paint()
-    ..color = const Color(0x44E6B86A)
-    ..style = PaintingStyle.stroke
+  final ui.Paint _miniBossAuraPaint = ui.Paint()
+    ..style = ui.PaintingStyle.stroke
+    ..strokeWidth = 1.4;
+  final ui.Paint _corePaint = ui.Paint()..style = ui.PaintingStyle.fill;
+  final ui.Paint _hpBgPaint = ui.Paint()
+    ..color = const ui.Color(0x44E6B86A)
+    ..style = ui.PaintingStyle.stroke
     ..strokeWidth = 2.2;
-  final Paint _hpPaint = Paint()
-    ..color = const Color(0xFFFFE09E)
-    ..style = PaintingStyle.stroke
+  final ui.Paint _hpPaint = ui.Paint()
+    ..color = const ui.Color(0xFFFFE09E)
+    ..style = ui.PaintingStyle.stroke
     ..strokeWidth = 2.2;
-  final Path _path = Path();
+  final ui.Path _path = ui.Path();
+
+  static String spriteAssetFor(EnemyKind kind) {
+    return switch (kind) {
+      EnemyKind.droneLinear => 'assets/images/sprites/enemy_drone_linear.png',
+      EnemyKind.hunterV => 'assets/images/sprites/enemy_hunter_v.png',
+      EnemyKind.fanTurret => 'assets/images/sprites/enemy_fan_turret.png',
+      EnemyKind.ringEmitter => 'assets/images/sprites/enemy_ring_emitter.png',
+      EnemyKind.spiralDrone => 'assets/images/sprites/enemy_spiral_drone.png',
+      EnemyKind.bounceTurret => 'assets/images/sprites/enemy_bounce_turret.png',
+      EnemyKind.sniperNeedle => 'assets/images/sprites/enemy_sniper_needle.png',
+    };
+  }
+
+  @override
+  Future<void> onLoad() async {
+    await super.onLoad();
+    for (final kind in EnemyKind.values) {
+      final img = await _tryLoadSprite(spriteAssetFor(kind));
+      if (img != null) {
+        _sprites[kind] = img;
+      }
+    }
+  }
+
+  @override
+  void onRemove() {
+    for (final img in _sprites.values) {
+      img.dispose();
+    }
+    _sprites.clear();
+    super.onRemove();
+  }
+
+  static Future<ui.Image?> _tryLoadSprite(String assetPath) async {
+    try {
+      final data = await rootBundle.load(assetPath);
+      final completer = Completer<ui.Image>();
+      ui.decodeImageFromList(data.buffer.asUint8List(), completer.complete);
+      return await completer.future;
+    } catch (_) {
+      return null;
+    }
+  }
 
   bool get wavesFinished =>
       _elapsed >= stage.waveDurationSec &&
@@ -98,7 +164,13 @@ class EnemyManagerComponent extends Component {
       e.hp -= damage;
       e.hitFlash = 0.12;
       if (e.hp <= 0) {
-        onEnemyKilled(e.x, e.y, e.colorArgb, 800);
+        onEnemyKilled(
+          e.x,
+          e.y,
+          e.colorArgb,
+          e.isMiniBoss ? 3500 : 800,
+          isMiniBoss: e.isMiniBoss,
+        );
         _enemies.removeAt(i);
       }
     }
@@ -126,9 +198,12 @@ class EnemyManagerComponent extends Component {
       // Movimiento según tipo
       if (e.y < e.targetY && e.age < 1.4) {
         e.y += (e.targetY - e.y) * math.min(1.0, dt * 4.0);
-      } else if (e.age > 8.5) {
-        // Retirada suave para no bloquear llegada del jefe
+      } else if (e.age > e.stayDurationSec) {
+        // Retirada suave tras cumplir su estancia
         e.y -= 130.0 * dt;
+      } else if (e.isMiniBoss) {
+        e.x = (e.startX + math.sin(e.age * 1.15) * 68.0)
+            .clamp(36.0, ArenaConstants.width - 36.0);
       } else {
         switch (e.kind) {
           case EnemyKind.droneLinear:
@@ -153,7 +228,7 @@ class EnemyManagerComponent extends Component {
       }
 
       // Disparo enemigo escalado por dificultad
-      if (e.age >= 0.7 && e.age <= 8.2) {
+      if (e.age >= 0.7 && e.age <= e.stayDurationSec - 0.3) {
         e.fireCooldown -= dt * difficulty.fireRateScale;
         if (e.fireCooldown <= 0) {
           _fireEnemy(e);
@@ -164,7 +239,7 @@ class EnemyManagerComponent extends Component {
       final dmg = CollisionSystem.evaluatePlayerShotsAgainstTarget(
         targetX: e.x,
         targetY: e.y,
-        targetRadius: ArenaConstants.enemyRadius,
+        targetRadius: e.isMiniBoss ? 20.0 : ArenaConstants.enemyRadius,
         playerBullets: playerBullets,
       );
       if (dmg > 0) {
@@ -175,7 +250,13 @@ class EnemyManagerComponent extends Component {
 
       if (e.hp <= 0) {
         _spawnRevengeBulletsIfNeeded(e);
-        onEnemyKilled(e.x, e.y, e.colorArgb, 1000);
+        onEnemyKilled(
+          e.x,
+          e.y,
+          e.colorArgb,
+          e.isMiniBoss ? 3500 : 1000,
+          isMiniBoss: e.isMiniBoss,
+        );
         _enemies.removeAt(i);
         continue;
       }
@@ -187,6 +268,9 @@ class EnemyManagerComponent extends Component {
   }
 
   void _spawnWave(WaveSpawnEvent wave) {
+    if (wave.isMiniBoss) {
+      onMiniBossSpawned?.call();
+    }
     for (int i = 0; i < wave.count; i++) {
       final sx = (wave.startX + i * wave.spacingX)
           .clamp(26.0, ArenaConstants.width - 26.0);
@@ -202,6 +286,8 @@ class EnemyManagerComponent extends Component {
           maxHp: wave.baseHp * difficulty.hpScale,
           colorArgb: wave.colorArgb,
           startX: sx,
+          isMiniBoss: wave.isMiniBoss,
+          stayDurationSec: wave.stayDurationSec,
         ),
       );
     }
@@ -348,52 +434,123 @@ class EnemyManagerComponent extends Component {
           );
         }
     }
+
+    if (e.isMiniBoss) {
+      e.fireCooldown = math.min(e.fireCooldown, 0.92);
+      for (final off in const [-0.30, 0.0, 0.30]) {
+        final a = aim + off;
+        enemyBullets.spawn(
+          x: e.x,
+          y: e.y + 10,
+          vx: math.cos(a) * spd * 1.12,
+          vy: math.sin(a) * spd * 1.12,
+          radius: 4.0,
+          shape: BulletShape.needle,
+          colorArgb: 0xFFE6B86A,
+        );
+      }
+    }
   }
 
   @override
-  void render(Canvas canvas) {
+  void render(ui.Canvas canvas) {
     for (final e in _enemies) {
-      final color = e.hitFlash > 0 ? const Color(0xFFFFFFFF) : Color(e.colorArgb);
-      const r = ArenaConstants.enemyRadius;
-      final flutter = math.sin(e.age * 14.0) * 3.2;
+      final color =
+          e.hitFlash > 0 ? const ui.Color(0xFFFFFFFF) : ui.Color(e.colorArgb);
+      final radius = e.isMiniBoss ? 22.0 : ArenaConstants.enemyRadius;
 
-      // Halo espiritual suave alrededor del hada / espíritu youkai
-      _auraPaint.color = color.withValues(alpha: 0.24);
-      canvas.drawCircle(Offset(e.x, e.y), r + 3.5, _auraPaint);
+      // Mahoujin compacto detrás del mini-jefe intermedio
+      if (e.isMiniBoss) {
+        const ringR = 30.0;
+        _miniBossAuraPaint.color = const ui.Color(0xAAE6B86A);
+        canvas.drawCircle(ui.Offset(e.x, e.y), ringR, _miniBossAuraPaint);
+        _path.reset();
+        for (int s = 0; s < 6; s++) {
+          final ang = e.age * 1.4 + (math.pi * 2 * s) / 6;
+          final px = e.x + math.cos(ang) * ringR;
+          final py = e.y + math.sin(ang) * ringR;
+          if (s == 0) {
+            _path.moveTo(px, py);
+          } else {
+            _path.lineTo(px, py);
+          }
+        }
+        _path.close();
+        _miniBossAuraPaint.color = color.withValues(alpha: 0.72);
+        canvas.drawPath(_path, _miniBossAuraPaint);
+      }
 
-      // Alas translúcidas estilo hada Touhou
-      _wingPaint.color = const Color(0x88FDF3E0);
-      _path
-        ..reset()
-        ..moveTo(e.x - 3, e.y - 2)
-        ..lineTo(e.x - r - 3, e.y - 6 - flutter)
-        ..lineTo(e.x - r, e.y + 4 + flutter * 0.4)
-        ..close();
-      canvas.drawPath(_path, _wingPaint);
-      _path
-        ..reset()
-        ..moveTo(e.x + 3, e.y - 2)
-        ..lineTo(e.x + r + 3, e.y - 6 - flutter)
-        ..lineTo(e.x + r, e.y + 4 + flutter * 0.4)
-        ..close();
-      canvas.drawPath(_path, _wingPaint);
+      // Halo espiritual suave
+      _auraPaint.color = color.withValues(alpha: e.isMiniBoss ? 0.30 : 0.22);
+      canvas.drawCircle(ui.Offset(e.x, e.y), radius + 3.5, _auraPaint);
 
-      // Cuerpo del espíritu / hada
-      _fillPaint.color = const Color(0xFF1B0A18);
-      _strokePaint.color = color;
-      canvas.drawCircle(Offset(e.x, e.y), r * 0.72, _fillPaint);
-      canvas.drawCircle(Offset(e.x, e.y), r * 0.72, _strokePaint);
+      final sprite = _sprites[e.kind];
+      if (sprite != null) {
+        final drawSize = e.isMiniBoss ? 56.0 : 34.0;
+        final bobY = math.sin(e.age * 4.0) * 1.6;
+        final angle = e.kind == EnemyKind.spiralDrone
+            ? e.age * 2.8
+            : math.sin(e.age * 3.5) * 0.06;
 
-      // Núcleo espiritual luminoso
-      _corePaint.color = color.withValues(alpha: 0.80);
-      canvas.drawCircle(Offset(e.x, e.y), 4.6, _corePaint);
-      _corePaint.color = const Color(0xFFFFFFFF);
-      canvas.drawCircle(Offset(e.x, e.y), 2.2, _corePaint);
+        canvas.save();
+        canvas.translate(e.x, e.y + bobY);
+        canvas.rotate(angle);
+        final dst = ui.Rect.fromCenter(
+          center: ui.Offset.zero,
+          width: drawSize,
+          height: drawSize,
+        );
+        canvas.drawImageRect(
+          sprite,
+          ui.Rect.fromLTWH(
+            0,
+            0,
+            sprite.width.toDouble(),
+            sprite.height.toDouble(),
+          ),
+          dst,
+          _spritePaint,
+        );
+        canvas.restore();
 
-      // Arco de vida si ha recibido daño
-      if (e.hp < e.maxHp) {
+        if (e.hitFlash > 0) {
+          canvas.drawCircle(ui.Offset(e.x, e.y), radius * 0.75, _hitFlashPaint);
+        }
+      } else {
+        // Respaldo vectorial en pruebas sin bundle de imágenes
+        final flutter = math.sin(e.age * 14.0) * 3.2;
+        _wingPaint.color = const ui.Color(0x88FDF3E0);
+        _path
+          ..reset()
+          ..moveTo(e.x - 3, e.y - 2)
+          ..lineTo(e.x - radius - 3, e.y - 6 - flutter)
+          ..lineTo(e.x - radius, e.y + 4 + flutter * 0.4)
+          ..close();
+        canvas.drawPath(_path, _wingPaint);
+        _path
+          ..reset()
+          ..moveTo(e.x + 3, e.y - 2)
+          ..lineTo(e.x + radius + 3, e.y - 6 - flutter)
+          ..lineTo(e.x + radius, e.y + 4 + flutter * 0.4)
+          ..close();
+        canvas.drawPath(_path, _wingPaint);
+
+        _fillPaint.color = const ui.Color(0xFF1B0A18);
+        _strokePaint.color = color;
+        canvas.drawCircle(ui.Offset(e.x, e.y), radius * 0.72, _fillPaint);
+        canvas.drawCircle(ui.Offset(e.x, e.y), radius * 0.72, _strokePaint);
+
+        _corePaint.color = color.withValues(alpha: 0.80);
+        canvas.drawCircle(ui.Offset(e.x, e.y), 4.6, _corePaint);
+        _corePaint.color = const ui.Color(0xFFFFFFFF);
+        canvas.drawCircle(ui.Offset(e.x, e.y), 2.2, _corePaint);
+      }
+
+      // Arco de vida si ha recibido daño o es mini-jefe
+      if (e.hp < e.maxHp || e.isMiniBoss) {
         final ratio = (e.hp / e.maxHp).clamp(0.0, 1.0);
-        final rect = Rect.fromCircle(center: Offset(e.x, e.y), radius: r + 4.5);
+        final rect =
+            ui.Rect.fromCircle(center: ui.Offset(e.x, e.y), radius: radius + 4.5);
         canvas.drawArc(rect, -math.pi / 2, math.pi * 2, false, _hpBgPaint);
         _hpPaint.color = color;
         canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * ratio, false, _hpPaint);

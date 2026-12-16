@@ -115,11 +115,14 @@ class HypergridGame extends FlameGame {
 
   // Estado de jefe y fases (1..6)
   static const double bossPhaseRefillDurationSec = 0.90;
+  static const double spellCutInDurationSec = 1.45;
   bool _bossWarningActive = false;
   double _bossWarningTimer = 0.0;
   bool _bossActive = false;
   bool _bossRefilling = false;
   double _bossRefillTimer = 0.0;
+  double _spellCutInTimer = 0.0;
+  String _spellCutInTitle = '';
   int _bossPhaseIndex = 0; // 0..5 -> fase 1..6
   double _bossPhaseHp = 1.0;
   double _bossPhaseMaxHp = 1.0;
@@ -238,14 +241,40 @@ class HypergridGame extends FlameGame {
       difficulty: difficulty,
       enemyBullets: enemyBullets,
       playerBullets: playerBullets,
-      onEnemyKilled: (x, y, colorArgb, basePts) {
+      onEnemyKilled: (x, y, colorArgb, basePts, {required bool isMiniBoss}) {
         scoreSystem.addEnemyKill(basePts);
-        _particles.burst(x, y, colorArgb, count: 14, speed: 145);
-        powerItems.spawn(x: x - 8, y: y, vx: -24, vy: -80);
-        powerItems.spawn(x: x + 8, y: y, vx: 24, vy: -80);
-        audioService.playSfx(SfxEffect.phaseClear);
+        if (isMiniBoss) {
+          _particles.burst(x, y, colorArgb, count: 28, speed: 200);
+          _particles.spawnShockwave(
+            x,
+            y,
+            stage.themeColorArgb,
+            maxRadius: 210,
+            speed: 380,
+          );
+          for (final vx in const [-52.0, -18.0, 18.0, 52.0]) {
+            powerItems.spawn(
+              x: x + vx * 0.25,
+              y: y,
+              vx: vx,
+              vy: -90,
+              isLarge: true,
+            );
+          }
+          _showBanner('GUARDIÁN INTERMEDIO DERROTADO', duration: 2.0);
+          audioService.playSfx(SfxEffect.victory);
+        } else {
+          _particles.burst(x, y, colorArgb, count: 14, speed: 145);
+          powerItems.spawn(x: x - 8, y: y, vx: -24, vy: -80);
+          powerItems.spawn(x: x + 8, y: y, vx: 24, vy: -80);
+          audioService.playSfx(SfxEffect.phaseClear);
+        }
       },
       onEnemyHit: () => audioService.playSfx(SfxEffect.hit),
+      onMiniBossSpawned: () {
+        _showBanner('¡GUARDIÁN INTERMEDIO!', duration: 2.0);
+        audioService.playSfx(SfxEffect.spell);
+      },
     );
     _bulletRenderer = BulletRendererComponent(
       playerBullets: playerBullets,
@@ -375,6 +404,8 @@ class HypergridGame extends FlameGame {
     _bossActive = false;
     _bossRefilling = false;
     _bossRefillTimer = 0.0;
+    _spellCutInTimer = 0.0;
+    _spellCutInTitle = '';
     _bossComponent.visible = false;
     _bossComponent.isSpellCard = false;
     _background.spellCardActive = false;
@@ -402,6 +433,14 @@ class HypergridGame extends FlameGame {
       _bannerTimer -= clampedDt;
       if (_bannerTimer <= 0) {
         _bannerText = null;
+      }
+    }
+
+    var forceSpellCutInSync = false;
+    if (_spellCutInTimer > 0) {
+      _spellCutInTimer = math.max(0.0, _spellCutInTimer - clampedDt);
+      if (_spellCutInTimer == 0.0) {
+        forceSpellCutInSync = true;
       }
     }
 
@@ -504,7 +543,8 @@ class HypergridGame extends FlameGame {
     _checkArcadeExtends();
 
     _hudSyncAccum += clampedDt;
-    if (_hudSyncAccum >= 0.08) {
+    final syncInterval = _spellCutInTimer > 0 ? 0.03 : 0.08;
+    if (forceSpellCutInSync || _hudSyncAccum >= syncInterval) {
       _hudSyncAccum = 0.0;
       _pushHud();
     }
@@ -640,13 +680,31 @@ class HypergridGame extends FlameGame {
     );
 
     if (phase.isSpellCard) {
+      _bossComponent.triggerSpellCardAnimation();
+      _background.triggerSpellCardFlash();
+      _spellCutInTimer = spellCutInDurationSec;
+      _spellCutInTitle = phase.title;
       _showBanner('SPELL CARD // ${phase.title}', duration: 2.5);
+      _particles.burst(
+        _bossComponent.x,
+        _bossComponent.y,
+        stage.boss.primaryColorArgb,
+        count: 34,
+        speed: 230,
+      );
       _particles.spawnShockwave(
         _bossComponent.x,
         _bossComponent.y,
         stage.boss.primaryColorArgb,
-        maxRadius: 240,
-        speed: 420,
+        maxRadius: 260,
+        speed: 440,
+      );
+      _particles.spawnShockwave(
+        _bossComponent.x,
+        _bossComponent.y,
+        0xFFE6B86A,
+        maxRadius: 190,
+        speed: 360,
       );
       audioService.playSfx(SfxEffect.spell);
     } else if (phaseIndex == 0) {
@@ -821,6 +879,7 @@ class HypergridGame extends FlameGame {
 
   void _completeStage() {
     _bossActive = false;
+    _spellCutInTimer = 0.0;
     _bossComponent.visible = false;
     _background.spellCardActive = false;
     _isTouchingArena = false;
@@ -949,6 +1008,10 @@ class HypergridGame extends FlameGame {
       isNewHighScore: _isNewHighScore,
       waveProgress: _bossActive ? 1.0 : _enemyManager.progress,
       mode: mode,
+      spellCutInProgress: _spellCutInTimer > 0.0
+          ? (1.0 - _spellCutInTimer / spellCutInDurationSec).clamp(0.01, 1.0)
+          : 0.0,
+      spellCutInTitle: _spellCutInTitle,
     );
     hudNotifier.value = next;
   }

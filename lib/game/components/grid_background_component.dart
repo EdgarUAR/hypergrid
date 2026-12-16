@@ -44,7 +44,12 @@ class GridBackgroundComponent extends Component {
 
   double _scrollY = 0.0;
   double _pulseTime = 0.0;
+  double _spellFlashTimer = 0.0;
   ui.Image? _bgImage;
+
+  void triggerSpellCardFlash() {
+    _spellFlashTimer = 0.90;
+  }
 
   final List<_Petal> _petals;
 
@@ -63,11 +68,12 @@ class GridBackgroundComponent extends Component {
   final ui.Paint _imagePaint = ui.Paint()
     ..filterQuality = ui.FilterQuality.medium;
 
-  // Velo oscuro para garantizar legibilidad de hasta 800 balas (MNT-07, n5)
+  // Velo oscuro para garantizar legibilidad de hasta 1100 balas (MNT-07, MNT-14)
   final ui.Paint _veilNormalPaint = ui.Paint()
     ..color = const ui.Color(0x7807030A);
   final ui.Paint _veilSpellPaint = ui.Paint()
-    ..color = const ui.Color(0x940A030E);
+    ..color = const ui.Color(0xAA08020E);
+  final ui.Paint _spellFlashPaint = ui.Paint()..style = ui.PaintingStyle.fill;
 
   final ui.Paint _gridPaint = ui.Paint()
     ..style = ui.PaintingStyle.stroke
@@ -113,6 +119,9 @@ class GridBackgroundComponent extends Component {
     final scrollSpeed = spellCardActive ? 74.0 : 40.0;
     _scrollY = (_scrollY + scrollSpeed * dt) % 36.0;
     _pulseTime += dt;
+    if (_spellFlashTimer > 0) {
+      _spellFlashTimer = math.max(0.0, _spellFlashTimer - dt);
+    }
 
     for (final p in _petals) {
       p.y += p.vy * dt * (spellCardActive ? 1.35 : 1.0);
@@ -176,6 +185,27 @@ class GridBackgroundComponent extends Component {
     const rowStep = 36.0;
     for (double y = _scrollY - rowStep; y < h + rowStep; y += rowStep) {
       canvas.drawLine(ui.Offset(0, y), ui.Offset(w, y), _gridPaint);
+    }
+
+    if (spellCardActive) {
+      _gridPaint.color = theme.withValues(alpha: 0.10);
+      final shift = (_pulseTime * 42.0) % 72.0;
+      for (double d = -h; d < w + h; d += 72.0) {
+        canvas.drawLine(
+          ui.Offset(d + shift, 0),
+          ui.Offset(d + shift - 140, h),
+          _gridPaint,
+        );
+      }
+    }
+
+    if (_spellFlashTimer > 0) {
+      final flashAlpha = (_spellFlashTimer / 0.90).clamp(0.0, 1.0) * 0.28;
+      _spellFlashPaint.color = theme.withValues(alpha: flashAlpha);
+      canvas.drawRect(
+        const ui.Rect.fromLTWH(0, 0, w, h * 0.45),
+        _spellFlashPaint,
+      );
     }
 
     // Círculos mágicos laterales discretos estilo Touhou

@@ -14,6 +14,7 @@ import 'package:hypergrid/domain/models/game_mode.dart';
 import 'package:hypergrid/domain/models/save_data.dart';
 import 'package:hypergrid/domain/models/stage_models.dart';
 import 'package:hypergrid/game/components/bullet_renderer_component.dart';
+import 'package:hypergrid/game/components/enemy_manager.dart';
 import 'package:hypergrid/game/hud_snapshot.dart';
 import 'package:hypergrid/game/hypergrid_game.dart';
 import 'package:hypergrid/services/audio_service.dart';
@@ -210,8 +211,8 @@ void main() {
       await game.onLoad();
       game.setArenaTouching(true);
 
-      // Avanzar oleadas hasta que el jefe aparezca en Fase 1
-      for (int i = 0; i < 800; i++) {
+      // Avanzar oleadas (65 s + mini-jefe) hasta que el jefe aparezca en Fase 1
+      for (int i = 0; i < 2400; i++) {
         game.enemyBullets.clearWithinRadius(
           ArenaConstants.playerStartX,
           ArenaConstants.playerStartY,
@@ -252,9 +253,12 @@ void main() {
       expect(game.hudNotifier.value.bossPhaseNumber, 2);
       expect(game.hudNotifier.value.bossRefilling, isTrue);
       expect(game.hudNotifier.value.bossHpRatio, closeTo(0.0, 0.01));
+      expect(game.hudNotifier.value.spellCutInProgress, greaterThan(0.0));
+      expect(game.hudNotifier.value.spellCutInTitle, isNotEmpty);
 
       await tester.pump();
       expect(find.text('RECARGANDO'), findsOneWidget);
+      expect(find.text('SPELL CARD DECLARADA'), findsOneWidget);
 
       // Avanzar hasta la mitad del rellenado (0.45 s de 0.90 s -> ~50 %)
       for (int i = 0; i < 9; i++) {
@@ -269,6 +273,12 @@ void main() {
       }
       expect(game.hudNotifier.value.bossRefilling, isFalse);
       expect(game.hudNotifier.value.bossHpRatio, closeTo(1.0, 0.01));
+
+      // Completar el Cut-in de Spell Card (> 1.45 s)
+      for (int i = 0; i < 14; i++) {
+        game.update(0.05);
+      }
+      expect(game.hudNotifier.value.spellCutInProgress, 0.0);
     });
 
     testWidgets(
@@ -429,7 +439,7 @@ void main() {
       game.setArenaTouching(true);
 
       final observedPhases = <int>[];
-      for (int step = 0; step < 9000; step++) {
+      for (int step = 0; step < 12000; step++) {
         game.enemyBullets.clearWithinRadius(
           ArenaConstants.playerStartX,
           ArenaConstants.playerStartY,
@@ -630,7 +640,7 @@ void main() {
       await stage6Arcade.onLoad();
       stage6Arcade.setArenaTouching(true);
 
-      for (int step = 0; step < 9000; step++) {
+      for (int step = 0; step < 12000; step++) {
         stage6Arcade.enemyBullets.clearWithinRadius(
           ArenaConstants.playerStartX,
           ArenaConstants.playerStartY,
@@ -854,7 +864,7 @@ void main() {
       await stage6Arcade.onLoad();
       stage6Arcade.setArenaTouching(true);
 
-      for (int step = 0; step < 9000; step++) {
+      for (int step = 0; step < 12000; step++) {
         stage6Arcade.enemyBullets.clearWithinRadius(
           ArenaConstants.playerStartX,
           ArenaConstants.playerStartY,
@@ -970,7 +980,7 @@ void main() {
       }
     });
 
-    test('Existen los 6 fondos de acto y los 7 sprites PNG del elenco (MNT-07)',
+    test('Existen los 6 fondos de acto, los 7 sprites del elenco y los 7 sprites de enemigos comunes (MNT-07, MNT-14)',
         () {
       for (int stage = 1; stage <= 6; stage++) {
         expect(
@@ -989,6 +999,14 @@ void main() {
         isTrue,
         reason: 'Falta sprite player_miko.png',
       );
+      for (final kind in EnemyKind.values) {
+        final asset = EnemyManagerComponent.spriteAssetFor(kind);
+        expect(
+          File(asset).existsSync(),
+          isTrue,
+          reason: 'Falta sprite de enemigo común $asset',
+        );
+      }
     });
   });
 }

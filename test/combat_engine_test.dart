@@ -154,7 +154,9 @@ void main() {
       for (int i = 0; i < StagesCatalog.stages.length; i++) {
         final stage = StagesCatalog.stages[i];
         expect(stage.stageNumber, i + 1);
-        expect(stage.waves, isNotEmpty);
+        expect(stage.waveDurationSec, greaterThanOrEqualTo(65.0));
+        expect(stage.waves.length, greaterThanOrEqualTo(12));
+        expect(stage.waves.any((w) => w.isMiniBoss), isTrue);
         expect(stage.boss.phases.length, 6);
 
         for (int p = 0; p < 6; p++) {

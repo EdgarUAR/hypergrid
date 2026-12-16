@@ -295,8 +295,22 @@ class GameHudOverlay extends StatelessWidget {
                 ),
               ),
 
-              // Banner central superior de alertas (WARNING / SPELL CARD / PODER / BOMBA)
+              // Secuencia animada Cut-in al declarar una Spell Card (MNT-14)
+              if (hud.spellCutInProgress > 0.0 &&
+                  hud.playState == GamePlayState.playing)
+                Positioned(
+                  top: 112,
+                  left: 0,
+                  right: 0,
+                  child: _SpellCardCutInBanner(
+                    hud: hud,
+                    themeColor: themeColor,
+                  ),
+                ),
+
+              // Banner central superior de alertas (WARNING / PODER / BOMBA / MINI-JEFE)
               if (hud.bannerText != null &&
+                  hud.spellCutInProgress <= 0.0 &&
                   hud.playState == GamePlayState.playing)
                 Positioned(
                   top: 132,
@@ -340,6 +354,138 @@ class GameHudOverlay extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _SpellCardCutInBanner extends StatelessWidget {
+  const _SpellCardCutInBanner({
+    required this.hud,
+    required this.themeColor,
+  });
+
+  final HudSnapshot hud;
+  final Color themeColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = hud.spellCutInProgress.clamp(0.0, 1.0);
+    // Entrada deslizante desde la derecha (0..0.20), estable (0.20..0.78), salida izquierda (0.78..1.0)
+    final double slideX;
+    final double opacity;
+    if (p < 0.20) {
+      final t = p / 0.20;
+      final eased = 1.0 - (1.0 - t) * (1.0 - t);
+      slideX = (1.0 - eased) * 140.0;
+      opacity = eased;
+    } else if (p > 0.78) {
+      final t = ((p - 0.78) / 0.22).clamp(0.0, 1.0);
+      slideX = -t * 110.0;
+      opacity = 1.0 - t;
+    } else {
+      slideX = 0.0;
+      opacity = 1.0;
+    }
+
+    return IgnorePointer(
+      child: Opacity(
+        opacity: opacity.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(slideX, 0),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  const Color(0xEC1A0614),
+                  HypergridTheme.crimson.withValues(alpha: 0.88),
+                  const Color(0xD8140512),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: HypergridTheme.goldBright, width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: themeColor.withValues(alpha: 0.45),
+                  blurRadius: 18,
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0x990D0410),
+                    border: Border.all(
+                      color: HypergridTheme.gold,
+                      width: 1.4,
+                    ),
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/sprites/boss_${hud.stageNumber}.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.auto_awesome,
+                        color: themeColor,
+                        size: 26,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'SPELL CARD DECLARADA',
+                        style: TextStyle(
+                          fontFamily: 'serif',
+                          color: HypergridTheme.goldBright,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        hud.bossName,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'serif',
+                          color: themeColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      Text(
+                        '«${hud.spellCutInTitle}»',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'serif',
+                          color: HypergridTheme.parchment,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

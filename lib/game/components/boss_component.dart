@@ -15,6 +15,8 @@ class BossComponent extends Component {
   final int stageNumber;
   final BossDef boss;
 
+  static const double spellCastDurationSec = 1.45;
+
   bool visible = false;
   double x = ArenaConstants.width * 0.5;
   double y = -60.0;
@@ -22,7 +24,14 @@ class BossComponent extends Component {
   double hpRatio = 1.0;
   double hitFlash = 0.0;
   double _animTime = 0.0;
+  double _spellCastTimer = 0.0;
   ui.Image? _sprite;
+
+  bool get isCastingSpellCard => _spellCastTimer > 0.0;
+
+  void triggerSpellCardAnimation() {
+    _spellCastTimer = spellCastDurationSec;
+  }
 
   final ui.Paint _spritePaint = ui.Paint()
     ..filterQuality = ui.FilterQuality.medium;
@@ -84,6 +93,9 @@ class BossComponent extends Component {
     if (hitFlash > 0) {
       hitFlash = math.max(0.0, hitFlash - dt);
     }
+    if (_spellCastTimer > 0) {
+      _spellCastTimer = math.max(0.0, _spellCastTimer - dt);
+    }
   }
 
   @override
@@ -94,15 +106,38 @@ class BossComponent extends Component {
         ? const ui.Color(0xFFFFFFFF)
         : ui.Color(boss.primaryColorArgb);
     final secondary = ui.Color(boss.secondaryColorArgb);
-    final bobY = math.sin(_animTime * 2.5) * 3.0;
+    final castProgress = _spellCastTimer > 0
+        ? (1.0 - _spellCastTimer / spellCastDurationSec).clamp(0.0, 1.0)
+        : 0.0;
+    final castPulse = _spellCastTimer > 0 ? math.sin(castProgress * math.pi) : 0.0;
+    final bobY = math.sin(_animTime * 2.5) * 3.0 - castPulse * 6.0;
     final drawY = y + bobY;
 
-    // 1) Mahoujin giratorio estilo Touhou detrás del jefe
-    final auraR = isSpellCard
+    // 1) Mahoujin giratorio estilo Touhou detrás del jefe (con estallido al declarar Spell Card)
+    final baseAuraR = isSpellCard
         ? (64.0 + math.sin(_animTime * 4.0) * 4.0)
         : 48.0;
-    final outerAlpha = isSpellCard ? 0.58 : 0.24;
-    final innerAlpha = isSpellCard ? 0.48 : 0.18;
+    final auraR = baseAuraR + castPulse * 40.0;
+    final outerAlpha = isSpellCard ? (0.58 + castPulse * 0.30).clamp(0.0, 0.92) : 0.24;
+    final innerAlpha = isSpellCard ? (0.48 + castPulse * 0.30).clamp(0.0, 0.88) : 0.18;
+    final spinBoost = _animTime * (isSpellCard ? 1.05 : 0.8) + castProgress * 4.2;
+
+    if (castPulse > 0.02) {
+      _auraPaint.color = const ui.Color(0xFFE6B86A)
+          .withValues(alpha: (0.75 * (1.0 - castProgress)).clamp(0.0, 0.75));
+      canvas.drawCircle(
+        ui.Offset(x, drawY),
+        46.0 + castProgress * 125.0,
+        _auraPaint,
+      );
+      _auraPaint.color = primary
+          .withValues(alpha: (0.65 * (1.0 - castProgress)).clamp(0.0, 0.65));
+      canvas.drawCircle(
+        ui.Offset(x, drawY),
+        32.0 + castProgress * 90.0,
+        _auraPaint,
+      );
+    }
 
     _auraPaint.color = const ui.Color(0xFFE6B86A).withValues(alpha: outerAlpha);
     canvas.drawCircle(ui.Offset(x, drawY), auraR, _auraPaint);
@@ -118,7 +153,7 @@ class BossComponent extends Component {
       drawY,
       auraR * 0.92,
       boss.geometrySides.clamp(4, 12),
-      _animTime * 0.8,
+      spinBoost,
       _auraPaint,
     );
     _auraPaint.color = secondary.withValues(alpha: innerAlpha);
@@ -128,18 +163,20 @@ class BossComponent extends Component {
       drawY,
       auraR * 0.72,
       boss.geometrySides.clamp(4, 12),
-      -_animTime * 1.1,
+      -spinBoost * 1.35,
       _auraPaint,
     );
 
     if (isSpellCard) {
       _runeNodePaint.color = const ui.Color(0xCCE6B86A);
       for (int i = 0; i < 8; i++) {
-        final ang = _animTime * 0.65 + (math.pi * 2 * i) / 8;
+        final ang = _animTime * 0.65 +
+            castProgress * 3.4 +
+            (math.pi * 2 * i) / 8;
         final nx = x + math.cos(ang) * auraR * 0.92;
         final ny = drawY + math.sin(ang) * auraR * 0.92;
-        canvas.drawCircle(ui.Offset(nx, ny), 5.0, _auraPaint);
-        canvas.drawCircle(ui.Offset(nx, ny), 2.5, _runeNodePaint);
+        canvas.drawCircle(ui.Offset(nx, ny), 5.0 + castPulse * 2.5, _auraPaint);
+        canvas.drawCircle(ui.Offset(nx, ny), 2.5 + castPulse * 1.5, _runeNodePaint);
       }
     }
 
@@ -158,10 +195,14 @@ class BossComponent extends Component {
       _hpArcPaint,
     );
 
-    // 3) Sprite ilustrado del jefe o respaldo vectorial
+    // 3) Sprite ilustrado del jefe o respaldo vectorial con pose de carga al declarar Spell Card
     final img = _sprite;
     if (img != null) {
-      const drawSize = 74.0;
+      final drawSize = 74.0 * (1.0 + 0.18 * castPulse);
+      if (castPulse > 0.05) {
+        _corePaint.color = primary.withValues(alpha: 0.34 * castPulse);
+        canvas.drawCircle(ui.Offset(x, drawY), drawSize * 0.54, _corePaint);
+      }
       final dst = ui.Rect.fromCenter(
         center: ui.Offset(x, drawY),
         width: drawSize,
@@ -182,24 +223,24 @@ class BossComponent extends Component {
         canvas,
         x,
         drawY,
-        ArenaConstants.bossRadius,
+        ArenaConstants.bossRadius * (1.0 + 0.16 * castPulse),
         boss.geometrySides.clamp(3, 12),
-        _animTime * 0.85,
+        _animTime * 0.85 + castProgress * 2.0,
       );
       _filigreePaint.color = secondary;
       _drawPolygon(
         canvas,
         x,
         drawY,
-        ArenaConstants.bossRadius * 0.62,
+        ArenaConstants.bossRadius * 0.62 * (1.0 + 0.16 * castPulse),
         boss.geometrySides.clamp(3, 12),
-        -_animTime * 1.45,
+        -_animTime * 1.45 - castProgress * 2.5,
         _filigreePaint,
       );
       _corePaint.color = primary.withValues(alpha: 0.88);
-      canvas.drawCircle(ui.Offset(x, drawY), 7.2, _corePaint);
+      canvas.drawCircle(ui.Offset(x, drawY), 7.2 + castPulse * 3.0, _corePaint);
       _corePaint.color = const ui.Color(0xFFFFFFFF);
-      canvas.drawCircle(ui.Offset(x, drawY), 3.6, _corePaint);
+      canvas.drawCircle(ui.Offset(x, drawY), 3.6 + castPulse * 1.5, _corePaint);
     }
   }
 

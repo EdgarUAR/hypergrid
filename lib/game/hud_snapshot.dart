@@ -45,6 +45,8 @@ class HudSnapshot {
     required this.isNewHighScore,
     required this.waveProgress,
     this.mode = GameMode.campaign,
+    this.spellCutInProgress = 0.0,
+    this.spellCutInTitle = '',
   });
 
   final int stageNumber;
@@ -79,6 +81,8 @@ class HudSnapshot {
   final bool isNewHighScore;
   final double waveProgress;
   final GameMode mode;
+  final double spellCutInProgress;
+  final String spellCutInTitle;
 
   bool get isArcade => mode.isArcade;
 }
