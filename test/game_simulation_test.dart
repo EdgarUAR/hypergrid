@@ -232,7 +232,8 @@ void main() {
           ),
         ),
       );
-      expect(find.text('KAGURA-01'), findsOneWidget);
+      expect(find.text('JEFE: KAGURA-01'), findsOneWidget);
+      expect(find.textContaining('PODER:'), findsOneWidget);
       expect(find.textContaining('/6'), findsNothing);
 
       // Completar la Fase 1 y verificar transición animada de rellenado hacia Fase 2
@@ -322,6 +323,52 @@ void main() {
       await finger1.up();
       await tester.pump();
       expect(find.text('FOCUS'), findsNothing);
+    });
+
+    test('Recoger ítems de Poder escala disparos y recibir golpe resta 0.50 (MNT-07)',
+        () async {
+      final (storage, audio) = await createServices();
+      final game = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.normal,
+        storageService: storage,
+        audioService: audio,
+      );
+      await game.onLoad();
+      expect(game.power, closeTo(1.00, 0.001));
+
+      // Soltar ítems grandes justo encima de la miko para recolectar
+      for (int i = 0; i < 6; i++) {
+        game.powerItems.spawn(
+          x: ArenaConstants.playerStartX,
+          y: ArenaConstants.playerStartY,
+          vx: 0,
+          vy: 0,
+          isLarge: true,
+        );
+      }
+      game.update(0.016);
+      expect(game.power, greaterThanOrEqualTo(2.49));
+      expect(game.hudNotifier.value.power, closeTo(game.power, 0.001));
+
+      // Disparar en nivel >= 2 debe emitir ofudas + cristales celestes (5 disparos)
+      game.setArenaTouching(true);
+      game.update(0.12);
+      expect(game.playerBullets.activeCount, greaterThanOrEqualTo(5));
+
+      // Al recibir impacto se pierde 0.50 de poder (sin bajar de 1.00)
+      final beforeHitPower = game.power;
+      game.enemyBullets.spawn(
+        x: ArenaConstants.playerStartX,
+        y: ArenaConstants.playerStartY,
+        vx: 0,
+        vy: 0,
+        radius: 4,
+        shape: BulletShape.orb,
+        colorArgb: 0xFFFF3B5C,
+      );
+      game.update(0.016);
+      expect(game.power, closeTo(beforeHitPower - 0.50, 0.001));
     });
   });
 
@@ -485,8 +532,8 @@ void main() {
           vx: 0.0,
           vy: -580.0,
           radius: 4.0,
-          shape: BulletShape.needle,
-          colorArgb: 0xFF00F0FF,
+          shape: i.isEven ? BulletShape.needle : BulletShape.diamond,
+          colorArgb: i.isEven ? 0xFFFFD584 : 0xFF7DD3FC,
         );
       }
 
@@ -553,6 +600,27 @@ void main() {
               '${track.assetPath} presenta salto en la unión de bucle: $lastSample -> $firstSample',
         );
       }
+    });
+
+    test('Existen los 6 fondos de acto y los 7 sprites PNG del elenco (MNT-07)',
+        () {
+      for (int stage = 1; stage <= 6; stage++) {
+        expect(
+          File('assets/images/stages/stage_${stage}_bg.jpg').existsSync(),
+          isTrue,
+          reason: 'Falta fondo stage_${stage}_bg.jpg',
+        );
+        expect(
+          File('assets/images/sprites/boss_$stage.png').existsSync(),
+          isTrue,
+          reason: 'Falta sprite boss_$stage.png',
+        );
+      }
+      expect(
+        File('assets/images/sprites/player_miko.png').existsSync(),
+        isTrue,
+        reason: 'Falta sprite player_miko.png',
+      );
     });
   });
 }

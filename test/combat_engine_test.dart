@@ -4,6 +4,7 @@ import 'package:hypergrid/domain/engine/arena_constants.dart';
 import 'package:hypergrid/domain/engine/bullet_pool.dart';
 import 'package:hypergrid/domain/engine/collision_system.dart';
 import 'package:hypergrid/domain/engine/pattern_runner.dart';
+import 'package:hypergrid/domain/engine/power_item_pool.dart';
 import 'package:hypergrid/domain/engine/score_system.dart';
 import 'package:hypergrid/domain/models/difficulty.dart';
 import 'package:hypergrid/domain/models/stage_models.dart';
@@ -272,6 +273,53 @@ void main() {
         isTrue,
       );
       expect(pool.activeCount, 1);
+    });
+
+    test('PowerItemPool atrae ítems en Focus/línea superior y otorga bono en 4.00 (MNT-07)',
+        () {
+      final pool = PowerItemPool(capacity: 16);
+      pool.spawn(x: 180, y: 260, vx: 0, vy: 0, isLarge: true);
+      expect(pool.activeCount, 1);
+
+      // Distancia 80 > radio normal (64), pero <= radio Focus (115): debe magnetizarse
+      final r1 = pool.updateAndCollect(
+        dt: 0.05,
+        playerX: 180,
+        playerY: 340,
+        isFocused: true,
+        currentPower: ArenaConstants.minPower,
+      );
+      expect(r1.collectedCount, 0);
+      expect(pool.slots.first.magnetized, isTrue);
+
+      // Avanzar hasta recoger
+      double collectedPower = 0.0;
+      for (int i = 0; i < 15; i++) {
+        final step = pool.updateAndCollect(
+          dt: 0.05,
+          playerX: 180,
+          playerY: 340,
+          isFocused: true,
+          currentPower: ArenaConstants.minPower,
+        );
+        collectedPower += step.gainedPower;
+        if (pool.activeCount == 0) break;
+      }
+      expect(pool.activeCount, 0);
+      expect(collectedPower, closeTo(ArenaConstants.powerDropLarge, 0.001));
+
+      // Recolección al máximo (4.00) debe otorgar bono de puntos
+      pool.spawn(x: 180, y: 340, vx: 0, vy: 0, isLarge: false);
+      final atMax = pool.updateAndCollect(
+        dt: 0.016,
+        playerX: 180,
+        playerY: 340,
+        isFocused: false,
+        currentPower: ArenaConstants.maxPower,
+      );
+      expect(atMax.collectedCount, 1);
+      expect(atMax.gainedPower, 0.0);
+      expect(atMax.bonusScore, 500);
     });
   });
 }

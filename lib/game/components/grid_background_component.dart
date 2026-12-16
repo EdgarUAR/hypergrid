@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
+import 'package:flutter/services.dart';
 
 import '../../domain/engine/arena_constants.dart';
 
@@ -17,10 +19,12 @@ class _Petal {
   final double size;
 }
 
-/// Fondo nocturno Crimson Shrine con retícula sagrada, pétalos de cerezo y mahoujin tenue (MNT-06, RNF-04).
+/// Fondo ilustrado por acto con velo de contraste (~47% / ~58%), mahoujin lateral y pétalos (MNT-07).
 class GridBackgroundComponent extends Component {
-  GridBackgroundComponent({required this.themeColorArgb})
-      : _petals = List<_Petal>.generate(12, (i) {
+  GridBackgroundComponent({
+    required this.stageNumber,
+    required this.themeColorArgb,
+  }) : _petals = List<_Petal>.generate(12, (i) {
           final px = ((i * 73) % 340) + 10.0;
           final py = ((i * 119) % 620).toDouble();
           return _Petal(
@@ -34,36 +38,43 @@ class GridBackgroundComponent extends Component {
           );
         }, growable: false);
 
+  final int stageNumber;
   int themeColorArgb;
   bool spellCardActive = false;
 
   double _scrollY = 0.0;
   double _pulseTime = 0.0;
+  ui.Image? _bgImage;
 
   final List<_Petal> _petals;
 
-  final ui.Paint _bgPaint = ui.Paint()
+  final ui.Paint _bgFallbackPaint = ui.Paint()
     ..shader = ui.Gradient.linear(
       const ui.Offset(0, 0),
       const ui.Offset(0, ArenaConstants.height),
       const [
-        ui.Color(0xFF160713),
-        ui.Color(0xFF0D0510),
+        ui.Color(0xFF1A0816),
+        ui.Color(0xFF0E0510),
         ui.Color(0xFF08040B),
       ],
       const [0.0, 0.45, 1.0],
     );
 
-  final ui.Paint _moonGlowPaint = ui.Paint()
-    ..color = const ui.Color(0x12D9264B)
-    ..style = ui.PaintingStyle.fill;
+  final ui.Paint _imagePaint = ui.Paint()
+    ..filterQuality = ui.FilterQuality.medium;
+
+  // Velo oscuro para garantizar legibilidad de hasta 800 balas (MNT-07, n5)
+  final ui.Paint _veilNormalPaint = ui.Paint()
+    ..color = const ui.Color(0x7807030A);
+  final ui.Paint _veilSpellPaint = ui.Paint()
+    ..color = const ui.Color(0x940A030E);
 
   final ui.Paint _gridPaint = ui.Paint()
     ..style = ui.PaintingStyle.stroke
-    ..strokeWidth = 0.9;
+    ..strokeWidth = 0.8;
 
   final ui.Paint _petalPaint = ui.Paint()
-    ..color = const ui.Color(0x24FFB6C8)
+    ..color = const ui.Color(0x36FFB6C8)
     ..style = ui.PaintingStyle.fill;
 
   final ui.Paint _accentPaint = ui.Paint()
@@ -73,8 +84,33 @@ class GridBackgroundComponent extends Component {
   final ui.Path _octPath = ui.Path();
 
   @override
+  Future<void> onLoad() async {
+    await super.onLoad();
+    _bgImage = await _tryLoadStageImage(stageNumber);
+  }
+
+  @override
+  void onRemove() {
+    _bgImage?.dispose();
+    _bgImage = null;
+    super.onRemove();
+  }
+
+  static Future<ui.Image?> _tryLoadStageImage(int stage) async {
+    try {
+      final data =
+          await rootBundle.load('assets/images/stages/stage_${stage}_bg.jpg');
+      final completer = Completer<ui.Image>();
+      ui.decodeImageFromList(data.buffer.asUint8List(), completer.complete);
+      return await completer.future;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   void update(double dt) {
-    final scrollSpeed = spellCardActive ? 78.0 : 42.0;
+    final scrollSpeed = spellCardActive ? 74.0 : 40.0;
     _scrollY = (_scrollY + scrollSpeed * dt) % 36.0;
     _pulseTime += dt;
 
@@ -95,37 +131,75 @@ class GridBackgroundComponent extends Component {
     const w = ArenaConstants.width;
     const h = ArenaConstants.height;
 
-    // 1) Degradado nocturno oscuro (~70 % contraste para máxima legibilidad de balas)
-    canvas.drawRect(const ui.Rect.fromLTWH(0, 0, w, h), _bgPaint);
-
-    // 2) Halo lunar carmesí muy tenue en zona alta
-    canvas.drawCircle(
-      const ui.Offset(w * 0.5, 130),
-      150,
-      _moonGlowPaint,
-    );
+    final img = _bgImage;
+    if (img != null) {
+      // Pintar fondo ilustrado cubriendo la arena con ligera respiración vertical
+      final srcW = img.width.toDouble();
+      final srcH = img.height.toDouble();
+      final scale = math.max(w / srcW, (h + 24.0) / srcH);
+      final dw = srcW * scale;
+      final dh = srcH * scale;
+      final panY = math.sin(_pulseTime * 0.25) * 9.0;
+      final dstRect = ui.Rect.fromLTWH(
+        (w - dw) * 0.5,
+        (h - dh) * 0.5 + panY,
+        dw,
+        dh,
+      );
+      canvas.drawImageRect(
+        img,
+        ui.Rect.fromLTWH(0, 0, srcW, srcH),
+        dstRect,
+        _imagePaint,
+      );
+      // Velo oscuro protector de legibilidad de proyectiles
+      canvas.drawRect(
+        const ui.Rect.fromLTWH(0, 0, w, h),
+        spellCardActive ? _veilSpellPaint : _veilNormalPaint,
+      );
+    } else {
+      canvas.drawRect(const ui.Rect.fromLTWH(0, 0, w, h), _bgFallbackPaint);
+    }
 
     final theme = ui.Color(themeColorArgb);
-    final baseAlpha = spellCardActive
-        ? (0.11 + 0.03 * math.sin(_pulseTime * 3.0))
-        : 0.08;
+    final gridAlpha = spellCardActive
+        ? (0.08 + 0.025 * math.sin(_pulseTime * 3.0))
+        : 0.05;
+    _gridPaint.color = theme.withValues(alpha: gridAlpha);
 
-    _gridPaint.color = theme.withValues(alpha: baseAlpha);
-
-    // 3) Retícula sagrada de bajo contraste
-    const cols = 10;
+    const cols = 9;
     const colStep = w / cols;
-    for (int i = 0; i <= cols; i++) {
+    for (int i = 1; i < cols; i++) {
       final x = i * colStep;
       canvas.drawLine(ui.Offset(x, 0), ui.Offset(x, h), _gridPaint);
     }
-
     const rowStep = 36.0;
     for (double y = _scrollY - rowStep; y < h + rowStep; y += rowStep) {
       canvas.drawLine(ui.Offset(0, y), ui.Offset(w, y), _gridPaint);
     }
 
-    // 4) Pétalos de cerezo suaves descendiendo
+    // Círculos mágicos laterales discretos estilo Touhou
+    _drawSideMahoujin(
+      canvas,
+      const ui.Offset(22, 305),
+      64,
+      _pulseTime * 0.35,
+      theme.withValues(alpha: spellCardActive ? 0.24 : 0.12),
+    );
+    _drawSideMahoujin(
+      canvas,
+      const ui.Offset(w - 18, 430),
+      72,
+      -_pulseTime * 0.30,
+      const ui.Color(0xFFE6B86A).withValues(alpha: spellCardActive ? 0.24 : 0.11),
+    );
+
+    // Pétalos de cerezo o brasas cayendo
+    _petalPaint.color = stageNumber == 2
+        ? const ui.Color(0x44FFBA52)
+        : stageNumber == 3
+            ? const ui.Color(0x3D6EE7B7)
+            : const ui.Color(0x36FFB6C8);
     for (final p in _petals) {
       canvas.save();
       canvas.translate(p.x, p.y);
@@ -137,28 +211,23 @@ class GridBackgroundComponent extends Component {
       canvas.restore();
     }
 
-    // 5) Mahoujin tenue tras el jefe durante Spell Card (sin competir con balas)
-    if (spellCardActive) {
-      const center = ui.Offset(w * 0.5, 155);
-      final r = 112.0 + 10.0 * math.sin(_pulseTime * 2.0);
-      _accentPaint.color = theme.withValues(alpha: 0.13);
-      canvas.drawCircle(center, r, _accentPaint);
-      canvas.drawCircle(center, r * 0.78, _accentPaint);
-
-      _accentPaint.color = const ui.Color(0x22E6B86A);
-      _drawSquare(canvas, center, r * 0.85, _pulseTime * 0.5, _accentPaint);
-      _drawSquare(
-        canvas,
-        center,
-        r * 0.85,
-        -_pulseTime * 0.5 + math.pi / 4,
-        _accentPaint,
-      );
-    }
-
-    // 6) Marco perimetral dorado tenue del santuario
+    // Marco perimetral dorado sutil del santuario
     _accentPaint.color = const ui.Color(0x44E6B86A);
     canvas.drawRect(const ui.Rect.fromLTWH(1, 1, w - 2, h - 2), _accentPaint);
+  }
+
+  void _drawSideMahoujin(
+    ui.Canvas canvas,
+    ui.Offset c,
+    double radius,
+    double rot,
+    ui.Color color,
+  ) {
+    _accentPaint.color = color;
+    canvas.drawCircle(c, radius, _accentPaint);
+    canvas.drawCircle(c, radius * 0.78, _accentPaint);
+    _drawSquare(canvas, c, radius * 0.84, rot, _accentPaint);
+    _drawSquare(canvas, c, radius * 0.84, rot + math.pi / 4, _accentPaint);
   }
 
   void _drawSquare(

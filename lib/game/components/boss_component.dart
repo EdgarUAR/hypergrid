@@ -1,15 +1,18 @@
+import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
+import 'package:flutter/services.dart';
 
 import '../../domain/engine/arena_constants.dart';
 import '../../domain/models/stage_models.dart';
 
-/// Renderizado místico del jefe con mahoujin multicapa en Spell Cards y halo dorado (RF-10, MNT-06).
+/// Jefe ilustrado con mahoujin giratorio multicapa estilo Touhou y anillo de salud (RF-10, MNT-07).
 class BossComponent extends Component {
-  BossComponent({required this.boss});
+  BossComponent({required this.stageNumber, required this.boss});
 
+  final int stageNumber;
   final BossDef boss;
 
   bool visible = false;
@@ -19,30 +22,61 @@ class BossComponent extends Component {
   double hpRatio = 1.0;
   double hitFlash = 0.0;
   double _animTime = 0.0;
+  ui.Image? _sprite;
 
-  final Paint _auraPaint = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.6;
-  final Paint _runeNodePaint = Paint()..style = PaintingStyle.fill;
-  final Paint _bodyFill = Paint()
-    ..color = const Color(0xFF1A0A18)
-    ..style = PaintingStyle.fill;
-  final Paint _bodyStroke = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.6;
-  final Paint _filigreePaint = Paint()
-    ..color = const Color(0xFFE6B86A)
-    ..style = PaintingStyle.stroke
+  final ui.Paint _spritePaint = ui.Paint()
+    ..filterQuality = ui.FilterQuality.medium;
+  final ui.Paint _hitOverlayPaint = ui.Paint()
+    ..color = const ui.Color(0x66FFFFFF)
+    ..style = ui.PaintingStyle.fill;
+  final ui.Paint _auraPaint = ui.Paint()
+    ..style = ui.PaintingStyle.stroke
     ..strokeWidth = 1.5;
-  final Paint _corePaint = Paint()..style = PaintingStyle.fill;
-  final Paint _hpTrackPaint = Paint()
-    ..color = const Color(0x33E6B86A)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 3.0;
-  final Paint _hpArcPaint = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 3.2;
-  final Path _path = Path();
+  final ui.Paint _runeNodePaint = ui.Paint()..style = ui.PaintingStyle.fill;
+  final ui.Paint _bodyFill = ui.Paint()
+    ..color = const ui.Color(0xFF1A0A18)
+    ..style = ui.PaintingStyle.fill;
+  final ui.Paint _bodyStroke = ui.Paint()
+    ..style = ui.PaintingStyle.stroke
+    ..strokeWidth = 2.6;
+  final ui.Paint _filigreePaint = ui.Paint()
+    ..color = const ui.Color(0xFFE6B86A)
+    ..style = ui.PaintingStyle.stroke
+    ..strokeWidth = 1.5;
+  final ui.Paint _corePaint = ui.Paint()..style = ui.PaintingStyle.fill;
+  final ui.Paint _hpTrackPaint = ui.Paint()
+    ..color = const ui.Color(0x38E6B86A)
+    ..style = ui.PaintingStyle.stroke
+    ..strokeWidth = 2.6;
+  final ui.Paint _hpArcPaint = ui.Paint()
+    ..style = ui.PaintingStyle.stroke
+    ..strokeWidth = 2.8;
+  final ui.Path _path = ui.Path();
+
+  @override
+  Future<void> onLoad() async {
+    await super.onLoad();
+    _sprite = await _tryLoadBossSprite(stageNumber);
+  }
+
+  @override
+  void onRemove() {
+    _sprite?.dispose();
+    _sprite = null;
+    super.onRemove();
+  }
+
+  static Future<ui.Image?> _tryLoadBossSprite(int stage) async {
+    try {
+      final data =
+          await rootBundle.load('assets/images/sprites/boss_$stage.png');
+      final completer = Completer<ui.Image>();
+      ui.decodeImageFromList(data.buffer.asUint8List(), completer.complete);
+      return await completer.future;
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   void update(double dt) {
@@ -53,63 +87,69 @@ class BossComponent extends Component {
   }
 
   @override
-  void render(Canvas canvas) {
+  void render(ui.Canvas canvas) {
     if (!visible) return;
 
-    final primary =
-        hitFlash > 0 ? const Color(0xFFFFFFFF) : Color(boss.primaryColorArgb);
-    final secondary = Color(boss.secondaryColorArgb);
+    final primary = hitFlash > 0
+        ? const ui.Color(0xFFFFFFFF)
+        : ui.Color(boss.primaryColorArgb);
+    final secondary = ui.Color(boss.secondaryColorArgb);
+    final bobY = math.sin(_animTime * 2.5) * 3.0;
+    final drawY = y + bobY;
 
-    // Aura estilo mahoujin Touhou multicapa durante Spell Cards
+    // 1) Mahoujin giratorio estilo Touhou detrás del jefe
+    final auraR = isSpellCard
+        ? (64.0 + math.sin(_animTime * 4.0) * 4.0)
+        : 48.0;
+    final outerAlpha = isSpellCard ? 0.58 : 0.24;
+    final innerAlpha = isSpellCard ? 0.48 : 0.18;
+
+    _auraPaint.color = const ui.Color(0xFFE6B86A).withValues(alpha: outerAlpha);
+    canvas.drawCircle(ui.Offset(x, drawY), auraR, _auraPaint);
+    canvas.drawCircle(ui.Offset(x, drawY), auraR * 0.84, _auraPaint);
     if (isSpellCard) {
-      final auraR = 56.0 + math.sin(_animTime * 4.0) * 4.0;
-      _auraPaint.color = const Color(0x66E6B86A);
-      canvas.drawCircle(Offset(x, y), auraR, _auraPaint);
-      canvas.drawCircle(Offset(x, y), auraR * 0.84, _auraPaint);
+      canvas.drawCircle(ui.Offset(x, drawY), auraR * 0.64, _auraPaint);
+    }
 
-      _auraPaint.color = primary.withValues(alpha: 0.42);
-      _drawPolygon(
-        canvas,
-        x,
-        y,
-        auraR * 0.92,
-        boss.geometrySides,
-        _animTime * 0.9,
-        _auraPaint,
-      );
-      _auraPaint.color = secondary.withValues(alpha: 0.36);
-      _drawPolygon(
-        canvas,
-        x,
-        y,
-        auraR * 0.72,
-        boss.geometrySides,
-        -_animTime * 1.2,
-        _auraPaint,
-      );
+    _auraPaint.color = primary.withValues(alpha: outerAlpha);
+    _drawPolygon(
+      canvas,
+      x,
+      drawY,
+      auraR * 0.92,
+      boss.geometrySides.clamp(4, 12),
+      _animTime * 0.8,
+      _auraPaint,
+    );
+    _auraPaint.color = secondary.withValues(alpha: innerAlpha);
+    _drawPolygon(
+      canvas,
+      x,
+      drawY,
+      auraR * 0.72,
+      boss.geometrySides.clamp(4, 12),
+      -_animTime * 1.1,
+      _auraPaint,
+    );
 
-      // 8 nodos rúnicos orbitando el sello exterior
-      _runeNodePaint.color = const Color(0xAAE6B86A);
+    if (isSpellCard) {
+      _runeNodePaint.color = const ui.Color(0xCCE6B86A);
       for (int i = 0; i < 8; i++) {
-        final ang = _animTime * 0.75 + (math.pi * 2 * i) / 8;
-        canvas.drawCircle(
-          Offset(
-            x + math.cos(ang) * auraR * 0.92,
-            y + math.sin(ang) * auraR * 0.92,
-          ),
-          2.6,
-          _runeNodePaint,
-        );
+        final ang = _animTime * 0.65 + (math.pi * 2 * i) / 8;
+        final nx = x + math.cos(ang) * auraR * 0.92;
+        final ny = drawY + math.sin(ang) * auraR * 0.92;
+        canvas.drawCircle(ui.Offset(nx, ny), 5.0, _auraPaint);
+        canvas.drawCircle(ui.Offset(nx, ny), 2.5, _runeNodePaint);
       }
     }
 
-    // Anillo circular de salud alrededor del jefe
-    final hpRect = Rect.fromCircle(
-      center: Offset(x, y),
-      radius: ArenaConstants.bossRadius + 10.0,
+    // 2) Anillo circular de salud alrededor del jefe
+    final hpRect = ui.Rect.fromCircle(
+      center: ui.Offset(x, drawY),
+      radius: ArenaConstants.bossRadius + 16.0,
     );
     canvas.drawArc(hpRect, -math.pi / 2, math.pi * 2, false, _hpTrackPaint);
-    _hpArcPaint.color = isSpellCard ? const Color(0xFFFF3B5C) : primary;
+    _hpArcPaint.color = isSpellCard ? const ui.Color(0xFFFF3B5C) : primary;
     canvas.drawArc(
       hpRect,
       -math.pi / 2,
@@ -118,38 +158,53 @@ class BossComponent extends Component {
       _hpArcPaint,
     );
 
-    // Polígono exterior lacado del jefe
-    _bodyStroke.color = primary;
-    _drawPolygonFilled(
-      canvas,
-      x,
-      y,
-      ArenaConstants.bossRadius,
-      boss.geometrySides.clamp(3, 12),
-      _animTime * 0.85,
-    );
-
-    // Filigrana dorada interior contrarrotante
-    _filigreePaint.color = secondary;
-    _drawPolygon(
-      canvas,
-      x,
-      y,
-      ArenaConstants.bossRadius * 0.62,
-      boss.geometrySides.clamp(3, 12),
-      -_animTime * 1.45,
-      _filigreePaint,
-    );
-
-    // Núcleo espiritual luminoso
-    _corePaint.color = primary.withValues(alpha: 0.88);
-    canvas.drawCircle(Offset(x, y), 7.2, _corePaint);
-    _corePaint.color = const Color(0xFFFFFFFF);
-    canvas.drawCircle(Offset(x, y), 3.6, _corePaint);
+    // 3) Sprite ilustrado del jefe o respaldo vectorial
+    final img = _sprite;
+    if (img != null) {
+      const drawSize = 74.0;
+      final dst = ui.Rect.fromCenter(
+        center: ui.Offset(x, drawY),
+        width: drawSize,
+        height: drawSize,
+      );
+      canvas.drawImageRect(
+        img,
+        ui.Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+        dst,
+        _spritePaint,
+      );
+      if (hitFlash > 0) {
+        canvas.drawCircle(ui.Offset(x, drawY), 22, _hitOverlayPaint);
+      }
+    } else {
+      _bodyStroke.color = primary;
+      _drawPolygonFilled(
+        canvas,
+        x,
+        drawY,
+        ArenaConstants.bossRadius,
+        boss.geometrySides.clamp(3, 12),
+        _animTime * 0.85,
+      );
+      _filigreePaint.color = secondary;
+      _drawPolygon(
+        canvas,
+        x,
+        drawY,
+        ArenaConstants.bossRadius * 0.62,
+        boss.geometrySides.clamp(3, 12),
+        -_animTime * 1.45,
+        _filigreePaint,
+      );
+      _corePaint.color = primary.withValues(alpha: 0.88);
+      canvas.drawCircle(ui.Offset(x, drawY), 7.2, _corePaint);
+      _corePaint.color = const ui.Color(0xFFFFFFFF);
+      canvas.drawCircle(ui.Offset(x, drawY), 3.6, _corePaint);
+    }
   }
 
   void _drawPolygonFilled(
-    Canvas canvas,
+    ui.Canvas canvas,
     double cx,
     double cy,
     double radius,
@@ -173,13 +228,13 @@ class BossComponent extends Component {
   }
 
   void _drawPolygon(
-    Canvas canvas,
+    ui.Canvas canvas,
     double cx,
     double cy,
     double radius,
     int sides,
     double rotation,
-    Paint paint,
+    ui.Paint paint,
   ) {
     _path.reset();
     for (int i = 0; i < sides; i++) {

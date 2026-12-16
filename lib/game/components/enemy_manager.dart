@@ -61,9 +61,11 @@ class EnemyManagerComponent extends Component {
   double playerY = ArenaConstants.playerStartY;
 
   final Paint _fillPaint = Paint()..style = PaintingStyle.fill;
+  final Paint _wingPaint = Paint()..style = PaintingStyle.fill;
+  final Paint _auraPaint = Paint()..style = PaintingStyle.fill;
   final Paint _strokePaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.0;
+    ..strokeWidth = 1.6;
   final Paint _corePaint = Paint()..style = PaintingStyle.fill;
   final Paint _hpBgPaint = Paint()
     ..color = const Color(0x44E6B86A)
@@ -323,47 +325,46 @@ class EnemyManagerComponent extends Component {
   void render(Canvas canvas) {
     for (final e in _enemies) {
       final color = e.hitFlash > 0 ? const Color(0xFFFFFFFF) : Color(e.colorArgb);
-      _fillPaint.color = const Color(0xFF190A17);
-      _strokePaint.color = color;
-
-      final sides = switch (e.kind) {
-        EnemyKind.droneLinear => 4,
-        EnemyKind.hunterV => 3,
-        EnemyKind.fanTurret => 5,
-        EnemyKind.ringEmitter => 6,
-        EnemyKind.spiralDrone => 4,
-        EnemyKind.bounceTurret => 6,
-        EnemyKind.sniperNeedle => 3,
-      };
-      final rot = e.age * 1.8;
       const r = ArenaConstants.enemyRadius;
+      final flutter = math.sin(e.age * 14.0) * 3.2;
 
-      _path.reset();
-      for (int s = 0; s < sides; s++) {
-        final ang = rot + (math.pi * 2 * s) / sides;
-        final px = e.x + math.cos(ang) * r;
-        final py = e.y + math.sin(ang) * r;
-        if (s == 0) {
-          _path.moveTo(px, py);
-        } else {
-          _path.lineTo(px, py);
-        }
-      }
-      _path.close();
+      // Halo espiritual suave alrededor del hada / espíritu youkai
+      _auraPaint.color = color.withValues(alpha: 0.24);
+      canvas.drawCircle(Offset(e.x, e.y), r + 3.5, _auraPaint);
 
-      canvas.drawPath(_path, _fillPaint);
-      canvas.drawPath(_path, _strokePaint);
+      // Alas translúcidas estilo hada Touhou
+      _wingPaint.color = const Color(0x88FDF3E0);
+      _path
+        ..reset()
+        ..moveTo(e.x - 3, e.y - 2)
+        ..lineTo(e.x - r - 3, e.y - 6 - flutter)
+        ..lineTo(e.x - r, e.y + 4 + flutter * 0.4)
+        ..close();
+      canvas.drawPath(_path, _wingPaint);
+      _path
+        ..reset()
+        ..moveTo(e.x + 3, e.y - 2)
+        ..lineTo(e.x + r + 3, e.y - 6 - flutter)
+        ..lineTo(e.x + r, e.y + 4 + flutter * 0.4)
+        ..close();
+      canvas.drawPath(_path, _wingPaint);
 
-      // Núcleo espiritual luminoso del youkai
-      _corePaint.color = color.withValues(alpha: 0.72);
-      canvas.drawCircle(Offset(e.x, e.y), 4.2, _corePaint);
+      // Cuerpo del espíritu / hada
+      _fillPaint.color = const Color(0xFF1B0A18);
+      _strokePaint.color = color;
+      canvas.drawCircle(Offset(e.x, e.y), r * 0.72, _fillPaint);
+      canvas.drawCircle(Offset(e.x, e.y), r * 0.72, _strokePaint);
+
+      // Núcleo espiritual luminoso
+      _corePaint.color = color.withValues(alpha: 0.80);
+      canvas.drawCircle(Offset(e.x, e.y), 4.6, _corePaint);
       _corePaint.color = const Color(0xFFFFFFFF);
-      canvas.drawCircle(Offset(e.x, e.y), 1.9, _corePaint);
+      canvas.drawCircle(Offset(e.x, e.y), 2.2, _corePaint);
 
       // Arco de vida si ha recibido daño
       if (e.hp < e.maxHp) {
         final ratio = (e.hp / e.maxHp).clamp(0.0, 1.0);
-        final rect = Rect.fromCircle(center: Offset(e.x, e.y), radius: r + 4.0);
+        final rect = Rect.fromCircle(center: Offset(e.x, e.y), radius: r + 4.5);
         canvas.drawArc(rect, -math.pi / 2, math.pi * 2, false, _hpBgPaint);
         _hpPaint.color = color;
         canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * ratio, false, _hpPaint);

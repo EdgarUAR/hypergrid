@@ -21,6 +21,7 @@ class HudSnapshot {
     required this.graze,
     required this.comboCount,
     required this.comboMultiplier,
+    required this.power,
     required this.lives,
     required this.bombs,
     required this.isFocused,
@@ -53,6 +54,7 @@ class HudSnapshot {
   final int graze;
   final int comboCount;
   final double comboMultiplier;
+  final double power;
   final int lives;
   final int bombs;
   final bool isFocused;

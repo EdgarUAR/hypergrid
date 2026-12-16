@@ -9,6 +9,7 @@ import '../domain/engine/arena_constants.dart';
 import '../domain/engine/bullet_pool.dart';
 import '../domain/engine/collision_system.dart';
 import '../domain/engine/pattern_runner.dart';
+import '../domain/engine/power_item_pool.dart';
 import '../domain/engine/score_system.dart';
 import '../domain/models/difficulty.dart';
 import '../domain/models/save_data.dart';
@@ -21,6 +22,7 @@ import 'components/enemy_manager.dart';
 import 'components/grid_background_component.dart';
 import 'components/particle_pool_component.dart';
 import 'components/player_component.dart';
+import 'components/power_item_renderer_component.dart';
 import 'hud_snapshot.dart';
 
 /// Motor principal Flame de Hypergrid (D-01..D-04).
@@ -59,11 +61,13 @@ class HypergridGame extends FlameGame {
   final StageDef stage;
   final BulletPool enemyBullets;
   final BulletPool playerBullets;
+  final PowerItemPool powerItems = PowerItemPool();
   final ScoreSystem scoreSystem;
   final ValueNotifier<HudSnapshot> hudNotifier;
 
   late final GridBackgroundComponent _background;
   late final ParticlePoolComponent _particles;
+  late final PowerItemRendererComponent _powerRenderer;
   late final EnemyManagerComponent _enemyManager;
   late final BossComponent _bossComponent;
   late final BulletRendererComponent _bulletRenderer;
@@ -73,6 +77,7 @@ class HypergridGame extends FlameGame {
   GamePlayState _playState = GamePlayState.playing;
   int _lives = ArenaConstants.initialLives;
   int _bombs = ArenaConstants.initialBombs;
+  double _power = ArenaConstants.minPower;
   bool _isTouchingArena = false;
   double _fireCooldown = 0.0;
   double _bombActiveTimer = 0.0;
@@ -100,6 +105,7 @@ class HypergridGame extends FlameGame {
   bool _isNewHighScore = false;
 
   GamePlayState get playState => _playState;
+  double get power => _power;
   SettingsData get settings => storageService.data.settings;
 
   static HudSnapshot _initialHud(StageDef stage, Difficulty difficulty) {
@@ -113,6 +119,7 @@ class HypergridGame extends FlameGame {
       graze: 0,
       comboCount: 0,
       comboMultiplier: 1.0,
+      power: ArenaConstants.minPower,
       lives: ArenaConstants.initialLives,
       bombs: ArenaConstants.initialBombs,
       isFocused: false,
@@ -142,10 +149,17 @@ class HypergridGame extends FlameGame {
     await super.onLoad();
     camera.viewfinder.anchor = Anchor.topLeft;
 
-    _background = GridBackgroundComponent(themeColorArgb: stage.themeColorArgb);
+    _background = GridBackgroundComponent(
+      stageNumber: stageNumber,
+      themeColorArgb: stage.themeColorArgb,
+    );
     _particles = ParticlePoolComponent();
+    _powerRenderer = PowerItemRendererComponent(pool: powerItems);
     _player = PlayerComponent();
-    _bossComponent = BossComponent(boss: stage.boss);
+    _bossComponent = BossComponent(
+      stageNumber: stageNumber,
+      boss: stage.boss,
+    );
     _enemyManager = EnemyManagerComponent(
       stage: stage,
       difficulty: difficulty,
@@ -154,6 +168,8 @@ class HypergridGame extends FlameGame {
       onEnemyKilled: (x, y, colorArgb, basePts) {
         scoreSystem.addEnemyKill(basePts);
         _particles.burst(x, y, colorArgb, count: 14, speed: 145);
+        powerItems.spawn(x: x - 8, y: y, vx: -24, vy: -80);
+        powerItems.spawn(x: x + 8, y: y, vx: 24, vy: -80);
         audioService.playSfx(SfxEffect.phaseClear);
       },
       onEnemyHit: () => audioService.playSfx(SfxEffect.hit),
@@ -166,6 +182,7 @@ class HypergridGame extends FlameGame {
     world.addAll([
       _background,
       _particles,
+      _powerRenderer,
       _enemyManager,
       _bossComponent,
       _bulletRenderer,
@@ -196,6 +213,7 @@ class HypergridGame extends FlameGame {
     );
     _player.x = next.x;
     _player.y = next.y;
+    _player.applyTiltFromDelta(dxLogical);
   }
 
   /// Activa o desactiva directamente el modo focus (gesto 2.º dedo Opción 2, MNT-05).
@@ -265,6 +283,7 @@ class HypergridGame extends FlameGame {
   void restartStage() {
     enemyBullets.clearAll();
     playerBullets.clearAll();
+    powerItems.clearAll();
     _particles.clear();
     _enemyManager.reset();
     _player.reset();
@@ -272,6 +291,7 @@ class HypergridGame extends FlameGame {
 
     _lives = ArenaConstants.initialLives;
     _bombs = ArenaConstants.initialBombs;
+    _power = ArenaConstants.minPower;
     _isTouchingArena = false;
     _fireCooldown = 0.0;
     _bombActiveTimer = 0.0;
@@ -338,6 +358,36 @@ class HypergridGame extends FlameGame {
     playerBullets.update(clampedDt);
     enemyBullets.update(clampedDt);
 
+    // Ítems de Poder (atracción magnética y subida de nivel 1.00 -> 4.00, MNT-07)
+    final pRes = powerItems.updateAndCollect(
+      dt: clampedDt,
+      playerX: _player.x,
+      playerY: _player.y,
+      isFocused: _player.isFocused,
+      currentPower: _power,
+    );
+    if (pRes.collectedCount > 0) {
+      final prevTier = _power.floor();
+      _power = (_power + pRes.gainedPower)
+          .clamp(ArenaConstants.minPower, ArenaConstants.maxPower);
+      if (pRes.bonusScore > 0) {
+        scoreSystem.score += pRes.bonusScore;
+      }
+      final nextTier = _power.floor();
+      if (nextTier > prevTier) {
+        _showBanner(
+          nextTier >= 4
+              ? '¡PODER MÁXIMO 4.00!'
+              : '¡PODER NIVEL $nextTier!',
+          duration: 1.4,
+        );
+        audioService.playSfx(SfxEffect.phaseClear);
+      } else {
+        audioService.playSfx(SfxEffect.graze);
+      }
+      _pushHud(force: true);
+    }
+
     // Sincronizar posición del jugador al gestor de oleadas
     _enemyManager.playerX = _player.x;
     _enemyManager.playerY = _player.y;
@@ -385,23 +435,44 @@ class HypergridGame extends FlameGame {
 
   void _firePlayerWeapons() {
     audioService.playSfx(SfxEffect.shot);
-    if (_player.isFocused) {
-      // Modo focus: haz concentrado frontal (mayor DPS sobre el jefe)
-      for (final ox in [-6.0, 0.0, 6.0]) {
+    final tier = _power.floor().clamp(1, 4);
+    final focused = _player.isFocused;
+
+    // 1) Talismanes ofuda dorados (núcleo principal de disparo)
+    final ofudaDamage = switch (tier) {
+      1 => 10.0,
+      2 => 9.0,
+      3 => 9.0,
+      _ => 8.0,
+    };
+
+    if (focused) {
+      final ofudaOffsets = tier >= 4
+          ? const [-10.0, -5.0, 0.0, 5.0, 10.0]
+          : const [-6.0, 0.0, 6.0];
+      for (final ox in ofudaOffsets) {
         playerBullets.spawn(
           x: _player.x + ox,
           y: _player.y - 14,
           vx: 0,
-          vy: -610,
+          vy: -615,
           radius: 4.0,
           shape: BulletShape.needle,
           colorArgb: 0xFFFFD584,
-          damage: 10.5,
+          damage: ofudaDamage,
         );
       }
     } else {
-      // Modo normal: abanico de 3 haces para oleadas
-      for (final angle in [-math.pi / 2 - 0.14, -math.pi / 2, -math.pi / 2 + 0.14]) {
+      final ofudaAngles = tier >= 4
+          ? const [
+              -math.pi / 2 - 0.24,
+              -math.pi / 2 - 0.12,
+              -math.pi / 2,
+              -math.pi / 2 + 0.12,
+              -math.pi / 2 + 0.24,
+            ]
+          : const [-math.pi / 2 - 0.14, -math.pi / 2, -math.pi / 2 + 0.14];
+      for (final angle in ofudaAngles) {
         playerBullets.spawn(
           x: _player.x,
           y: _player.y - 12,
@@ -410,8 +481,30 @@ class HypergridGame extends FlameGame {
           radius: 4.0,
           shape: BulletShape.needle,
           colorArgb: 0xFFFFD584,
-          damage: 10.0,
+          damage: ofudaDamage,
         );
+      }
+    }
+
+    // 2) Cristales celestes acompañantes a partir de Poder 2.00 (MNT-07)
+    if (tier >= 2) {
+      final crystalDamage = tier == 2 ? 5.5 : (tier == 3 ? 5.0 : 4.5);
+      final spreadPairs = tier >= 3 ? const [11.0, 20.0] : const [14.0];
+      for (final offset in spreadPairs) {
+        for (final side in const [-1.0, 1.0]) {
+          final sx = _player.x + side * (focused ? offset * 0.65 : offset);
+          final vx = focused ? 0.0 : side * (offset * 4.5);
+          playerBullets.spawn(
+            x: sx,
+            y: _player.y - 8,
+            vx: vx,
+            vy: -590,
+            radius: 3.8,
+            shape: BulletShape.diamond,
+            colorArgb: 0xFF7DD3FC,
+            damage: crystalDamage,
+          );
+        }
       }
     }
   }
@@ -573,6 +666,15 @@ class HypergridGame extends FlameGame {
 
     // RN-07: secuencia estricta 1 -> 2 -> 3 -> 4 -> 5 -> 6 (con rellenado animado Opción 2)
     if (_bossPhaseIndex + 1 < stage.boss.phases.length) {
+      for (final vx in [-56.0, -20.0, 20.0, 56.0]) {
+        powerItems.spawn(
+          x: _bossComponent.x + vx * 0.3,
+          y: _bossComponent.y,
+          vx: vx,
+          vy: -85,
+          isLarge: true,
+        );
+      }
       audioService.playSfx(SfxEffect.phaseClear);
       _startBossPhase(
         _bossPhaseIndex + 1,
@@ -586,6 +688,8 @@ class HypergridGame extends FlameGame {
 
   void _handlePlayerHit() {
     _lives--;
+    _power = (_power - ArenaConstants.powerLossOnHit)
+        .clamp(ArenaConstants.minPower, ArenaConstants.maxPower);
     _phaseCleanCapture = false;
     scoreSystem.onPlayerHit();
     _particles.burst(_player.x, _player.y, 0xFFFF2A55, count: 28, speed: 200);
@@ -674,6 +778,7 @@ class HypergridGame extends FlameGame {
       graze: scoreSystem.grazeCount,
       comboCount: scoreSystem.comboCount,
       comboMultiplier: scoreSystem.comboMultiplier,
+      power: _power,
       lives: _lives,
       bombs: _bombs,
       isFocused: _player.isFocused,

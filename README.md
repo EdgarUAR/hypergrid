@@ -4,7 +4,7 @@ Videojuego móvil 2D del género *bullet hell* (*danmaku* estilo Touhou) desarro
 
 ## Características principales (versión 1.0 + mantenimiento)
 
-- **Estética *Crimson Shrine Danmaku*:** santuario nocturno carmesí, laca oscura y oro antiguo de inspiración Touhou; menú principal ilustrado con capas animadas en Flutter (*mahoujin*, cursor Yin-Yang llameante, pétalos y *ofuda*) en español (`INICIAR`, `ESCENARIOS`, `PUNTAJES`, `AJUSTES`, `SALIR`) y combate vertical (`360 × 640` lógico) optimizado con proyectiles de núcleo blanco de alta legibilidad sobre fondo nocturno de alto contraste.
+- **Estética *Crimson Shrine Danmaku*:** santuario nocturno carmesí, laca oscura y oro antiguo de inspiración Touhou; menú principal ilustrado con capas animadas en Flutter (*mahoujin*, cursor Yin-Yang llameante, pétalos y *ofuda*) en español (`INICIAR`, `ESCENARIOS`, `PUNTAJES`, `AJUSTES`, `SALIR`), **6 fondos ilustrados distintos** por acto con velo oscuro de contraste (~47 % / ~58 %) para legibilidad total, **sprites ilustrados** para la protagonista (*miko*) y los **6 jefes**, y HUD flotante minimalista en español sobre pantalla vertical (`360 × 640` lógico).
 - **6 escenarios y 6 jefes × 6 fases (36 fases / 18 *Spell Cards*):**
   1. Acto I · Torii (*Santuario del Umbral*) — **KAGURA-01** (*Guardiana del Torii*)
   2. Acto II · Linterna (*Sendero de Linternas*) — **HOTARU-IX** (*Tejedora de Llamas*)
@@ -12,7 +12,7 @@ Videojuego móvil 2D del género *bullet hell* (*danmaku* estilo Touhou) desarro
   4. Acto IV · Espejo (*Pabellón del Espejo*) — **BENI-V** (*Dama del Reflejo*)
   5. Acto V · Eclipse (*Escalera del Eclipse*) — **TSUKUYOMI-0** (*Centinela del Vacío*)
   6. Acto VI · Luna Roja (*Altar de la Luna Carmesí*) — **HYPERGRID-Ω** (*Soberana de la Retícula*)
-- **Mecánicas estilo Touhou:** *hitbox* pequeña visible, modo **focus** por gesto multitouch, barra única de fase con rellenado animado al cambiar de fase, vidas, bombas (*Grid Purge*), *graze*, combo/puntuación y 3 dificultades (**Fácil / Normal / Difícil**) que escalan densidad, velocidad y capacidad del *pool* de proyectiles (`300 / 500 / 800`).
+- **Mecánicas estilo Touhou:** *hitbox* pequeña visible, modo **focus** por gesto multitouch, barra única de fase con rellenado animado al cambiar de fase, vidas, bombas (*Grid Purge*), **Poder (`1.00 / 4.00`)** con ítems coleccionables que añaden disparos (*ofudas* dorados + cristales celestes), *graze*, combo/puntuación y 3 dificultades (**Fácil / Normal / Difícil**) que escalan densidad, velocidad y capacidad del *pool* de proyectiles (`300 / 500 / 800`).
 - **Controles Android (gestos multitouch):** arrastre relativo y disparo automático con 1 dedo, mantener un **2.º dedo** para modo **FOCUS**, **doble toque rápido con el 2.º dedo** para activar **BOMBA** (pantalla inferior libre de botones), botón de **PAUSA** en esquina superior derecha con submenú de **AJUSTES** y pausa automática al pasar a segundo plano.
 - **Audio y persistencia local (*offline*):** 8 pistas musicales (menú, escenario y 1 tema independiente por cada uno de los 6 jefes con bucle continuo sin salto) y 8 SFX sintetizados localmente en `assets/audio/`, más guardado JSON versionado (`hypergrid_save_v1`) de récords, progreso y ajustes.
 
@@ -22,7 +22,7 @@ Videojuego móvil 2D del género *bullet hell* (*danmaku* estilo Touhou) desarro
 - `lib/domain/`: lógica pura Dart (modelos, `BulletPool`, colisiones, puntuación, `PatternRunner` y catálogo de 6 escenarios místicos).
 - `lib/game/`: motor Flame (`HypergridGame`), renderizado en lote de balas (`drawRawAtlas`), partículas, fondo del santuario nocturno, espíritu jugador, oleadas y jefes con *mahoujin*.
 - `lib/ui/`: menú principal ilustrado, selector de escenario/dificultad, puntajes máximos, ajustes, pantalla de juego, HUD y overlays.
-- `assets/images/`: ilustración limpia del menú (`menu_shrine_bg.jpg`).
+- `assets/images/`: ilustración limpia del menú (`menu_shrine_bg.jpg`), 6 fondos de acto (`stages/stage_1..6_bg.jpg`) y 7 sprites PNG transparentes (`sprites/player_miko.png`, `sprites/boss_1..6.png`).
 - `lib/services/`: persistencia local (`StorageService`) y audio con limitación de frecuencia (`AudioService`).
 - `tool/generate_audio.dart`: generador reproducible de los archivos WAV locales en `assets/audio/`.
 - `docs/`: documentación de las etapas del proyecto y bitácora en `docs/avance.md`.

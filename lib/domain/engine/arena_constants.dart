@@ -30,8 +30,20 @@ class ArenaConstants {
 
   static const double playerFireIntervalSec = 0.09;
 
-  static const int playerBulletPoolCapacity = 120;
+  static const int playerBulletPoolCapacity = 200;
   static const int particlePoolCapacity = 150;
+  static const int powerItemPoolCapacity = 64;
+
+  /// Sistema de Poder Touhou (1.00 .. 4.00, MNT-07).
+  static const double minPower = 1.00;
+  static const double maxPower = 4.00;
+  static const double powerDropSmall = 0.08;
+  static const double powerDropLarge = 0.25;
+  static const double powerLossOnHit = 0.50;
+  static const double powerPickupRadius = 18.0;
+  static const double powerMagnetRadius = 64.0;
+  static const double powerFocusMagnetRadius = 115.0;
+  static const double powerAutoCollectY = 170.0;
 
   static const double bulletDespawnMargin = 38.0;
   static const double bossRadius = 24.0;

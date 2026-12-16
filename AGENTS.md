@@ -14,12 +14,12 @@ Antes de trabajar:
 
 - **Stack obligatorio:** Flutter y Dart, utilizando el motor 2D **Flame** (`GameWidget`) sobre Flutter.
 - **Plataforma y formato:** Android en orientación **vertical (*portrait*)**, operación local (*offline*).
-- **Estilo visual:** *Crimson Shrine Danmaku* (santuario nocturno carmesí y oro antiguo de inspiración Touhou, con fondo ilustrado limpio en el menú principal, marcos dorados, *mahoujin*, laca oscura de alto contraste y renderizado vectorial/atlas GPU en Flame para priorizar la legibilidad de proyectiles y *hitbox*).
+- **Estilo visual:** *Crimson Shrine Danmaku* (santuario nocturno carmesí y oro antiguo de inspiración Touhou, con 6 fondos ilustrados por acto con velo oscuro de contraste, *sprites* de protagonista *miko* y 6 jefes con *mahoujin*, HUD flotante en español, laca oscura y renderizado vectorial/atlas GPU `drawRawAtlas` en Flame para priorizar la legibilidad de proyectiles y *hitbox*).
 - **Estructura del juego:** 6 escenarios (*stages*) con oleadas de enemigos menores previas a cada jefe y **6 jefes** con **6 fases cada uno** (incluyendo *Spell Cards* y patrones progresivos).
 - **Mecánicas acordadas:**
   - *Hitbox* pequeña visible y modo **focus** (movimiento lento de precisión).
-  - Fases de jefe / *Spell Cards* con barra de vida por fase.
-  - Sistema de **vidas** y **bombas** (*spell bomb* que limpia proyectiles en pantalla).
+  - Fases de jefe / *Spell Cards* con barra única de vida con rellenado animado por fase.
+  - Sistema de **vidas**, **bombas** (*spell bomb* que limpia proyectiles en pantalla) y **Poder (`1.00–4.00`)** con ítems coleccionables de atracción magnética que escalan los disparos (*ofudas* + cristales celestes).
   - Mecánica de **graze** (roce cercano de proyectiles) y sistema de puntuación/combo.
   - Selector de **dificultad** (Fácil, Normal y Difícil).
   - **Audio:** efectos de sonido (SFX) y música.

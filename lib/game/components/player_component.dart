@@ -1,142 +1,193 @@
+import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
+import 'package:flutter/services.dart';
 
 import '../../domain/engine/arena_constants.dart';
 
-/// Espíritu/talismán del santuario con hitbox visible y anillo dorado de graze en modo focus (MNT-06).
+/// Protagonista miko ilustrada vista desde atrás con hitbox brillante y anillo de graze (MNT-07).
 class PlayerComponent extends Component {
   double x = ArenaConstants.playerStartX;
   double y = ArenaConstants.playerStartY;
   bool isFocused = false;
   double invulnerableTimer = 0.0;
+  double tilt = 0.0;
   double _animTime = 0.0;
+  ui.Image? _sprite;
 
-  final Paint _shipFill = Paint()
-    ..color = const Color(0xFF1E0C18)
-    ..style = PaintingStyle.fill;
-  final Paint _wingAccent = Paint()
-    ..color = const Color(0xFFD9264B)
-    ..style = PaintingStyle.fill;
-  final Paint _shipStroke = Paint()
-    ..color = const Color(0xFFE6B86A)
-    ..style = PaintingStyle.stroke
+  final ui.Paint _spritePaint = ui.Paint()
+    ..filterQuality = ui.FilterQuality.medium;
+  final ui.Paint _shipFill = ui.Paint()
+    ..color = const ui.Color(0xFF1E0C18)
+    ..style = ui.PaintingStyle.fill;
+  final ui.Paint _wingAccent = ui.Paint()
+    ..color = const ui.Color(0xFFD9264B)
+    ..style = ui.PaintingStyle.fill;
+  final ui.Paint _shipStroke = ui.Paint()
+    ..color = const ui.Color(0xFFE6B86A)
+    ..style = ui.PaintingStyle.stroke
     ..strokeWidth = 2.0;
-  final Paint _thrusterPaint = Paint()
-    ..color = const Color(0xCCFFD584)
-    ..style = PaintingStyle.fill;
-  final Paint _orbFillPaint = Paint()
-    ..color = const Color(0xCCFFE09E)
-    ..style = PaintingStyle.fill;
-  final Paint _orbStrokePaint = Paint()
-    ..color = const Color(0xFFD9264B)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.4;
-  final Paint _hitboxOuter = Paint()
-    ..color = const Color(0xFFFF2A55)
-    ..style = PaintingStyle.fill;
-  final Paint _hitboxCore = Paint()
-    ..color = const Color(0xFFFFFFFF)
-    ..style = PaintingStyle.fill;
-  final Paint _grazeRingPaint = Paint()
-    ..color = const Color(0xAAE6B86A)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.5;
-  final Path _shipPath = Path();
+  final ui.Paint _thrusterPaint = ui.Paint()
+    ..color = const ui.Color(0x88FFD584)
+    ..style = ui.PaintingStyle.fill;
+  final ui.Paint _orbFillPaint = ui.Paint()
+    ..color = const ui.Color(0xCC7DD3FC)
+    ..style = ui.PaintingStyle.fill;
+  final ui.Paint _orbStrokePaint = ui.Paint()
+    ..color = const ui.Color(0xFFE6B86A)
+    ..style = ui.PaintingStyle.stroke
+    ..strokeWidth = 1.3;
+  final ui.Paint _hitboxGlow = ui.Paint()
+    ..color = const ui.Color(0x66FF2A55)
+    ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 4.0);
+  final ui.Paint _hitboxOuter = ui.Paint()
+    ..color = const ui.Color(0xFFFF2A55)
+    ..style = ui.PaintingStyle.fill;
+  final ui.Paint _hitboxCore = ui.Paint()
+    ..color = const ui.Color(0xFFFFFFFF)
+    ..style = ui.PaintingStyle.fill;
+  final ui.Paint _grazeRingPaint = ui.Paint()
+    ..color = const ui.Color(0xAAE6B86A)
+    ..style = ui.PaintingStyle.stroke
+    ..strokeWidth = 1.6;
+  final ui.Path _shipPath = ui.Path();
 
   bool get isInvulnerable => invulnerableTimer > 0;
+
+  @override
+  Future<void> onLoad() async {
+    await super.onLoad();
+    _sprite = await _tryLoadPlayerSprite();
+  }
+
+  @override
+  void onRemove() {
+    _sprite?.dispose();
+    _sprite = null;
+    super.onRemove();
+  }
+
+  static Future<ui.Image?> _tryLoadPlayerSprite() async {
+    try {
+      final data =
+          await rootBundle.load('assets/images/sprites/player_miko.png');
+      final completer = Completer<ui.Image>();
+      ui.decodeImageFromList(data.buffer.asUint8List(), completer.complete);
+      return await completer.future;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void applyTiltFromDelta(double dx) {
+    tilt = (tilt + dx * 0.015).clamp(-0.22, 0.22);
+  }
 
   void reset() {
     x = ArenaConstants.playerStartX;
     y = ArenaConstants.playerStartY;
     isFocused = false;
     invulnerableTimer = 0.0;
+    tilt = 0.0;
   }
 
   @override
   void update(double dt) {
     _animTime += dt;
+    tilt *= math.pow(0.05, dt).toDouble();
+    if (tilt.abs() < 0.002) tilt = 0.0;
     if (invulnerableTimer > 0) {
       invulnerableTimer = math.max(0.0, invulnerableTimer - dt);
     }
   }
 
   @override
-  void render(Canvas canvas) {
-    // Parpadeo legible durante invulnerabilidad (P-02)
+  void render(ui.Canvas canvas) {
     final blinkHidden =
         invulnerableTimer > 0 && ((_animTime * 18).floor().isEven);
 
     if (!blinkHidden) {
-      // Estela espiritual dorada
-      final flameLen = 7.5 + math.sin(_animTime * 28) * 2.5;
-      _shipPath
-        ..reset()
-        ..moveTo(x - 3.6, y + 9)
-        ..lineTo(x, y + 10.5 + flameLen)
-        ..lineTo(x + 3.6, y + 9)
-        ..close();
-      canvas.drawPath(_shipPath, _thrusterPaint);
+      final img = _sprite;
+      if (img != null) {
+        final bobY = math.sin(_animTime * 4.5) * 1.5;
+        canvas.save();
+        canvas.translate(x, y + bobY);
+        canvas.rotate(tilt);
 
-      // Silueta estilizada de talismán/ala del santuario (marfil, laca oscura, carmesí y oro)
-      _shipPath
-        ..reset()
-        ..moveTo(x, y - 14.5)
-        ..lineTo(x + 12.0, y + 9.0)
-        ..lineTo(x + 4.5, y + 6.5)
-        ..lineTo(x, y + 10.8)
-        ..lineTo(x - 4.5, y + 6.5)
-        ..lineTo(x - 12.0, y + 9.0)
-        ..close();
+        const drawW = 46.0;
+        const drawH = 46.0;
+        canvas.drawImageRect(
+          img,
+          ui.Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+          const ui.Rect.fromLTWH(-drawW * 0.5, -drawH * 0.48, drawW, drawH),
+          _spritePaint,
+        );
+        canvas.restore();
+      } else {
+        // Respaldo vectorial limpio si no hay assets cargados (p. ej. pruebas unitarias)
+        final flameLen = 7.5 + math.sin(_animTime * 28) * 2.5;
+        _shipPath
+          ..reset()
+          ..moveTo(x - 3.6, y + 9)
+          ..lineTo(x, y + 10.5 + flameLen)
+          ..lineTo(x + 3.6, y + 9)
+          ..close();
+        canvas.drawPath(_shipPath, _thrusterPaint);
 
-      _shipStroke.color =
-          isFocused ? const Color(0xFFFFF7E6) : const Color(0xFFE6B86A);
-      canvas.drawPath(_shipPath, _shipFill);
+        _shipPath
+          ..reset()
+          ..moveTo(x, y - 14.5)
+          ..lineTo(x + 12.0, y + 9.0)
+          ..lineTo(x + 4.5, y + 6.5)
+          ..lineTo(x, y + 10.8)
+          ..lineTo(x - 4.5, y + 6.5)
+          ..lineTo(x - 12.0, y + 9.0)
+          ..close();
+        _shipStroke.color = isFocused
+            ? const ui.Color(0xFFFFF7E6)
+            : const ui.Color(0xFFE6B86A);
+        canvas.drawPath(_shipPath, _shipFill);
+        canvas.drawPath(_shipPath, _shipStroke);
+        _shipPath
+          ..reset()
+          ..moveTo(x, y - 8.5)
+          ..lineTo(x + 6.5, y + 6.5)
+          ..lineTo(x, y + 4.2)
+          ..lineTo(x - 6.5, y + 6.5)
+          ..close();
+        canvas.drawPath(_shipPath, _wingAccent);
+      }
 
-      // Detalle carmesí de la capa/talismán interior
-      _shipPath
-        ..reset()
-        ..moveTo(x, y - 8.5)
-        ..lineTo(x + 6.5, y + 6.5)
-        ..lineTo(x, y + 4.2)
-        ..lineTo(x - 6.5, y + 6.5)
-        ..close();
-      canvas.drawPath(_shipPath, _wingAccent);
-
-      // Reconstruir borde dorado principal
-      _shipPath
-        ..reset()
-        ..moveTo(x, y - 14.5)
-        ..lineTo(x + 12.0, y + 9.0)
-        ..lineTo(x + 4.5, y + 6.5)
-        ..lineTo(x, y + 10.8)
-        ..lineTo(x - 4.5, y + 6.5)
-        ..lineTo(x - 12.0, y + 9.0)
-        ..close();
-      canvas.drawPath(_shipPath, _shipStroke);
-
-      // Orbes yin-yang acompañantes (se cierran al frente en Focus)
-      final orbSpreadX = isFocused ? 11.0 : 18.0;
-      final orbOffsetY = isFocused ? -10.0 : -1.0;
+      // Cristales acompañantes celestes-dorados (se cierran en Focus como en el mockup)
+      final orbSpreadX = isFocused ? 13.0 : 22.0;
+      final orbOffsetY = isFocused ? -14.0 : -3.0;
       for (final side in [-1.0, 1.0]) {
         final ox = x + side * orbSpreadX;
         final oy = y + orbOffsetY + math.sin(_animTime * 6.0 + side) * 1.4;
-        canvas.drawCircle(Offset(ox, oy), 3.4, _orbFillPaint);
-        canvas.drawCircle(Offset(ox, oy), 3.4, _orbStrokePaint);
+        _shipPath
+          ..reset()
+          ..moveTo(ox, oy - 4.5)
+          ..lineTo(ox + 3.2, oy)
+          ..lineTo(ox, oy + 4.5)
+          ..lineTo(ox - 3.2, oy)
+          ..close();
+        canvas.drawPath(_shipPath, _orbFillPaint);
+        canvas.drawPath(_shipPath, _orbStrokePaint);
       }
     }
 
     // Anillo dorado rotatorio de graze en modo focus (RN-02, RN-05)
     if (isFocused) {
-      _grazeRingPaint.color = const Color(0xBBFFD584);
+      _grazeRingPaint.color = const ui.Color(0xCCFFD584);
       const r = ArenaConstants.playerGrazeRadius;
       const segments = 12;
       final baseAng = _animTime * 2.4;
       for (int i = 0; i < segments; i++) {
         final start = baseAng + (math.pi * 2 * i) / segments;
         canvas.drawArc(
-          Rect.fromCircle(center: Offset(x, y), radius: r),
+          ui.Rect.fromCircle(center: ui.Offset(x, y), radius: r),
           start,
           0.26,
           false,
@@ -145,16 +196,18 @@ class PlayerComponent extends Component {
       }
     }
 
-    // Hitbox pequeña siempre visible; más intensa en focus (RF-07, RNF-04)
-    final hbAlpha = isFocused ? 1.0 : 0.78;
-    _hitboxOuter.color = const Color(0xFFFF2A55).withValues(alpha: hbAlpha);
-    _hitboxCore.color = const Color(0xFFFFFFFF).withValues(alpha: hbAlpha);
+    // Hitbox pequeña siempre visible por encima del sprite (RF-07, RNF-04)
+    final hbAlpha = isFocused ? 1.0 : 0.85;
+    _hitboxGlow.color = const ui.Color(0xAAFF2A55).withValues(alpha: hbAlpha);
+    _hitboxOuter.color = const ui.Color(0xFFFF2A55).withValues(alpha: hbAlpha);
+    _hitboxCore.color = const ui.Color(0xFFFFFFFF).withValues(alpha: hbAlpha);
     final outerR = isFocused
-        ? ArenaConstants.playerHitboxRadius * 1.45
-        : ArenaConstants.playerHitboxRadius * 1.15;
-    canvas.drawCircle(Offset(x, y), outerR, _hitboxOuter);
+        ? ArenaConstants.playerHitboxRadius * 1.55
+        : ArenaConstants.playerHitboxRadius * 1.25;
+    canvas.drawCircle(ui.Offset(x, y), outerR + 1.8, _hitboxGlow);
+    canvas.drawCircle(ui.Offset(x, y), outerR, _hitboxOuter);
     canvas.drawCircle(
-      Offset(x, y),
+      ui.Offset(x, y),
       ArenaConstants.playerHitboxRadius * 0.72,
       _hitboxCore,
     );

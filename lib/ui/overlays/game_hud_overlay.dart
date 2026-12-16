@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../game/hud_snapshot.dart';
 
-/// HUD reactivo superior estilo Crimson Shrine Danmaku sin botones inferiores (MNT-03, MNT-05, MNT-06).
+/// HUD flotante minimalista en español estilo Touhou/Crimson Shrine sin botones inferiores (MNT-03, MNT-05, MNT-07).
 class GameHudOverlay extends StatelessWidget {
   const GameHudOverlay({
     super.key,
@@ -23,16 +23,16 @@ class GameHudOverlay extends StatelessWidget {
         return SafeArea(
           child: Stack(
             children: [
-              // Franja superior del HUD (no bloquea arrastre salvo botón Pausa)
+              // Zona superior flotante (sin bloquear arrastre salvo el medallón de Pausa)
               Positioned(
                 top: 6,
-                left: 10,
-                right: 10,
+                left: 12,
+                right: 12,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: hud.bossActive
@@ -48,125 +48,229 @@ class GameHudOverlay extends StatelessWidget {
                         ],
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    IgnorePointer(
-                      child: Row(
-                        children: [
-                          _ResourcePips(
-                            icon: Icons.favorite,
-                            color: HypergridTheme.crimsonGlow,
-                            count: hud.lives,
-                            maxCount: 3,
-                          ),
-                          const SizedBox(width: 10),
-                          _ResourcePips(
-                            icon: Icons.auto_awesome,
-                            color: HypergridTheme.goldBright,
-                            count: hud.bombs,
-                            maxCount: 3,
-                          ),
-                          const Spacer(),
-                          if (hud.isFocused) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 3,
-                              ),
-                              margin: const EdgeInsets.only(right: 6),
-                              decoration: BoxDecoration(
-                                color: HypergridTheme.gold
-                                    .withValues(alpha: 0.24),
-                                borderRadius: BorderRadius.circular(5),
-                                border: Border.all(
-                                  color: HypergridTheme.goldBright,
-                                  width: 1.0,
-                                ),
-                              ),
-                              child: const Text(
-                                'FOCUS',
-                                style: TextStyle(
-                                  fontFamily: 'serif',
-                                  color: HypergridTheme.goldBright,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                            ),
-                          ],
-                          _MetricBadge(
-                            label: 'GRZ',
-                            value: '${hud.graze}',
-                            color: HypergridTheme.goldBright,
-                          ),
-                          const SizedBox(width: 6),
-                          _MetricBadge(
-                            label: 'x${hud.comboMultiplier.toStringAsFixed(1)}',
-                            value: _formatScore(hud.score),
-                            color: HypergridTheme.parchment,
-                          ),
-                        ],
-                      ),
-                    ),
                     if (hud.bossActive && hud.bossIsSpellCard) ...[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       IgnorePointer(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xD81B0815),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: HypergridTheme.gold
-                                  .withValues(alpha: 0.72),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.auto_awesome,
-                                size: 13,
-                                color: HypergridTheme.goldBright,
+                        child: Text(
+                          'SPELL CARD: ${hud.bossPhaseTitle}',
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'serif',
+                            color: HypergridTheme.goldBright,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                            shadows: [
+                              Shadow(
+                                color: Colors.black,
+                                blurRadius: 8,
+                                offset: Offset(0, 1),
                               ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  'SPELL CARD · ${hud.bossPhaseTitle}',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontFamily: 'serif',
-                                    color: HypergridTheme.parchment,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                hud.difficulty.label.toUpperCase(),
-                                style: TextStyle(
-                                  color: themeColor,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                              Shadow(color: Colors.black, blurRadius: 4),
                             ],
                           ),
                         ),
                       ),
                     ],
+                    const SizedBox(height: 6),
+                    // Telemetría flotante estilo mockup en español
+                    IgnorePointer(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Columna izquierda: PUNTAJE, VIDAS, BOMBAS
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                RichText(
+                                  text: TextSpan(
+                                    style: const TextStyle(
+                                      fontFamily: 'serif',
+                                      shadows: [
+                                        Shadow(
+                                          color: Colors.black,
+                                          blurRadius: 6,
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ],
+                                    ),
+                                    children: [
+                                      const TextSpan(
+                                        text: 'PUNTAJE: ',
+                                        style: TextStyle(
+                                          color: HypergridTheme.gold,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      TextSpan(
+                                        text: _formatScoreCommas(hud.score),
+                                        style: const TextStyle(
+                                          color: HypergridTheme.parchment,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w900,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    const Text(
+                                      'VIDAS: ',
+                                      style: TextStyle(
+                                        fontFamily: 'serif',
+                                        color: HypergridTheme.gold,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        shadows: [
+                                          Shadow(
+                                            color: Colors.black,
+                                            blurRadius: 6,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    _ResourcePips(
+                                      icon: Icons.star_rounded,
+                                      color: HypergridTheme.goldBright,
+                                      count: hud.lives,
+                                      maxCount: 3,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    const Text(
+                                      'BOMBAS: ',
+                                      style: TextStyle(
+                                        fontFamily: 'serif',
+                                        color: HypergridTheme.gold,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        shadows: [
+                                          Shadow(
+                                            color: Colors.black,
+                                            blurRadius: 6,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    _ResourcePips(
+                                      icon: Icons.auto_awesome,
+                                      color: HypergridTheme.amber,
+                                      count: hud.bombs,
+                                      maxCount: 3,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // Columna derecha: ACTO, PODER, GRAZE, FOCUS
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                '${hud.sectorName} · ${hud.difficulty.label.toUpperCase()}',
+                                style: TextStyle(
+                                  fontFamily: 'serif',
+                                  color: themeColor,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.5,
+                                  shadows: const [
+                                    Shadow(
+                                      color: Colors.black,
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'PODER: ${hud.power.toStringAsFixed(2)} / 4.00',
+                                style: const TextStyle(
+                                  fontFamily: 'serif',
+                                  color: HypergridTheme.parchment,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black,
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'GRAZE: ${hud.graze}  ·  x${hud.comboMultiplier.toStringAsFixed(1)}',
+                                style: const TextStyle(
+                                  fontFamily: 'serif',
+                                  color: HypergridTheme.goldBright,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black,
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (hud.isFocused) ...[
+                                const SizedBox(height: 3),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: HypergridTheme.gold
+                                        .withValues(alpha: 0.25),
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(
+                                      color: HypergridTheme.goldBright,
+                                      width: 1.0,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'FOCUS',
+                                    style: TextStyle(
+                                      fontFamily: 'serif',
+                                      color: HypergridTheme.goldBright,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.9,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
 
-              // Banner central superior de alertas (WARNING / SPELL CARD / BONUS)
+              // Banner central superior de alertas (WARNING / SPELL CARD / PODER / BOMBA)
               if (hud.bannerText != null &&
                   hud.playState == GamePlayState.playing)
                 Positioned(
-                  top: 118,
+                  top: 132,
                   left: 20,
                   right: 20,
                   child: IgnorePointer(
@@ -177,13 +281,13 @@ class GameHudOverlay extends StatelessWidget {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xD8150714),
+                          color: const Color(0xCC150714),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: hud.bossWarningActive
                                 ? HypergridTheme.crimsonGlow
                                 : HypergridTheme.gold,
-                            width: 1.4,
+                            width: 1.3,
                           ),
                         ),
                         child: Text(
@@ -194,17 +298,15 @@ class GameHudOverlay extends StatelessWidget {
                             color: hud.bossWarningActive
                                 ? const Color(0xFFFF6B81)
                                 : HypergridTheme.parchment,
-                            fontSize: 13,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 1.1,
+                            letterSpacing: 1.0,
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-
-              // Sin botones inferiores: FOCUS y BOMB se controlan por gestos multitouch (MNT-05)
             ],
           ),
         );
@@ -212,9 +314,16 @@ class GameHudOverlay extends StatelessWidget {
     );
   }
 
-  static String _formatScore(int score) {
-    final s = score.toString().padLeft(7, '0');
-    return s;
+  static String _formatScoreCommas(int score) {
+    final s = score.toString().padLeft(8, '0');
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) {
+        buf.write(',');
+      }
+      buf.write(s[i]);
+    }
+    return buf.toString();
   }
 }
 
@@ -231,144 +340,158 @@ class _BossHeaderBar extends StatelessWidget {
     final fill = hud.bossHpRatio.clamp(0.0, 1.0);
 
     return IgnorePointer(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: const Color(0xCC140815),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: hud.bossRefilling
-                ? HypergridTheme.goldBright
-                : HypergridTheme.gold.withValues(alpha: 0.65),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    hud.bossName,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'serif',
-                      color: HypergridTheme.parchment,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.0,
-                    ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'JEFE: ${hud.bossName}',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'serif',
+                    color: HypergridTheme.parchment,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.9,
+                    shadows: [
+                      Shadow(
+                        color: Colors.black,
+                        blurRadius: 8,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
                   ),
                 ),
-                if (hud.bossRefilling) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 1,
-                    ),
-                    margin: const EdgeInsets.only(right: 6),
-                    decoration: BoxDecoration(
-                      color: HypergridTheme.gold.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: HypergridTheme.goldBright,
-                        width: 0.8,
-                      ),
-                    ),
-                    child: const Text(
-                      'RECARGANDO',
-                      style: TextStyle(
-                        color: HypergridTheme.goldBright,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.6,
-                      ),
+              ),
+              if (hud.bossRefilling) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: HypergridTheme.gold.withValues(alpha: 0.28),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: HypergridTheme.goldBright,
+                      width: 0.8,
                     ),
                   ),
-                ] else if (hud.bossIsSpellCard) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 1,
+                  child: const Text(
+                    'RECARGANDO',
+                    style: TextStyle(
+                      color: HypergridTheme.goldBright,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.6,
                     ),
-                    margin: const EdgeInsets.only(right: 6),
-                    decoration: BoxDecoration(
-                      color: HypergridTheme.crimson.withValues(alpha: 0.28),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: HypergridTheme.crimsonGlow,
-                        width: 0.8,
-                      ),
-                    ),
-                    child: const Text(
-                      'SPELL',
-                      style: TextStyle(
-                        color: Color(0xFFFF9EB5),
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                  ),
-                ],
-                Text(
-                  '${hud.bossTimerSec.ceil()}s',
-                  style: TextStyle(
-                    color: hud.bossTimerSec <= 10
-                        ? HypergridTheme.crimsonGlow
-                        : HypergridTheme.goldBright,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 6),
-            // Barra única de la fase actual (Opción 2: se vacía y se rellena al cambiar de fase)
-            Container(
-              height: 10,
-              decoration: BoxDecoration(
-                color: Colors.white12,
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(
-                  color: hud.bossRefilling
-                      ? HypergridTheme.goldBright
-                      : HypergridTheme.gold.withValues(alpha: 0.45),
-                  width: 0.9,
+              Text(
+                '${hud.bossTimerSec.ceil()}s',
+                style: TextStyle(
+                  fontFamily: 'serif',
+                  color: hud.bossTimerSec <= 10
+                      ? HypergridTheme.crimsonGlow
+                      : HypergridTheme.goldBright,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  shadows: const [
+                    Shadow(color: Colors.black, blurRadius: 6),
+                  ],
                 ),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: fill,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            barColor.withValues(alpha: 0.88),
-                            hud.bossRefilling
-                                ? HypergridTheme.goldBright
-                                : HypergridTheme.gold,
-                          ],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: barColor.withValues(alpha: 0.5),
-                            blurRadius: 6,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          // Barra única con marco dorado y puntas de diamante (Opción 2 sin /6)
+          SizedBox(
+            height: 14,
+            child: CustomPaint(
+              painter: _DiamondBossBarPainter(
+                fillRatio: fill,
+                barColor: barColor,
+                refilling: hud.bossRefilling,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+  }
+}
+
+class _DiamondBossBarPainter extends CustomPainter {
+  const _DiamondBossBarPainter({
+    required this.fillRatio,
+    required this.barColor,
+    required this.refilling,
+  });
+
+  final double fillRatio;
+  final Color barColor;
+  final bool refilling;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const capRadius = 5.5;
+    final leftX = capRadius;
+    final rightX = size.width - capRadius;
+    final trackRect = Rect.fromLTRB(leftX, 3.0, rightX, size.height - 3.0);
+
+    // Pista oscura
+    canvas.drawRect(trackRect, Paint()..color = const Color(0xAA120612));
+
+    // Relleno degradado carmesí-dorado
+    final fillW = trackRect.width * fillRatio.clamp(0.0, 1.0);
+    if (fillW > 0.5) {
+      final fillRect = Rect.fromLTWH(
+        trackRect.left,
+        trackRect.top,
+        fillW,
+        trackRect.height,
+      );
+      final fillPaint = Paint()
+        ..shader = LinearGradient(
+          colors: [
+            barColor,
+            refilling ? HypergridTheme.goldBright : HypergridTheme.gold,
+          ],
+        ).createShader(fillRect);
+      canvas.drawRect(fillRect, fillPaint);
+    }
+
+    // Marco dorado fino
+    final borderPaint = Paint()
+      ..color = refilling ? HypergridTheme.goldBright : HypergridTheme.gold
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    canvas.drawRect(trackRect, borderPaint);
+
+    // Puntas de diamante doradas en ambos extremos (como el mockup)
+    final diamondFill = Paint()..color = HypergridTheme.goldBright;
+    final cy = size.height * 0.5;
+    for (final cx in [leftX, rightX]) {
+      final dPath = Path()
+        ..moveTo(cx, cy - capRadius)
+        ..lineTo(cx + capRadius, cy)
+        ..lineTo(cx, cy + capRadius)
+        ..lineTo(cx - capRadius, cy)
+        ..close();
+      canvas.drawPath(dPath, diamondFill);
+      canvas.drawPath(dPath, borderPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DiamondBossBarPainter oldDelegate) {
+    return oldDelegate.fillRatio != fillRatio ||
+        oldDelegate.barColor != barColor ||
+        oldDelegate.refilling != refilling;
   }
 }
 
@@ -381,61 +504,44 @@ class _WaveHeaderBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: const Color(0xCC140815),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: HypergridTheme.gold.withValues(alpha: 0.45),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${hud.sectorName} · ${hud.stageTitle}',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'serif',
-                      color: HypergridTheme.parchment,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-                Text(
-                  hud.difficulty.label.toUpperCase(),
-                  style: TextStyle(
-                    color: themeColor,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${hud.sectorName} · ${hud.stageTitle}',
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: 'serif',
+              color: HypergridTheme.parchment,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+              shadows: [
+                Shadow(
+                  color: Colors.black,
+                  blurRadius: 8,
+                  offset: Offset(0, 1),
                 ),
               ],
             ),
-            const SizedBox(height: 5),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: hud.waveProgress,
-                minHeight: 4,
-                backgroundColor: Colors.white12,
-                valueColor: AlwaysStoppedAnimation<Color>(themeColor),
-              ),
+          ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: hud.waveProgress,
+              minHeight: 4,
+              backgroundColor: const Color(0x77160816),
+              valueColor: AlwaysStoppedAnimation<Color>(themeColor),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Medallón de pausa Opción A: esquina superior derecha 46×46 laca+oro con respuesta multitouch.
+/// Medallón de pausa Opción A integrado en esquina superior derecha (`46×46`).
 class _PauseButton extends StatelessWidget {
   const _PauseButton({required this.accentColor, required this.onTap});
 
@@ -454,23 +560,23 @@ class _PauseButton extends StatelessWidget {
           width: 46,
           height: 46,
           decoration: BoxDecoration(
-            color: const Color(0xDD1A0A18),
+            color: const Color(0xBB1A0A18),
             borderRadius: BorderRadius.circular(11),
             border: Border.all(
               color: HypergridTheme.gold,
-              width: 1.6,
+              width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: accentColor.withValues(alpha: 0.30),
-                blurRadius: 10,
+                color: accentColor.withValues(alpha: 0.25),
+                blurRadius: 8,
               ),
             ],
           ),
           child: const Icon(
             Icons.pause_rounded,
             color: HypergridTheme.goldBright,
-            size: 26,
+            size: 25,
           ),
         ),
       ),
@@ -498,62 +604,17 @@ class _ResourcePips extends StatelessWidget {
       children: List.generate(maxCount, (i) {
         final filled = i < count;
         return Padding(
-          padding: const EdgeInsets.only(right: 2),
+          padding: const EdgeInsets.only(right: 1.5),
           child: Icon(
             icon,
-            size: 16,
+            size: 14,
             color: filled ? color : Colors.white24,
+            shadows: const [
+              Shadow(color: Colors.black, blurRadius: 4),
+            ],
           ),
         );
       }),
-    );
-  }
-}
-
-class _MetricBadge extends StatelessWidget {
-  const _MetricBadge({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: const Color(0xCC140815),
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(
-          color: HypergridTheme.gold.withValues(alpha: 0.30),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$label ',
-            style: TextStyle(
-              color: color.withValues(alpha: 0.78),
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

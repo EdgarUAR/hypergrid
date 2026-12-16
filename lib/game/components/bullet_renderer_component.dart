@@ -7,11 +7,11 @@ import 'package:flame/components.dart';
 import '../../domain/engine/bullet_pool.dart';
 import '../../domain/models/stage_models.dart';
 
-/// Renderizado GPU en lote mediante `canvas.drawRawAtlas` (corrige BUG-02).
+/// Renderizado GPU en lote mediante `canvas.drawRawAtlas` (corrige BUG-02, ampliado MNT-07).
 ///
-/// Pre-hornea una sola vez las 7 geometrías neón (6 formas enemigas + disparo del jugador)
-/// en un atlas `ui.Image` offscreen (fila 0 = cuerpo/halo tintable, fila 1 = núcleo blanco).
-/// Dibuja hasta 800 proyectiles enemigos + 120 del jugador en solo 2 llamadas GPU por cuadro.
+/// Pre-hornea una sola vez 8 geometrías estilo Touhou (6 formas enemigas + ofuda dorado + cristal celeste)
+/// en un atlas `ui.Image` offscreen de 512×128 (fila 0 = halo tintable, fila 1 = núcleo blanco).
+/// Dibuja todos los proyectiles activos en solo 2 llamadas GPU por cuadro a 60 FPS.
 class BulletRendererComponent extends Component {
   BulletRendererComponent({
     required this.playerBullets,
@@ -35,7 +35,8 @@ class BulletRendererComponent extends Component {
 
   static const double _tileSize = 64.0;
   static const double _halfTile = _tileSize * 0.5;
-  static const int _playerCol = 6;
+  static const int _playerOfudaCol = 6;
+  static const int _playerCrystalCol = 7;
 
   final BulletPool playerBullets;
   final BulletPool enemyBullets;
@@ -73,17 +74,21 @@ class BulletRendererComponent extends Component {
     int outerCount = 0;
     int coreCount = 0;
 
-    // 1) Proyectiles del jugador (talismanes dorado espiritual semitransparentes)
+    // 1) Proyectiles del jugador (ofudas dorados y cristales celestes semitransparentes)
     if (playerBullets.activeCount > 0) {
       final pSlots = playerBullets.slots;
-      const srcL = _playerCol * _tileSize;
-      const srcR = srcL + _tileSize;
-      const scale = 14.0 / 34.0;
+      const scale = 15.0 / 34.0;
 
       for (int i = 0; i < playerBullets.capacity; i++) {
         final b = pSlots[i];
         if (!b.active) continue;
         if (outerCount >= _maxTotal) break;
+
+        final isCrystal = b.shape == BulletShape.diamond;
+        final col = isCrystal ? _playerCrystalCol : _playerOfudaCol;
+        final srcL = col * _tileSize;
+        final srcR = srcL + _tileSize;
+        final tint = isCrystal ? 0xAA7DD3FC : 0xAAFFD584;
 
         final tx = b.x - _halfTile * scale;
         final ty = b.y - _halfTile * scale;
@@ -97,7 +102,7 @@ class BulletRendererComponent extends Component {
         _outerRects[o4 + 1] = 0.0;
         _outerRects[o4 + 2] = srcR;
         _outerRects[o4 + 3] = _tileSize;
-        _outerColors[outerCount] = 0x88FFD584;
+        _outerColors[outerCount] = tint;
         outerCount++;
 
         final c4 = coreCount * 4;
@@ -113,7 +118,7 @@ class BulletRendererComponent extends Component {
       }
     }
 
-    // 2) Proyectiles enemigos (núcleo blanco + halo neón tintado, cero trigonometría)
+    // 2) Proyectiles enemigos (núcleo blanco + doble halo Touhou tintado)
     if (enemyBullets.activeCount > 0) {
       final eSlots = enemyBullets.slots;
 
@@ -193,7 +198,7 @@ class BulletRendererComponent extends Component {
   }
 
   static Future<ui.Image> _bakeBulletAtlas() {
-    const cols = 7;
+    const cols = 8;
     const width = cols * 64;
     const height = 128;
 
@@ -204,10 +209,10 @@ class BulletRendererComponent extends Component {
     );
 
     final glowPaint = ui.Paint()
-      ..color = const ui.Color(0x66FFFFFF)
-      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 5.0);
+      ..color = const ui.Color(0x88FFFFFF)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 6.0);
     final glowStrokePaint = ui.Paint()
-      ..color = const ui.Color(0x66FFFFFF)
+      ..color = const ui.Color(0x77FFFFFF)
       ..style = ui.PaintingStyle.stroke
       ..strokeWidth = 9.0
       ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 5.0);
@@ -224,18 +229,18 @@ class BulletRendererComponent extends Component {
     final coreStrokePaint = ui.Paint()
       ..color = const ui.Color(0xFFFFFFFF)
       ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = 2.6;
+      ..strokeWidth = 2.8;
 
     ui.Offset centerOf(int col, int row) =>
         ui.Offset(col * _tileSize + _halfTile, row * _tileSize + _halfTile);
 
-    // Col 0: ORB
+    // Col 0: ORB (esfera luminosa Touhou con doble halo)
     final orbOut = centerOf(BulletShape.orb.index, 0);
-    canvas.drawCircle(orbOut, 21, glowPaint);
-    canvas.drawCircle(orbOut, 16, solidPaint);
-    canvas.drawCircle(centerOf(BulletShape.orb.index, 1), 9.2, corePaint);
+    canvas.drawCircle(orbOut, 22, glowPaint);
+    canvas.drawCircle(orbOut, 16.5, solidPaint);
+    canvas.drawCircle(centerOf(BulletShape.orb.index, 1), 10.2, corePaint);
 
-    // Col 1: NEEDLE (orientado a +X)
+    // Col 1: NEEDLE (kunai / aguja orientada a +X)
     final needleOut = centerOf(BulletShape.needle.index, 0);
     final needlePath = ui.Path()
       ..moveTo(needleOut.dx + 26, needleOut.dy)
@@ -251,32 +256,32 @@ class BulletRendererComponent extends Component {
       corePaint,
     );
 
-    // Col 2: DIAMOND
+    // Col 2: DIAMOND (cristal facetado Touhou)
     final diaOut = centerOf(BulletShape.diamond.index, 0);
     final diaPath = ui.Path()
-      ..moveTo(diaOut.dx, diaOut.dy - 21)
-      ..lineTo(diaOut.dx + 16, diaOut.dy)
-      ..lineTo(diaOut.dx, diaOut.dy + 21)
-      ..lineTo(diaOut.dx - 16, diaOut.dy)
+      ..moveTo(diaOut.dx, diaOut.dy - 22)
+      ..lineTo(diaOut.dx + 15.5, diaOut.dy)
+      ..lineTo(diaOut.dx, diaOut.dy + 22)
+      ..lineTo(diaOut.dx - 15.5, diaOut.dy)
       ..close();
     canvas.drawPath(diaPath, glowPaint);
     canvas.drawPath(diaPath, solidPaint);
     final diaCore = centerOf(BulletShape.diamond.index, 1);
     final diaCorePath = ui.Path()
-      ..moveTo(diaCore.dx, diaCore.dy - 11.5)
+      ..moveTo(diaCore.dx, diaCore.dy - 12.0)
       ..lineTo(diaCore.dx + 8.5, diaCore.dy)
-      ..lineTo(diaCore.dx, diaCore.dy + 11.5)
+      ..lineTo(diaCore.dx, diaCore.dy + 12.0)
       ..lineTo(diaCore.dx - 8.5, diaCore.dy)
       ..close();
     canvas.drawPath(diaCorePath, corePaint);
 
-    // Col 3: RING
+    // Col 3: RING (aro sagrado luminoso)
     final ringOut = centerOf(BulletShape.ring.index, 0);
     canvas.drawCircle(ringOut, 16, glowStrokePaint);
     canvas.drawCircle(ringOut, 15.5, strokePaint);
     canvas.drawCircle(centerOf(BulletShape.ring.index, 1), 15.5, coreStrokePaint);
 
-    // Col 4: SHARD (estrella Touhou luminosa de 5 puntas orientada)
+    // Col 4: SHARD (estrella Touhou luminosa de 5 puntas)
     final shardOut = centerOf(BulletShape.shard.index, 0);
     final shardPath = ui.Path();
     for (int i = 0; i < 10; i++) {
@@ -326,16 +331,16 @@ class BulletRendererComponent extends Component {
       corePaint,
     );
 
-    // Col 6: PLAYER BOLT (talismán ofuda espiritual)
-    final pOut = centerOf(_playerCol, 0);
+    // Col 6: PLAYER OFUDA (talismán dorado hacia arriba)
+    final pOut = centerOf(_playerOfudaCol, 0);
     canvas.drawRRect(
       ui.RRect.fromRectAndRadius(
         ui.Rect.fromCenter(center: pOut, width: 15, height: 42),
-        const ui.Radius.circular(4),
+        const ui.Radius.circular(3.5),
       ),
       solidPaint,
     );
-    final pCore = centerOf(_playerCol, 1);
+    final pCore = centerOf(_playerOfudaCol, 1);
     canvas.drawRRect(
       ui.RRect.fromRectAndRadius(
         ui.Rect.fromCenter(center: pCore, width: 7, height: 30),
@@ -343,6 +348,24 @@ class BulletRendererComponent extends Component {
       ),
       ui.Paint()..color = const ui.Color(0xAAFFFFFF),
     );
+
+    // Col 7: PLAYER CRYSTAL (cristal celeste vertical)
+    final cOut = centerOf(_playerCrystalCol, 0);
+    final cPath = ui.Path()
+      ..moveTo(cOut.dx, cOut.dy - 22)
+      ..lineTo(cOut.dx + 9.5, cOut.dy)
+      ..lineTo(cOut.dx, cOut.dy + 20)
+      ..lineTo(cOut.dx - 9.5, cOut.dy)
+      ..close();
+    canvas.drawPath(cPath, solidPaint);
+    final cCore = centerOf(_playerCrystalCol, 1);
+    final cCorePath = ui.Path()
+      ..moveTo(cCore.dx, cCore.dy - 14)
+      ..lineTo(cCore.dx + 4.8, cCore.dy)
+      ..lineTo(cCore.dx, cCore.dy + 12)
+      ..lineTo(cCore.dx - 4.8, cCore.dy)
+      ..close();
+    canvas.drawPath(cCorePath, ui.Paint()..color = const ui.Color(0xBBFFFFFF));
 
     final picture = recorder.endRecording();
     final imageFuture = picture.toImage(width, height);
