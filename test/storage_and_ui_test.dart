@@ -64,7 +64,7 @@ void main() {
 
   group('UI principal y navegación', () {
     testWidgets(
-        'Renderiza menú Crimson Shrine en español, cambia dificultad D-02 y abre escenarios',
+        'Renderiza menú Crimson Shrine limpio, abre dificultad tras INICIAR y navega a escenarios',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -83,15 +83,25 @@ void main() {
       expect(find.text('PUNTAJES'), findsOneWidget);
       expect(find.text('AJUSTES'), findsOneWidget);
       expect(find.text('SALIR'), findsOneWidget);
-      expect(find.text('Capacidad: 500 balas'), findsOneWidget);
+      expect(find.text('DIFICULTAD'), findsNothing);
 
-      await tester.tap(find.text('DIFÍCIL'));
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Capacidad: 800 balas'), findsOneWidget);
+      // Al tocar INICIAR abre el submenú dedicado de dificultad (Opción A, MNT-09)
+      await tester.tap(find.text('INICIAR'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
 
-      await tester.tap(find.text('FÁCIL'));
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Capacidad: 300 balas'), findsOneWidget);
+      expect(find.text('ELIGE TU DIFICULTAD'), findsOneWidget);
+      expect(find.text('FÁCIL'), findsOneWidget);
+      expect(find.text('NORMAL'), findsOneWidget);
+      expect(find.text('DIFÍCIL'), findsOneWidget);
+      expect(find.textContaining('300 balas'), findsOneWidget);
+      expect(find.textContaining('500 balas'), findsOneWidget);
+      expect(find.textContaining('800 balas'), findsOneWidget);
+
+      // Regresar al menú y abrir ESCENARIOS
+      await tester.pageBack();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
 
       await tester.tap(find.text('ESCENARIOS'));
       await tester.pump(const Duration(milliseconds: 400));

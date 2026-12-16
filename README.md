@@ -21,7 +21,7 @@ Videojuego móvil 2D del género *bullet hell* (*danmaku* estilo Touhou) desarro
 - `lib/app/`: arranque, tema *Crimson Shrine* y aplicación raíz.
 - `lib/domain/`: lógica pura Dart (modelos, `BulletPool`, colisiones, puntuación, `PatternRunner` y catálogo de 6 escenarios místicos).
 - `lib/game/`: motor Flame (`HypergridGame`), renderizado en lote de balas (`drawRawAtlas`), partículas, fondo del santuario nocturno, espíritu jugador, oleadas y jefes con *mahoujin*.
-- `lib/ui/`: menú principal ilustrado, selector de escenario/dificultad, puntajes máximos, ajustes, pantalla de juego, HUD y overlays.
+- `lib/ui/`: menú principal ilustrado, pantalla dedicada de selección de dificultad tras `INICIAR` (campaña desde Acto I), selector de escenario/dificultad, puntajes máximos, ajustes, pantalla de juego, HUD y overlays.
 - `assets/images/`: ilustración limpia del menú (`menu_shrine_bg.jpg`), 6 fondos de acto (`stages/stage_1..6_bg.jpg`) y 7 sprites PNG transparentes (`sprites/player_miko.png`, `sprites/boss_1..6.png`).
 - `lib/services/`: persistencia local (`StorageService`) y audio con limitación de frecuencia (`AudioService`).
 - `tool/generate_audio.dart`: generador reproducible de los archivos WAV locales en `assets/audio/`.

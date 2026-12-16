@@ -7,7 +7,7 @@ import '../../app/theme.dart';
 import '../../domain/models/difficulty.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
-import 'game_screen.dart';
+import 'difficulty_select_screen.dart';
 import 'high_scores_screen.dart';
 import 'settings_screen.dart';
 import 'stage_select_screen.dart';
@@ -29,7 +29,7 @@ class MainMenuScreen extends StatefulWidget {
 
 class _MainMenuScreenState extends State<MainMenuScreen>
     with SingleTickerProviderStateMixin {
-  Difficulty _selectedDifficulty = Difficulty.normal;
+  Difficulty _lastDifficulty = Difficulty.normal;
   int _focusedIndex = 0;
   late final AnimationController _ambientController;
 
@@ -66,11 +66,6 @@ class _MainMenuScreenState extends State<MainMenuScreen>
 
   @override
   Widget build(BuildContext context) {
-    final save = widget.storageService.data;
-    final unlocked = save.unlockedStageMax;
-    final defeatedCount =
-        save.defeatedBosses[_selectedDifficulty]?.length ?? 0;
-
     return Scaffold(
       backgroundColor: HypergridTheme.bg,
       body: Stack(
@@ -242,153 +237,21 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 18),
-
-                            // Selector compacto de dificultad (RF-02, D-02)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: HypergridTheme.surface
-                                    .withValues(alpha: 0.80),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: HypergridTheme.gold
-                                      .withValues(alpha: 0.45),
-                                  width: 1.1,
-                                ),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x66000000),
-                                    blurRadius: 12,
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      const Text(
-                                        'DIFICULTAD',
-                                        style: TextStyle(
-                                          fontFamily: 'serif',
-                                          color: HypergridTheme.textMuted,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 1.3,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Capacidad: ${_selectedDifficulty.enemyBulletPoolCapacity} balas',
-                                        style: const TextStyle(
-                                          color: HypergridTheme.goldBright,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    children: Difficulty.values.map((d) {
-                                      final selected = d == _selectedDifficulty;
-                                      final accent = switch (d) {
-                                        Difficulty.easy =>
-                                          HypergridTheme.emerald,
-                                        Difficulty.normal =>
-                                          HypergridTheme.gold,
-                                        Difficulty.hard =>
-                                          HypergridTheme.crimsonGlow,
-                                      };
-                                      return Expanded(
-                                        child: Padding(
-                                          padding: EdgeInsets.only(
-                                            right:
-                                                d == Difficulty.hard ? 0 : 8,
-                                          ),
-                                          child: GestureDetector(
-                                            onTap: () => setState(
-                                              () => _selectedDifficulty = d,
-                                            ),
-                                            child: AnimatedContainer(
-                                              duration: const Duration(
-                                                milliseconds: 140,
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                vertical: 8,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: selected
-                                                    ? accent.withValues(
-                                                        alpha: 0.24,
-                                                      )
-                                                    : const Color(0xAA0C060E),
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                border: Border.all(
-                                                  color: selected
-                                                      ? accent
-                                                      : HypergridTheme.gold
-                                                          .withValues(
-                                                          alpha: 0.20,
-                                                        ),
-                                                  width: selected ? 1.6 : 1.0,
-                                                ),
-                                              ),
-                                              child: Text(
-                                                d.label.toUpperCase(),
-                                                textAlign: TextAlign.center,
-                                                style: TextStyle(
-                                                  fontFamily: 'serif',
-                                                  color: selected
-                                                      ? HypergridTheme.parchment
-                                                      : HypergridTheme
-                                                          .textMuted,
-                                                  fontSize: 11.5,
-                                                  fontWeight: FontWeight.w900,
-                                                  letterSpacing: 0.9,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    }).toList(),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    '${_selectedDifficulty.description} · Jefes derrotados: $defeatedCount/6',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: HypergridTheme.textMuted,
-                                      fontSize: 10.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            const SizedBox(height: 18),
+                            const Spacer(flex: 3),
 
                             // Lista principal estilo Touhou en español con cursor Yin-Yang llameante
                             _ShrineMenuEntry(
                               label: 'INICIAR',
-                              trailingTag: 'Acto $unlocked/6',
                               active: _focusedIndex == 0,
                               animation: _ambientController,
                               onTap: () => _openAndRefresh(
                                 0,
-                                GameScreen(
-                                  stageNumber: unlocked,
-                                  difficulty: _selectedDifficulty,
+                                DifficultySelectScreen(
+                                  initialDifficulty: _lastDifficulty,
                                   storageService: widget.storageService,
                                   audioService: widget.audioService,
+                                  onDifficultySelected: (d) =>
+                                      _lastDifficulty = d,
                                 ),
                               ),
                             ),
@@ -399,7 +262,7 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                               onTap: () => _openAndRefresh(
                                 1,
                                 StageSelectScreen(
-                                  initialDifficulty: _selectedDifficulty,
+                                  initialDifficulty: _lastDifficulty,
                                   storageService: widget.storageService,
                                   audioService: widget.audioService,
                                 ),
@@ -493,11 +356,9 @@ class _ShrineMenuEntry extends StatelessWidget {
     required this.active,
     required this.animation,
     required this.onTap,
-    this.trailingTag,
   });
 
   final String label;
-  final String? trailingTag;
   final bool active;
   final Animation<double> animation;
   final VoidCallback onTap;
@@ -572,31 +433,6 @@ class _ShrineMenuEntry extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (trailingTag != null) ...[
-                  const SizedBox(width: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0x991C0B18),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: HypergridTheme.gold.withValues(alpha: 0.55),
-                        width: 0.9,
-                      ),
-                    ),
-                    child: Text(
-                      trailingTag!,
-                      style: const TextStyle(
-                        color: HypergridTheme.goldBright,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
