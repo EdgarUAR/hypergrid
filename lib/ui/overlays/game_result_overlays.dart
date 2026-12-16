@@ -50,6 +50,7 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
 
     final isPaused = hud.playState == GamePlayState.paused;
     final inSettingsSubmenu = isPaused && _showingSettings;
+    final isArcade = hud.isArcade;
 
     final (title, subtitle, accent) = inSettingsSubmenu
         ? (
@@ -64,18 +65,24 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                 HypergridTheme.gold,
               ),
             GamePlayState.stageClear => (
-                'ESCENARIO COMPLETADO',
-                '${hud.bossName} derrotado',
+                isArcade ? 'ACTO COMPLETADO' : 'ESCENARIO COMPLETADO',
+                isArcade
+                    ? '${hud.bossName} derrotado · Recursos conservados'
+                    : '${hud.bossName} derrotado',
                 HypergridTheme.emerald,
               ),
             GamePlayState.finalVictory => (
-                'HYPERGRID LIBERADO',
-                'Has derrotado a ${hud.bossName} y purificado los 6 santuarios',
+                isArcade ? '¡ARCADE 1CC COMPLETADO!' : 'HYPERGRID LIBERADO',
+                isArcade
+                    ? 'Purificaste los 6 santuarios en una sola corrida'
+                    : 'Has derrotado a ${hud.bossName} y purificado los 6 santuarios',
                 HypergridTheme.goldBright,
               ),
             GamePlayState.gameOver => (
-                'GAME OVER',
-                'Sin vidas restantes en ${hud.sectorName}',
+                isArcade ? 'FIN DE CORRIDA ARCADE' : 'GAME OVER',
+                isArcade
+                    ? 'Caíste en ${hud.sectorName} · Sin créditos'
+                    : 'Sin vidas restantes en ${hud.sectorName}',
                 HypergridTheme.danger,
               ),
             GamePlayState.playing => ('', '', HypergridTheme.gold),
@@ -171,11 +178,16 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                     onPressed: () => setState(() => _showingSettings = false),
                   ),
                 ] else ...[
-                  if (isPaused)
+                  if (isPaused) ...[
+                    _StatRow(
+                      'Modo',
+                      isArcade ? 'Arcade (Sin créditos)' : 'Campaña',
+                    ),
                     _StatRow(
                       'Tramo actual',
                       hud.bossActive ? 'Jefe: ${hud.bossName}' : 'Oleadas',
                     ),
+                  ],
                   _StatRow('Dificultad', hud.difficulty.label),
                   if (isPaused)
                     _StatRow('Vidas / Bombas', '${hud.lives} / ${hud.bombs}'),
@@ -184,7 +196,9 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                   if (!isPaused)
                     _StatRow(
                       'Spell Cards capturadas',
-                      '${hud.spellCardsCaptured}/3',
+                      isArcade
+                          ? '${hud.spellCardsCaptured}/18'
+                          : '${hud.spellCardsCaptured}/3',
                     ),
                   if (hud.isNewHighScore && !isPaused) ...[
                     const SizedBox(height: 8),
@@ -226,7 +240,9 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                   ],
                   if (hud.playState == GamePlayState.stageClear)
                     _OverlayButton(
-                      label: 'SIGUIENTE ESCENARIO (${hud.stageNumber + 1}/6)',
+                      label: isArcade
+                          ? 'CONTINUAR AL ACTO ${hud.stageNumber + 1}/6'
+                          : 'SIGUIENTE ESCENARIO (${hud.stageNumber + 1}/6)',
                       color: HypergridTheme.emerald,
                       filled: true,
                       onPressed: widget.onNextStage,
@@ -234,7 +250,13 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                   if (hud.playState != GamePlayState.stageClear) ...[
                     if (isPaused) const SizedBox(height: 10),
                     _OverlayButton(
-                      label: 'REINTENTAR ESCENARIO',
+                      label: isArcade
+                          ? (hud.playState == GamePlayState.finalVictory
+                              ? 'NUEVA CORRIDA ARCADE'
+                              : (isPaused
+                                  ? 'REINICIAR ARCADE'
+                                  : 'REINTENTAR ARCADE (ACTO I)'))
+                          : 'REINTENTAR ESCENARIO',
                       color: HypergridTheme.crimsonGlow,
                       filled: hud.playState == GamePlayState.gameOver,
                       onPressed: widget.onRestart,

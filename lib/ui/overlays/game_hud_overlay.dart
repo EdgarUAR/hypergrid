@@ -142,7 +142,7 @@ class GameHudOverlay extends StatelessWidget {
                                       icon: Icons.star_rounded,
                                       color: HypergridTheme.goldBright,
                                       count: hud.lives,
-                                      maxCount: 3,
+                                      maxCount: hud.lives > 3 ? hud.lives : 3,
                                     ),
                                   ],
                                 ),
@@ -168,7 +168,7 @@ class GameHudOverlay extends StatelessWidget {
                                       icon: Icons.auto_awesome,
                                       color: HypergridTheme.amber,
                                       count: hud.bombs,
-                                      maxCount: 3,
+                                      maxCount: hud.bombs > 3 ? hud.bombs : 3,
                                     ),
                                   ],
                                 ),
@@ -230,6 +230,34 @@ class GameHudOverlay extends StatelessWidget {
                                   ],
                                 ),
                               ),
+                              if (hud.isArcade) ...[
+                                const SizedBox(height: 3),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: HypergridTheme.gold
+                                        .withValues(alpha: 0.20),
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(
+                                      color: HypergridTheme.goldBright,
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'MODO ARCADE',
+                                    style: TextStyle(
+                                      fontFamily: 'serif',
+                                      color: HypergridTheme.goldBright,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               if (hud.isFocused) ...[
                                 const SizedBox(height: 3),
                                 Container(

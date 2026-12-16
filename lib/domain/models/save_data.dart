@@ -65,6 +65,43 @@ class SettingsData {
   }
 }
 
+/// Registro individual del Top local de Modo Arcade (MNT-13).
+class ArcadeScoreEntry {
+  const ArcadeScoreEntry({
+    required this.score,
+    required this.stageReached,
+    required this.cleared,
+    required this.spellCardsCaptured,
+  });
+
+  final int score;
+  final int stageReached;
+  final bool cleared;
+  final int spellCardsCaptured;
+
+  Map<String, dynamic> toJson() => {
+        'score': score,
+        'stageReached': stageReached,
+        'cleared': cleared,
+        'spellCardsCaptured': spellCardsCaptured,
+      };
+
+  static ArcadeScoreEntry? fromJson(Object? raw) {
+    if (raw is! Map<String, dynamic>) return null;
+    final scoreRaw = raw['score'];
+    if (scoreRaw is! num || scoreRaw < 0) return null;
+    final stageRaw = raw['stageReached'];
+    final clearedRaw = raw['cleared'];
+    final scRaw = raw['spellCardsCaptured'];
+    return ArcadeScoreEntry(
+      score: scoreRaw.toInt(),
+      stageReached: stageRaw is num ? stageRaw.toInt().clamp(1, 6) : 1,
+      cleared: clearedRaw is bool ? clearedRaw : false,
+      spellCardsCaptured: scRaw is num ? scRaw.toInt().clamp(0, 18) : 0,
+    );
+  }
+}
+
 /// Estado persistente local en el dispositivo (RF-19, RF-20, RN-09, D-06).
 class SaveData {
   SaveData({
@@ -72,6 +109,7 @@ class SaveData {
     required int unlockedStageMax,
     required Map<Difficulty, Set<int>> defeatedBosses,
     required Map<String, int> highScores,
+    Map<Difficulty, List<ArcadeScoreEntry>>? arcadeScores,
     this.settings = const SettingsData(),
   })  : unlockedStageMax = unlockedStageMax.clamp(1, totalStages),
         defeatedBosses = {
@@ -81,15 +119,24 @@ class SaveData {
                   .where((s) => s >= 1 && s <= totalStages),
             ),
         },
-        highScores = Map<String, int>.unmodifiable(highScores);
+        highScores = Map<String, int>.unmodifiable(highScores),
+        arcadeScores = {
+          for (final d in Difficulty.values)
+            d: List<ArcadeScoreEntry>.unmodifiable(
+              (arcadeScores?[d] ?? const <ArcadeScoreEntry>[])
+                  .take(maxArcadeEntries),
+            ),
+        };
 
   static const int currentSchemaVersion = 1;
   static const int totalStages = 6;
+  static const int maxArcadeEntries = 5;
 
   final int schemaVersion;
   final int unlockedStageMax;
   final Map<Difficulty, Set<int>> defeatedBosses;
   final Map<String, int> highScores;
+  final Map<Difficulty, List<ArcadeScoreEntry>> arcadeScores;
   final SettingsData settings;
 
   factory SaveData.defaults() {
@@ -99,6 +146,9 @@ class SaveData {
         for (final d in Difficulty.values) d: <int>{},
       },
       highScores: const {},
+      arcadeScores: {
+        for (final d in Difficulty.values) d: const <ArcadeScoreEntry>[],
+      },
       settings: const SettingsData(),
     );
   }
@@ -117,6 +167,17 @@ class SaveData {
 
   int highScoreFor(int stageNumber, Difficulty difficulty) =>
       highScores[scoreKey(stageNumber, difficulty)] ?? 0;
+
+  List<ArcadeScoreEntry> arcadeTopFor(Difficulty difficulty) =>
+      arcadeScores[difficulty] ?? const <ArcadeScoreEntry>[];
+
+  int bestArcadeScoreFor(Difficulty difficulty) {
+    final list = arcadeTopFor(difficulty);
+    return list.isEmpty ? 0 : list.first.score;
+  }
+
+  bool hasArcadeClear(Difficulty difficulty) =>
+      arcadeTopFor(difficulty).any((e) => e.cleared);
 
   /// Actualiza puntaje únicamente si supera el récord previo (RN-09).
   SaveData recordAttemptScore({
@@ -163,10 +224,42 @@ class SaveData {
     );
   }
 
+  /// Registra una corrida de Modo Arcade en el Top 5 local de la dificultad [difficulty] (MNT-13).
+  SaveData recordArcadeRun({
+    required Difficulty difficulty,
+    required int score,
+    required int stageReached,
+    required bool cleared,
+    required int spellCardsCaptured,
+  }) {
+    if (score <= 0 && !cleared) return this;
+    final entry = ArcadeScoreEntry(
+      score: score,
+      stageReached: stageReached.clamp(1, totalStages),
+      cleared: cleared,
+      spellCardsCaptured: spellCardsCaptured.clamp(0, 18),
+    );
+    final updatedList = List<ArcadeScoreEntry>.from(arcadeTopFor(difficulty))
+      ..add(entry)
+      ..sort((a, b) {
+        final byScore = b.score.compareTo(a.score);
+        if (byScore != 0) return byScore;
+        if (a.cleared != b.cleared) return a.cleared ? -1 : 1;
+        return b.stageReached.compareTo(a.stageReached);
+      });
+    final trimmed = updatedList.take(maxArcadeEntries).toList();
+    final nextArcade = {
+      for (final d in Difficulty.values)
+        d: d == difficulty ? trimmed : arcadeTopFor(d),
+    };
+    return copyWith(arcadeScores: nextArcade);
+  }
+
   SaveData copyWith({
     int? unlockedStageMax,
     Map<Difficulty, Set<int>>? defeatedBosses,
     Map<String, int>? highScores,
+    Map<Difficulty, List<ArcadeScoreEntry>>? arcadeScores,
     SettingsData? settings,
   }) {
     return SaveData(
@@ -174,6 +267,7 @@ class SaveData {
       unlockedStageMax: unlockedStageMax ?? this.unlockedStageMax,
       defeatedBosses: defeatedBosses ?? this.defeatedBosses,
       highScores: highScores ?? this.highScores,
+      arcadeScores: arcadeScores ?? this.arcadeScores,
       settings: settings ?? this.settings,
     );
   }
@@ -186,6 +280,10 @@ class SaveData {
             d.id: (defeatedBosses[d]!.toList()..sort()),
         },
         'highScores': highScores,
+        'arcadeScores': {
+          for (final d in Difficulty.values)
+            d.id: arcadeTopFor(d).map((e) => e.toJson()).toList(),
+        },
         'settings': settings.toJson(),
       };
 
@@ -228,11 +326,33 @@ class SaveData {
       }
     }
 
+    final arcadeMap = <Difficulty, List<ArcadeScoreEntry>>{
+      for (final d in Difficulty.values) d: <ArcadeScoreEntry>[],
+    };
+    final arcadeRaw = raw['arcadeScores'];
+    if (arcadeRaw is Map<String, dynamic>) {
+      for (final d in Difficulty.values) {
+        final list = arcadeRaw[d.id];
+        if (list is List) {
+          final parsed = <ArcadeScoreEntry>[];
+          for (final item in list) {
+            final entry = ArcadeScoreEntry.fromJson(item);
+            if (entry != null) {
+              parsed.add(entry);
+            }
+          }
+          parsed.sort((a, b) => b.score.compareTo(a.score));
+          arcadeMap[d] = parsed.take(maxArcadeEntries).toList();
+        }
+      }
+    }
+
     return SaveData(
       schemaVersion: currentSchemaVersion,
       unlockedStageMax: unlocked,
       defeatedBosses: defeatedMap,
       highScores: scores,
+      arcadeScores: arcadeMap,
       settings: SettingsData.fromJson(raw['settings']),
     );
   }

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../domain/models/difficulty.dart';
+import '../../domain/models/game_mode.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
 import 'difficulty_select_screen.dart';
@@ -238,7 +239,7 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                                 ],
                               ),
                             ),
-                            const Spacer(flex: 3),
+                            const Spacer(flex: 2),
 
                             // Lista principal estilo Touhou en español con cursor Yin-Yang llameante
                             _ShrineMenuEntry(
@@ -248,6 +249,23 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                               onTap: () => _openAndRefresh(
                                 0,
                                 DifficultySelectScreen(
+                                  mode: GameMode.campaign,
+                                  initialDifficulty: _lastDifficulty,
+                                  storageService: widget.storageService,
+                                  audioService: widget.audioService,
+                                  onDifficultySelected: (d) =>
+                                      _lastDifficulty = d,
+                                ),
+                              ),
+                            ),
+                            _ShrineMenuEntry(
+                              label: 'ARCADE',
+                              active: _focusedIndex == 1,
+                              animation: _ambientController,
+                              onTap: () => _openAndRefresh(
+                                1,
+                                DifficultySelectScreen(
+                                  mode: GameMode.arcade,
                                   initialDifficulty: _lastDifficulty,
                                   storageService: widget.storageService,
                                   audioService: widget.audioService,
@@ -258,10 +276,10 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                             ),
                             _ShrineMenuEntry(
                               label: 'ESCENARIOS',
-                              active: _focusedIndex == 1,
+                              active: _focusedIndex == 2,
                               animation: _ambientController,
                               onTap: () => _openAndRefresh(
-                                1,
+                                2,
                                 StageSelectScreen(
                                   initialDifficulty: _lastDifficulty,
                                   storageService: widget.storageService,
@@ -271,10 +289,10 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                             ),
                             _ShrineMenuEntry(
                               label: 'PUNTAJES',
-                              active: _focusedIndex == 2,
+                              active: _focusedIndex == 3,
                               animation: _ambientController,
                               onTap: () => _openAndRefresh(
-                                2,
+                                3,
                                 HighScoresScreen(
                                   storageService: widget.storageService,
                                 ),
@@ -282,10 +300,10 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                             ),
                             _ShrineMenuEntry(
                               label: 'AJUSTES',
-                              active: _focusedIndex == 3,
+                              active: _focusedIndex == 4,
                               animation: _ambientController,
                               onTap: () => _openAndRefresh(
-                                3,
+                                4,
                                 SettingsScreen(
                                   storageService: widget.storageService,
                                   audioService: widget.audioService,
@@ -294,7 +312,7 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                             ),
                             _ShrineMenuEntry(
                               label: 'SALIR',
-                              active: _focusedIndex == 4,
+                              active: _focusedIndex == 5,
                               animation: _ambientController,
                               onTap: _exitApp,
                             ),
@@ -375,7 +393,7 @@ class _ShrineMenuEntry extends StatelessWidget {
           splashColor: HypergridTheme.crimsonGlow.withValues(alpha: 0.25),
           onTap: onTap,
           child: Container(
-            height: 44,
+            height: 41,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: active
                 ? BoxDecoration(

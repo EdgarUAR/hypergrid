@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../domain/engine/arena_constants.dart';
 import '../../domain/models/difficulty.dart';
+import '../../domain/models/game_mode.dart';
 import '../../domain/models/save_data.dart';
 import '../../game/hud_snapshot.dart';
 import '../../game/hypergrid_game.dart';
@@ -23,12 +24,14 @@ class GameScreen extends StatefulWidget {
     super.key,
     required this.stageNumber,
     required this.difficulty,
+    this.mode = GameMode.campaign,
     required this.storageService,
     required this.audioService,
   });
 
   final int stageNumber;
   final Difficulty difficulty;
+  final GameMode mode;
   final StorageService storageService;
   final AudioService audioService;
 
@@ -41,6 +44,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   late int _currentStage;
   late HypergridGame _game;
+  ArcadeRunState? _arcadeState;
+  int _arcadeRunId = 0;
   final List<int> _activePointers = [];
   int _lastSecondFingerDownMs = 0;
 
@@ -49,6 +54,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _currentStage = widget.stageNumber;
+    if (widget.mode.isArcade) {
+      _arcadeState = const ArcadeRunState.initial();
+    }
     _game = _buildGame(_currentStage);
   }
 
@@ -56,6 +64,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     return HypergridGame(
       stageNumber: stageNum,
       difficulty: widget.difficulty,
+      mode: widget.mode,
+      initialArcadeState: widget.mode.isArcade ? _arcadeState : null,
       storageService: widget.storageService,
       audioService: widget.audioService,
     );
@@ -104,9 +114,27 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
     setState(() {
       _resetTouchState();
+      if (widget.mode.isArcade) {
+        _arcadeState = _game.exportArcadeRunState();
+      }
       _currentStage++;
       _game = _buildGame(_currentStage);
     });
+  }
+
+  void _restartCurrentMode() {
+    if (widget.mode.isArcade) {
+      setState(() {
+        _resetTouchState();
+        _arcadeRunId++;
+        _currentStage = 1;
+        _arcadeState = const ArcadeRunState.initial();
+        _game = _buildGame(1);
+      });
+      return;
+    }
+    _resetTouchState();
+    _game.restartStage();
   }
 
   void _handlePointerDown(PointerDownEvent event) {
@@ -189,7 +217,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   onPointerUp: (event) => _handlePointerUpOrCancel(event.pointer),
                   onPointerCancel: (event) => _handlePointerUpOrCancel(event.pointer),
                   child: GameWidget<HypergridGame>(
-                    key: ValueKey('stage_$_currentStage'),
+                    key: ValueKey('${widget.mode.name}_${_arcadeRunId}_stage_$_currentStage'),
                     game: _game,
                   ),
                 ),
@@ -209,10 +237,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       settings: widget.storageService.data.settings,
                       onSettingsChanged: _updateQuickSettings,
                       onResume: _game.resumeGame,
-                      onRestart: () {
-                        _resetTouchState();
-                        _game.restartStage();
-                      },
+                      onRestart: _restartCurrentMode,
                       onNextStage: _goToNextStage,
                       onExitToMenu: () => Navigator.of(context).pop(),
                     );

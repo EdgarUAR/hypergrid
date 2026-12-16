@@ -12,6 +12,7 @@ import '../domain/engine/pattern_runner.dart';
 import '../domain/engine/power_item_pool.dart';
 import '../domain/engine/score_system.dart';
 import '../domain/models/difficulty.dart';
+import '../domain/models/game_mode.dart';
 import '../domain/models/save_data.dart';
 import '../domain/models/stage_models.dart';
 import '../services/audio_service.dart';
@@ -32,6 +33,8 @@ class HypergridGame extends FlameGame {
     required this.difficulty,
     required this.storageService,
     required this.audioService,
+    this.mode = GameMode.campaign,
+    ArcadeRunState? initialArcadeState,
   })  : stage = StagesCatalog.byNumber(stageNumber),
         enemyBullets = BulletPool(
           capacity: difficulty.enemyBulletPoolCapacity,
@@ -39,11 +42,35 @@ class HypergridGame extends FlameGame {
         playerBullets = BulletPool(
           capacity: ArenaConstants.playerBulletPoolCapacity,
         ),
-        scoreSystem = ScoreSystem(difficulty: difficulty),
+        scoreSystem = ScoreSystem(
+          difficulty: difficulty,
+          initialScore: mode.isArcade ? (initialArcadeState?.score ?? 0) : 0,
+          initialGraze: mode.isArcade ? (initialArcadeState?.grazeCount ?? 0) : 0,
+          initialCombo: mode.isArcade ? (initialArcadeState?.comboCount ?? 0) : 0,
+          initialSpellCardsCaptured: mode.isArcade
+              ? (initialArcadeState?.spellCardsCaptured ?? 0)
+              : 0,
+        ),
+        _lives = mode.isArcade && initialArcadeState != null
+            ? initialArcadeState.lives.clamp(1, ArcadeRunState.maxLives)
+            : ArenaConstants.initialLives,
+        _bombs = mode.isArcade && initialArcadeState != null
+            ? initialArcadeState.bombs.clamp(0, ArcadeRunState.maxBombs)
+            : ArenaConstants.initialBombs,
+        _power = mode.isArcade && initialArcadeState != null
+            ? initialArcadeState.power
+                .clamp(ArenaConstants.minPower, ArenaConstants.maxPower)
+            : ArenaConstants.minPower,
+        _arcadeExtendIndex = mode.isArcade && initialArcadeState != null
+            ? initialArcadeState.nextExtendIndex
+                .clamp(0, ArcadeRunState.extendMilestones.length)
+            : 0,
         hudNotifier = ValueNotifier<HudSnapshot>(
           _initialHud(
             StagesCatalog.byNumber(stageNumber),
             difficulty,
+            mode: mode,
+            initialArcadeState: initialArcadeState,
           ),
         ),
         super(
@@ -57,6 +84,7 @@ class HypergridGame extends FlameGame {
   final Difficulty difficulty;
   final StorageService storageService;
   final AudioService audioService;
+  final GameMode mode;
 
   final StageDef stage;
   final BulletPool enemyBullets;
@@ -75,9 +103,11 @@ class HypergridGame extends FlameGame {
 
   // Estado de combate
   GamePlayState _playState = GamePlayState.playing;
-  int _lives = ArenaConstants.initialLives;
-  int _bombs = ArenaConstants.initialBombs;
-  double _power = ArenaConstants.minPower;
+  int _lives;
+  int _bombs;
+  double _power;
+  int _arcadeExtendIndex;
+  int _deathsInCurrentStage = 0;
   bool _isTouchingArena = false;
   double _fireCooldown = 0.0;
   double _bombActiveTimer = 0.0;
@@ -108,20 +138,62 @@ class HypergridGame extends FlameGame {
   double get power => _power;
   SettingsData get settings => storageService.data.settings;
 
-  static HudSnapshot _initialHud(StageDef stage, Difficulty difficulty) {
+  /// Exporta el estado acumulado para transferirlo al siguiente acto de Modo Arcade (MNT-13).
+  ArcadeRunState exportArcadeRunState() {
+    return ArcadeRunState(
+      lives: _lives,
+      bombs: _bombs,
+      power: _power,
+      score: scoreSystem.score,
+      grazeCount: scoreSystem.grazeCount,
+      comboCount: scoreSystem.comboCount,
+      spellCardsCaptured: scoreSystem.spellCardsCaptured,
+      nextExtendIndex: _arcadeExtendIndex,
+    );
+  }
+
+  static HudSnapshot _initialHud(
+    StageDef stage,
+    Difficulty difficulty, {
+    GameMode mode = GameMode.campaign,
+    ArcadeRunState? initialArcadeState,
+  }) {
+    final initScore =
+        mode.isArcade ? (initialArcadeState?.score ?? 0) : 0;
+    final initGraze =
+        mode.isArcade ? (initialArcadeState?.grazeCount ?? 0) : 0;
+    final initCombo =
+        mode.isArcade ? (initialArcadeState?.comboCount ?? 0) : 0;
+    final initPower = mode.isArcade && initialArcadeState != null
+        ? initialArcadeState.power
+            .clamp(ArenaConstants.minPower, ArenaConstants.maxPower)
+        : ArenaConstants.minPower;
+    final initLives = mode.isArcade && initialArcadeState != null
+        ? initialArcadeState.lives.clamp(1, ArcadeRunState.maxLives)
+        : ArenaConstants.initialLives;
+    final initBombs = mode.isArcade && initialArcadeState != null
+        ? initialArcadeState.bombs.clamp(0, ArcadeRunState.maxBombs)
+        : ArenaConstants.initialBombs;
+    final initSc = mode.isArcade
+        ? (initialArcadeState?.spellCardsCaptured ?? 0)
+        : 0;
+    final comboMult = (1.0 + initCombo * 0.05)
+        .clamp(1.0, ScoreSystem.maxComboMultiplier)
+        .toDouble();
+
     return HudSnapshot(
       stageNumber: stage.stageNumber,
       sectorName: stage.sectorName,
       stageTitle: stage.title,
       themeColorArgb: stage.themeColorArgb,
       difficulty: difficulty,
-      score: 0,
-      graze: 0,
-      comboCount: 0,
-      comboMultiplier: 1.0,
-      power: ArenaConstants.minPower,
-      lives: ArenaConstants.initialLives,
-      bombs: ArenaConstants.initialBombs,
+      score: initScore,
+      graze: initGraze,
+      comboCount: initCombo,
+      comboMultiplier: comboMult,
+      power: initPower,
+      lives: initLives,
+      bombs: initBombs,
       isFocused: false,
       bossActive: false,
       bossWarningActive: false,
@@ -138,9 +210,10 @@ class HypergridGame extends FlameGame {
       activeEnemyBullets: 0,
       enemyBulletCapacity: difficulty.enemyBulletPoolCapacity,
       playState: GamePlayState.playing,
-      spellCardsCaptured: 0,
+      spellCardsCaptured: initSc,
       isNewHighScore: false,
       waveProgress: 0.0,
+      mode: mode,
     );
   }
 
@@ -292,6 +365,8 @@ class HypergridGame extends FlameGame {
     _lives = ArenaConstants.initialLives;
     _bombs = ArenaConstants.initialBombs;
     _power = ArenaConstants.minPower;
+    _arcadeExtendIndex = 0;
+    _deathsInCurrentStage = 0;
     _isTouchingArena = false;
     _fireCooldown = 0.0;
     _bombActiveTimer = 0.0;
@@ -426,10 +501,33 @@ class HypergridGame extends FlameGame {
       _handlePlayerHit();
     }
 
+    _checkArcadeExtends();
+
     _hudSyncAccum += clampedDt;
     if (_hudSyncAccum >= 0.08) {
       _hudSyncAccum = 0.0;
       _pushHud();
+    }
+  }
+
+  /// Otorga vidas extra (1UP) o bomba extra al alcanzar hitos de puntaje en Modo Arcade (MNT-13).
+  void _checkArcadeExtends() {
+    if (!mode.isArcade) return;
+    while (_arcadeExtendIndex < ArcadeRunState.extendMilestones.length &&
+        scoreSystem.score >=
+            ArcadeRunState.extendMilestones[_arcadeExtendIndex]) {
+      _arcadeExtendIndex++;
+      if (_lives < ArcadeRunState.maxLives) {
+        _lives++;
+        _showBanner('¡VIDA EXTRA (1UP)!', duration: 2.2);
+        audioService.playSfx(SfxEffect.victory);
+        _pushHud(force: true);
+      } else if (_bombs < ArcadeRunState.maxBombs) {
+        _bombs++;
+        _showBanner('¡BOMBA EXTRA!', duration: 2.0);
+        audioService.playSfx(SfxEffect.phaseClear);
+        _pushHud(force: true);
+      }
     }
   }
 
@@ -688,6 +786,7 @@ class HypergridGame extends FlameGame {
 
   void _handlePlayerHit() {
     _lives--;
+    _deathsInCurrentStage++;
     _power = (_power - ArenaConstants.powerLossOnHit)
         .clamp(ArenaConstants.minPower, ArenaConstants.maxPower);
     _phaseCleanCapture = false;
@@ -728,17 +827,50 @@ class HypergridGame extends FlameGame {
     enemyBullets.clearAll();
     playerBullets.clearAll();
 
-    final prevBest = storageService.data.highScoreFor(stageNumber, difficulty);
-    _isNewHighScore = scoreSystem.score > prevBest;
-    storageService.recordStageClear(
-      stageNumber: stageNumber,
-      difficulty: difficulty,
-      score: scoreSystem.score,
-    );
+    if (mode.isArcade) {
+      final noMiss = _deathsInCurrentStage == 0;
+      scoreSystem.addArcadeStageClearBonus(
+        stageNumber: stageNumber,
+        noMiss: noMiss,
+      );
+      _checkArcadeExtends();
+      if (noMiss && stageNumber < SaveData.totalStages) {
+        if (_lives < ArcadeRunState.maxLives) {
+          _lives++;
+          _showBanner('ACTO LIMPIO · +1 VIDA', duration: 2.2);
+        } else if (_bombs < ArcadeRunState.maxBombs) {
+          _bombs++;
+        }
+      }
 
-    _playState = stageNumber >= SaveData.totalStages
-        ? GamePlayState.finalVictory
-        : GamePlayState.stageClear;
+      if (stageNumber >= SaveData.totalStages) {
+        final prevBest = storageService.data.bestArcadeScoreFor(difficulty);
+        _isNewHighScore = scoreSystem.score > prevBest;
+        storageService.recordArcadeRun(
+          difficulty: difficulty,
+          score: scoreSystem.score,
+          stageReached: SaveData.totalStages,
+          cleared: true,
+          spellCardsCaptured: scoreSystem.spellCardsCaptured,
+        );
+        _playState = GamePlayState.finalVictory;
+      } else {
+        _isNewHighScore = false;
+        _playState = GamePlayState.stageClear;
+      }
+    } else {
+      final prevBest = storageService.data.highScoreFor(stageNumber, difficulty);
+      _isNewHighScore = scoreSystem.score > prevBest;
+      storageService.recordStageClear(
+        stageNumber: stageNumber,
+        difficulty: difficulty,
+        score: scoreSystem.score,
+      );
+
+      _playState = stageNumber >= SaveData.totalStages
+          ? GamePlayState.finalVictory
+          : GamePlayState.stageClear;
+    }
     audioService.playSfx(SfxEffect.victory);
     audioService.pauseBgm();
     pauseEngine();
@@ -747,13 +879,25 @@ class HypergridGame extends FlameGame {
 
   void _triggerGameOver() {
     _isTouchingArena = false;
-    final prevBest = storageService.data.highScoreFor(stageNumber, difficulty);
-    _isNewHighScore = scoreSystem.score > prevBest;
-    storageService.recordAttemptScore(
-      stageNumber: stageNumber,
-      difficulty: difficulty,
-      score: scoreSystem.score,
-    );
+    if (mode.isArcade) {
+      final prevBest = storageService.data.bestArcadeScoreFor(difficulty);
+      _isNewHighScore = scoreSystem.score > 0 && scoreSystem.score > prevBest;
+      storageService.recordArcadeRun(
+        difficulty: difficulty,
+        score: scoreSystem.score,
+        stageReached: stageNumber,
+        cleared: false,
+        spellCardsCaptured: scoreSystem.spellCardsCaptured,
+      );
+    } else {
+      final prevBest = storageService.data.highScoreFor(stageNumber, difficulty);
+      _isNewHighScore = scoreSystem.score > prevBest;
+      storageService.recordAttemptScore(
+        stageNumber: stageNumber,
+        difficulty: difficulty,
+        score: scoreSystem.score,
+      );
+    }
 
     _playState = GamePlayState.gameOver;
     audioService.pauseBgm();
@@ -804,6 +948,7 @@ class HypergridGame extends FlameGame {
       spellCardsCaptured: scoreSystem.spellCardsCaptured,
       isNewHighScore: _isNewHighScore,
       waveProgress: _bossActive ? 1.0 : _enemyManager.progress,
+      mode: mode,
     );
     hudNotifier.value = next;
   }

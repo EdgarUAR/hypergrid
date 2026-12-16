@@ -1,4 +1,5 @@
 import '../domain/models/difficulty.dart';
+import '../domain/models/game_mode.dart';
 
 /// Estado macro de la sesión de combate.
 enum GamePlayState {
@@ -43,6 +44,7 @@ class HudSnapshot {
     required this.spellCardsCaptured,
     required this.isNewHighScore,
     required this.waveProgress,
+    this.mode = GameMode.campaign,
   });
 
   final int stageNumber;
@@ -76,4 +78,7 @@ class HudSnapshot {
   final int spellCardsCaptured;
   final bool isNewHighScore;
   final double waveProgress;
+  final GameMode mode;
+
+  bool get isArcade => mode.isArcade;
 }

@@ -2,18 +2,28 @@ import '../models/difficulty.dart';
 
 /// Sistema de puntuación, graze, combo y bonos de Spell Card (RF-15, P-03, RN-08).
 class ScoreSystem {
-  ScoreSystem({required this.difficulty});
+  ScoreSystem({
+    required this.difficulty,
+    int initialScore = 0,
+    int initialGraze = 0,
+    int initialCombo = 0,
+    int initialSpellCardsCaptured = 0,
+  })  : score = initialScore,
+        grazeCount = initialGraze,
+        comboCount = initialCombo,
+        comboTimer = initialCombo > 0 ? comboDecaySec : 0.0,
+        spellCardsCaptured = initialSpellCardsCaptured;
 
   static const double comboDecaySec = 4.0;
   static const double maxComboMultiplier = 4.0;
 
   final Difficulty difficulty;
 
-  int score = 0;
-  int grazeCount = 0;
-  int comboCount = 0;
-  double comboTimer = 0.0;
-  int spellCardsCaptured = 0;
+  int score;
+  int grazeCount;
+  int comboCount;
+  double comboTimer;
+  int spellCardsCaptured;
   int lastBonusPoints = 0;
 
   double get comboMultiplier {
@@ -77,6 +87,17 @@ class ScoreSystem {
 
     score += total;
     return total;
+  }
+
+  /// Bono de final de acto en Modo Arcade (MNT-13).
+  int addArcadeStageClearBonus({
+    required int stageNumber,
+    required bool noMiss,
+  }) {
+    final base = (12000 + stageNumber * 3000) + (noMiss ? 25000 : 0);
+    final pts = (base * difficulty.scoreMultiplier).round();
+    score += pts;
+    return pts;
   }
 
   void onPlayerHit() {

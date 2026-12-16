@@ -82,6 +82,27 @@ class StorageService {
     return _data;
   }
 
+  Future<SaveData> recordArcadeRun({
+    required Difficulty difficulty,
+    required int score,
+    required int stageReached,
+    required bool cleared,
+    required int spellCardsCaptured,
+  }) async {
+    final next = _data.recordArcadeRun(
+      difficulty: difficulty,
+      score: score,
+      stageReached: stageReached,
+      cleared: cleared,
+      spellCardsCaptured: spellCardsCaptured,
+    );
+    if (!identical(next, _data)) {
+      _data = next;
+      await _persist();
+    }
+    return _data;
+  }
+
   Future<SaveData> resetAllProgress() async {
     _data = SaveData.defaults().copyWith(settings: _data.settings);
     await _persist();

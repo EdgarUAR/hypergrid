@@ -2,20 +2,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../domain/models/difficulty.dart';
+import '../../domain/models/game_mode.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
+import '../formatters/score_formatter.dart';
 import 'game_screen.dart';
 
-/// Pantalla dedicada de selección de dificultad tras pulsar INICIAR (Opción A + Inicio 2, MNT-09).
+/// Pantalla dedicada de selección de dificultad tras pulsar INICIAR o ARCADE (MNT-09, MNT-13).
 class DifficultySelectScreen extends StatelessWidget {
   const DifficultySelectScreen({
     super.key,
+    this.mode = GameMode.campaign,
     required this.initialDifficulty,
     required this.storageService,
     required this.audioService,
     required this.onDifficultySelected,
   });
 
+  final GameMode mode;
   final Difficulty initialDifficulty;
   final StorageService storageService;
   final AudioService audioService;
@@ -24,11 +28,12 @@ class DifficultySelectScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final save = storageService.data;
+    final isArcade = mode.isArcade;
 
     return Scaffold(
       backgroundColor: HypergridTheme.bg,
       appBar: AppBar(
-        title: const Text('ELIGE TU DIFICULTAD'),
+        title: Text(isArcade ? 'ARCADE · DIFICULTAD' : 'ELIGE TU DIFICULTAD'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(
@@ -73,10 +78,12 @@ class DifficultySelectScreen extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text(
-                            'Campaña completa desde el Acto I · 6 Santuarios',
+                          Text(
+                            isArcade
+                                ? 'Corrida completa Actos I → VI · Sin créditos · 1UP por puntaje y acto limpio'
+                                : 'Campaña completa desde el Acto I · 6 Santuarios',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontFamily: 'serif',
                               color: HypergridTheme.goldBright,
                               fontSize: 13,
@@ -90,10 +97,13 @@ class DifficultySelectScreen extends StatelessWidget {
                           const SizedBox(height: 18),
                           for (final d in Difficulty.values) ...[
                             _DifficultyCard(
+                              mode: mode,
                               difficulty: d,
                               recommended: d == initialDifficulty,
                               defeatedCount:
                                   save.defeatedBosses[d]?.length ?? 0,
+                              bestArcadeScore: save.bestArcadeScoreFor(d),
+                              hasArcadeClear: save.hasArcadeClear(d),
                               onTap: () {
                                 onDifficultySelected(d);
                                 Navigator.of(context).pushReplacement(
@@ -101,6 +111,7 @@ class DifficultySelectScreen extends StatelessWidget {
                                     builder: (_) => GameScreen(
                                       stageNumber: 1,
                                       difficulty: d,
+                                      mode: mode,
                                       storageService: storageService,
                                       audioService: audioService,
                                     ),
@@ -113,7 +124,9 @@ class DifficultySelectScreen extends StatelessWidget {
                           ],
                           const SizedBox(height: 16),
                           Text(
-                            '¿Quieres jugar un acto ya desbloqueado? Usa ESCENARIOS en el menú.',
+                            isArcade
+                                ? 'Conservas vidas, bombas, Poder y puntaje entre los 6 actos (máx. 5 vidas).'
+                                : '¿Quieres jugar un acto ya desbloqueado? Usa ESCENARIOS en el menú.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: HypergridTheme.textMuted
@@ -137,15 +150,21 @@ class DifficultySelectScreen extends StatelessWidget {
 
 class _DifficultyCard extends StatelessWidget {
   const _DifficultyCard({
+    required this.mode,
     required this.difficulty,
     required this.recommended,
     required this.defeatedCount,
+    required this.bestArcadeScore,
+    required this.hasArcadeClear,
     required this.onTap,
   });
 
+  final GameMode mode;
   final Difficulty difficulty;
   final bool recommended;
   final int defeatedCount;
+  final int bestArcadeScore;
+  final bool hasArcadeClear;
   final VoidCallback onTap;
 
   @override
@@ -252,7 +271,9 @@ class _DifficultyCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      'Capacidad: ${difficulty.enemyBulletPoolCapacity} balas · Jefes derrotados: $defeatedCount/6',
+                      mode.isArcade
+                          ? 'Capacidad: ${difficulty.enemyBulletPoolCapacity} balas · ${bestArcadeScore > 0 ? 'Récord: ${formatScore(bestArcadeScore)}${hasArcadeClear ? ' · 1CC' : ''}' : 'Sin récord Arcade'}'
+                          : 'Capacidad: ${difficulty.enemyBulletPoolCapacity} balas · Jefes derrotados: $defeatedCount/6',
                       style: const TextStyle(
                         color: HypergridTheme.textMuted,
                         fontSize: 11,

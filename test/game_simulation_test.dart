@@ -10,6 +10,7 @@ import 'package:hypergrid/domain/engine/bullet_pool.dart';
 import 'package:hypergrid/domain/engine/collision_system.dart';
 import 'package:hypergrid/domain/engine/pattern_runner.dart';
 import 'package:hypergrid/domain/models/difficulty.dart';
+import 'package:hypergrid/domain/models/game_mode.dart';
 import 'package:hypergrid/domain/models/save_data.dart';
 import 'package:hypergrid/domain/models/stage_models.dart';
 import 'package:hypergrid/game/components/bullet_renderer_component.dart';
@@ -550,6 +551,102 @@ void main() {
       expect(renderer.hasAtlas, isFalse);
     });
 
+    test('Modo Arcade (MNT-13): conserva recursos entre actos, otorga 1UP, guarda Game Over y 1CC',
+        () async {
+      final (storage, audio) = await createServices();
+
+      // 1) Acto I Arcade: subir puntaje > 150,000 otorga 1UP y exportArcadeRunState lo transfiere al Acto II
+      final stage1Arcade = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.normal,
+        mode: GameMode.arcade,
+        storageService: storage,
+        audioService: audio,
+      );
+      await stage1Arcade.onLoad();
+      expect(stage1Arcade.hudNotifier.value.isArcade, isTrue);
+      expect(stage1Arcade.hudNotifier.value.lives, 3);
+
+      // Sumar puntaje superior al primer hito de 150,000 (Difficulty.normal = 1.0x)
+      stage1Arcade.scoreSystem.addEnemyKill(160000);
+      stage1Arcade.update(0.05);
+      expect(stage1Arcade.hudNotifier.value.lives, 4);
+
+      final exported = stage1Arcade.exportArcadeRunState();
+      expect(exported.lives, 4);
+      expect(exported.score, greaterThanOrEqualTo(160000));
+      expect(exported.nextExtendIndex, 1);
+
+      final stage2Arcade = HypergridGame(
+        stageNumber: 2,
+        difficulty: Difficulty.normal,
+        mode: GameMode.arcade,
+        initialArcadeState: exported,
+        storageService: storage,
+        audioService: audio,
+      );
+      await stage2Arcade.onLoad();
+      expect(stage2Arcade.hudNotifier.value.lives, 4);
+      expect(stage2Arcade.hudNotifier.value.score, exported.score);
+
+      // 2) Regla 2 sin créditos: al perder todas las vidas en Acto II registra Top Arcade con cleared=false sin tocar Campaña
+      for (int hit = 0; hit < 4; hit++) {
+        for (int f = 0; f < 50; f++) {
+          stage2Arcade.update(0.05);
+        }
+        stage2Arcade.enemyBullets.spawn(
+          x: ArenaConstants.playerStartX,
+          y: ArenaConstants.playerStartY,
+          vx: 0,
+          vy: 0,
+          radius: 4,
+          shape: BulletShape.orb,
+          colorArgb: 0xFFFF2A85,
+        );
+        stage2Arcade.update(0.05);
+      }
+      expect(stage2Arcade.playState, GamePlayState.gameOver);
+      expect(storage.data.highScoreFor(2, Difficulty.normal), 0);
+      final topAfterFail = storage.data.arcadeTopFor(Difficulty.normal);
+      expect(topAfterFail, hasLength(1));
+      expect(topAfterFail.first.stageReached, 2);
+      expect(topAfterFail.first.cleared, isFalse);
+
+      // 3) Completar Acto VI en Modo Arcade guarda 1CC (cleared=true) y finalVictory
+      final stage6Arcade = HypergridGame(
+        stageNumber: 6,
+        difficulty: Difficulty.easy,
+        mode: GameMode.arcade,
+        initialArcadeState: const ArcadeRunState(
+          lives: 3,
+          bombs: 3,
+          power: 2.5,
+          score: 50000,
+          spellCardsCaptured: 5,
+        ),
+        storageService: storage,
+        audioService: audio,
+      );
+      await stage6Arcade.onLoad();
+      stage6Arcade.setArenaTouching(true);
+
+      for (int step = 0; step < 9000; step++) {
+        stage6Arcade.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          30,
+        );
+        stage6Arcade.update(0.05);
+        if (stage6Arcade.playState == GamePlayState.finalVictory) {
+          break;
+        }
+      }
+      expect(stage6Arcade.playState, GamePlayState.finalVictory);
+      expect(storage.data.hasArcadeClear(Difficulty.easy), isTrue);
+      expect(storage.data.arcadeTopFor(Difficulty.easy).first.cleared, isTrue);
+      expect(storage.data.highScoreFor(6, Difficulty.easy), 0);
+    });
+
     test('Regla C (MNT-11): enemigos menores sueltan 3 balas de venganza en Lunático y 0 en Normal',
         () async {
       final (storage, audio) = await createServices();
@@ -676,6 +773,102 @@ void main() {
       picture.dispose();
       renderer.onRemove();
       expect(renderer.hasAtlas, isFalse);
+    });
+
+    test('Modo Arcade (MNT-13): conserva recursos entre actos, otorga 1UP, guarda Game Over y 1CC',
+        () async {
+      final (storage, audio) = await createServices();
+
+      // 1) Acto I Arcade: subir puntaje > 150,000 otorga 1UP y exportArcadeRunState lo transfiere al Acto II
+      final stage1Arcade = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.normal,
+        mode: GameMode.arcade,
+        storageService: storage,
+        audioService: audio,
+      );
+      await stage1Arcade.onLoad();
+      expect(stage1Arcade.hudNotifier.value.isArcade, isTrue);
+      expect(stage1Arcade.hudNotifier.value.lives, 3);
+
+      // Sumar puntaje superior al primer hito de 150,000 (Difficulty.normal = 1.0x)
+      stage1Arcade.scoreSystem.addEnemyKill(160000);
+      stage1Arcade.update(0.05);
+      expect(stage1Arcade.hudNotifier.value.lives, 4);
+
+      final exported = stage1Arcade.exportArcadeRunState();
+      expect(exported.lives, 4);
+      expect(exported.score, greaterThanOrEqualTo(160000));
+      expect(exported.nextExtendIndex, 1);
+
+      final stage2Arcade = HypergridGame(
+        stageNumber: 2,
+        difficulty: Difficulty.normal,
+        mode: GameMode.arcade,
+        initialArcadeState: exported,
+        storageService: storage,
+        audioService: audio,
+      );
+      await stage2Arcade.onLoad();
+      expect(stage2Arcade.hudNotifier.value.lives, 4);
+      expect(stage2Arcade.hudNotifier.value.score, exported.score);
+
+      // 2) Regla 2 sin créditos: al perder todas las vidas en Acto II registra Top Arcade con cleared=false sin tocar Campaña
+      for (int hit = 0; hit < 4; hit++) {
+        for (int f = 0; f < 50; f++) {
+          stage2Arcade.update(0.05);
+        }
+        stage2Arcade.enemyBullets.spawn(
+          x: ArenaConstants.playerStartX,
+          y: ArenaConstants.playerStartY,
+          vx: 0,
+          vy: 0,
+          radius: 4,
+          shape: BulletShape.orb,
+          colorArgb: 0xFFFF2A85,
+        );
+        stage2Arcade.update(0.05);
+      }
+      expect(stage2Arcade.playState, GamePlayState.gameOver);
+      expect(storage.data.highScoreFor(2, Difficulty.normal), 0);
+      final topAfterFail = storage.data.arcadeTopFor(Difficulty.normal);
+      expect(topAfterFail, hasLength(1));
+      expect(topAfterFail.first.stageReached, 2);
+      expect(topAfterFail.first.cleared, isFalse);
+
+      // 3) Completar Acto VI en Modo Arcade guarda 1CC (cleared=true) y finalVictory
+      final stage6Arcade = HypergridGame(
+        stageNumber: 6,
+        difficulty: Difficulty.easy,
+        mode: GameMode.arcade,
+        initialArcadeState: const ArcadeRunState(
+          lives: 3,
+          bombs: 3,
+          power: 2.5,
+          score: 50000,
+          spellCardsCaptured: 5,
+        ),
+        storageService: storage,
+        audioService: audio,
+      );
+      await stage6Arcade.onLoad();
+      stage6Arcade.setArenaTouching(true);
+
+      for (int step = 0; step < 9000; step++) {
+        stage6Arcade.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          30,
+        );
+        stage6Arcade.update(0.05);
+        if (stage6Arcade.playState == GamePlayState.finalVictory) {
+          break;
+        }
+      }
+      expect(stage6Arcade.playState, GamePlayState.finalVictory);
+      expect(storage.data.hasArcadeClear(Difficulty.easy), isTrue);
+      expect(storage.data.arcadeTopFor(Difficulty.easy).first.cleared, isTrue);
+      expect(storage.data.highScoreFor(6, Difficulty.easy), 0);
     });
 
     test('AudioService maneja ciclo BGM/pausa/SFX y segundo plano sin errores (BUG-03, MNT-10)',

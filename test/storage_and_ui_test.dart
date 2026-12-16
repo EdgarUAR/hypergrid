@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hypergrid/app/hypergrid_app.dart';
 import 'package:hypergrid/domain/models/difficulty.dart';
@@ -74,6 +76,54 @@ void main() {
         SettingsData.defaultSensitivity,
       );
     });
+
+    test(
+        'Top 5 de Modo Arcade guarda orden, 1CC, separa dificultades y carga JSON previo sin arcadeScores (MNT-13)',
+        () async {
+      // Simular JSON guardado de una versión anterior sin la clave arcadeScores
+      final legacyJson = jsonEncode({
+        'schemaVersion': 1,
+        'unlockedStageMax': 3,
+        'defeatedBosses': {
+          'easy': [1],
+          'normal': [1, 2],
+          'hard': <int>[],
+        },
+        'highScores': {'stage_1_normal': 50000},
+        'settings': {
+          'touchSensitivity': 1.2,
+          'musicVolume': 0.7,
+          'sfxVolume': 0.85,
+        },
+      });
+      SharedPreferences.setMockInitialValues({
+        StorageService.storageKey: legacyJson,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService.fromPreferences(prefs);
+      expect(storage.data.unlockedStageMax, 3);
+      expect(storage.data.arcadeTopFor(Difficulty.normal), isEmpty);
+
+      // Registrar 6 corridas en Lunático: solo conserva Top 5 ordenadas
+      final scores = [120000, 310000, 90000, 450000, 215000, 180000];
+      for (int i = 0; i < scores.length; i++) {
+        await storage.recordArcadeRun(
+          difficulty: Difficulty.lunatic,
+          score: scores[i],
+          stageReached: i == 3 ? 6 : 4,
+          cleared: i == 3,
+          spellCardsCaptured: i == 3 ? 14 : 6,
+        );
+      }
+
+      final reloaded = StorageService.fromPreferences(prefs);
+      final top = reloaded.data.arcadeTopFor(Difficulty.lunatic);
+      expect(top.length, 5);
+      expect(top.map((e) => e.score).toList(), [450000, 310000, 215000, 180000, 120000]);
+      expect(top.first.cleared, isTrue);
+      expect(reloaded.data.hasArcadeClear(Difficulty.lunatic), isTrue);
+      expect(reloaded.data.arcadeTopFor(Difficulty.normal), isEmpty);
+    });
   });
 
   group('UI principal y navegación', () {
@@ -93,11 +143,26 @@ void main() {
       expect(find.text('HYPERGRID'), findsOneWidget);
       expect(find.text('弾幕格子 ~ Hypergrid'), findsOneWidget);
       expect(find.text('INICIAR'), findsOneWidget);
+      expect(find.text('ARCADE'), findsOneWidget);
       expect(find.text('ESCENARIOS'), findsOneWidget);
       expect(find.text('PUNTAJES'), findsOneWidget);
       expect(find.text('AJUSTES'), findsOneWidget);
       expect(find.text('SALIR'), findsOneWidget);
       expect(find.text('DIFICULTAD'), findsNothing);
+
+      // Al tocar ARCADE abre el selector de las 4 dificultades en modo Arcade (MNT-13)
+      await tester.tap(find.text('ARCADE'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('ARCADE · DIFICULTAD'), findsOneWidget);
+      expect(find.text('FÁCIL'), findsOneWidget);
+      expect(find.text('NORMAL'), findsOneWidget);
+      expect(find.text('DIFÍCIL'), findsOneWidget);
+      expect(find.text('LUNÁTICO'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
 
       // Al tocar INICIAR abre el submenú dedicado de dificultad (Opción A, MNT-09)
       await tester.tap(find.text('INICIAR'));
@@ -210,6 +275,23 @@ void main() {
       await tester.pump();
       expect(find.text('85,000'), findsOneWidget);
       expect(find.text('85,000 pts'), findsOneWidget);
+
+      // Cambiar a pestaña ARCADE y verificar Top 5 con insignia 1CC (MNT-13)
+      await storage.recordArcadeRun(
+        difficulty: Difficulty.normal,
+        score: 245000,
+        stageReached: 6,
+        cleared: true,
+        spellCardsCaptured: 11,
+      );
+      await tester.tap(find.text('ARCADE'));
+      await tester.pump();
+      expect(find.text('MEJOR RÉCORD ARCADE'), findsOneWidget);
+      expect(find.text('245,000 pts'), findsOneWidget);
+      expect(find.text('LOGRADA'), findsOneWidget);
+      expect(find.text('6 actos · 1CC'), findsOneWidget);
+      expect(find.text('245,000'), findsOneWidget);
+      expect(find.text('SC 11/18'), findsOneWidget);
     });
   });
 }

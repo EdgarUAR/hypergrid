@@ -14,14 +14,15 @@ Videojuego móvil 2D del género *bullet hell* (*danmaku* estilo Touhou) desarro
   6. Acto VI · Luna Roja (*Altar de la Luna Carmesí*) — **HYPERGRID-Ω** (*Soberana de la Retícula*)
 - **Mecánicas estilo Touhou:** *hitbox* pequeña visible, modo **focus** por gesto multitouch, barra única de fase con rellenado animado al cambiar de fase, vidas, bombas (*Grid Purge*), **Poder (`1.00 / 4.00`)** con ítems coleccionables que añaden disparos (*ofudas* dorados + cristales celestes), *graze*, combo/puntuación y 4 dificultades (**Fácil / Normal / Difícil / Lunático**) que escalan densidad, velocidad, balas de venganza en oleadas (*Lunático*) y capacidad del *pool* de proyectiles (`300 / 500 / 800 / 1100`).
 - **Controles Android (gestos multitouch):** arrastre relativo y disparo automático con 1 dedo, mantener un **2.º dedo** para modo **FOCUS**, **doble toque rápido con el 2.º dedo** para activar **BOMBA** (pantalla inferior libre de botones), botón de **PAUSA** en esquina superior derecha con submenú de **AJUSTES** y pausa automática al pasar a segundo plano.
-- **Audio y persistencia local (*offline*):** 13 pistas musicales (menú, 6 soundtracks temáticos para cada escenario y 1 tema independiente por cada uno de los 6 jefes con bucle continuo sin salto) y 8 SFX sintetizados localmente en `assets/audio/`, más guardado JSON versionado (`hypergrid_save_v1`) de récords, progreso y ajustes.
+- **Modos de juego (`Campaña` y `Arcade 1CC`):** en Campaña avanzas por escenario desbloqueado; en **Modo Arcade** recorres los 6 actos de corrido (`I → VI`) con las 4 dificultades seleccionables, conservando vidas, bombas, Poder y puntaje acumulado, ganando vidas extra (`1UP`, máx. 5) por metas de puntaje (`150,000 / 400,000 / 800,000`) o acto limpio, **sin créditos** (*hardcore* 1CC) y con **Top 5 local** por dificultad en `PUNTAJES`.
+- **Audio y persistencia local (*offline*):** 13 pistas musicales (menú, 6 soundtracks temáticos para cada escenario y 1 tema independiente por cada uno de los 6 jefes con bucle continuo sin salto) y 8 SFX sintetizados localmente en `assets/audio/`, más guardado JSON versionado (`hypergrid_save_v1`) de récords (Campaña y Top 5 Arcade), progreso y ajustes.
 
 ## Estructura del proyecto
 
 - `lib/app/`: arranque, tema *Crimson Shrine* y aplicación raíz.
 - `lib/domain/`: lógica pura Dart (modelos, `BulletPool`, colisiones, puntuación, `PatternRunner` y catálogo de 6 escenarios místicos).
 - `lib/game/`: motor Flame (`HypergridGame`), renderizado en lote de balas (`drawRawAtlas`), partículas, fondo del santuario nocturno, espíritu jugador, oleadas y jefes con *mahoujin*.
-- `lib/ui/`: menú principal ilustrado, pantalla dedicada de selección de dificultad tras `INICIAR` (campaña desde Acto I), selector de escenario/dificultad, puntajes máximos, ajustes, pantalla de juego, HUD y overlays.
+- `lib/ui/`: menú principal ilustrado (`INICIAR`, `ARCADE`, `ESCENARIOS`, `PUNTAJES`, `AJUSTES`, `SALIR`), pantalla dedicada de selección de dificultad para Campaña o Arcade, selector de escenario/dificultad, puntajes máximos (`CAMPAÑA | ARCADE`), ajustes, pantalla de juego, HUD y overlays.
 - `assets/images/`: ilustración limpia del menú (`menu_shrine_bg.jpg`), 6 fondos de acto (`stages/stage_1..6_bg.jpg`) y 7 sprites PNG transparentes (`sprites/player_miko.png`, `sprites/boss_1..6.png`).
 - `lib/services/`: persistencia local (`StorageService`) y audio con limitación de frecuencia (`AudioService`).
 - `tool/generate_audio.dart`: generador reproducible de los archivos WAV locales en `assets/audio/`.
