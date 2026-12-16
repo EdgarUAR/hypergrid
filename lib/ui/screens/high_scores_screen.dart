@@ -4,6 +4,7 @@ import '../../app/theme.dart';
 import '../../domain/content/stages_catalog.dart';
 import '../../domain/models/difficulty.dart';
 import '../../domain/models/game_mode.dart';
+import '../../domain/models/playable_character.dart';
 import '../../domain/models/save_data.dart';
 import '../../services/storage_service.dart';
 import '../formatters/score_formatter.dart';
@@ -396,6 +397,7 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
           _ => HypergridTheme.textMuted,
         };
         final roman = _romanAct[(entry.stageReached - 1).clamp(0, 5)];
+        final charName = PlayableCharacter.byId(entry.characterId).name;
 
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -439,7 +441,7 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
                       ),
                     ),
                     Text(
-                      'SC ${entry.spellCardsCaptured}/18',
+                      '$charName · SC ${entry.spellCardsCaptured}/18',
                       style: const TextStyle(
                         color: HypergridTheme.textMuted,
                         fontSize: 11,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../domain/content/stages_catalog.dart';
 import '../../domain/models/difficulty.dart';
+import '../../domain/models/playable_character.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
 import '../formatters/score_formatter.dart';
@@ -165,6 +166,12 @@ class _StageSelectScreenState extends State<StageSelectScreen> {
                                     builder: (_) => CharacterSelectScreen(
                                       stageNumber: stage.stageNumber,
                                       difficulty: _difficulty,
+                                      initialCharacter: PlayableCharacter.byId(
+                                        save.lastCharacterId,
+                                      ),
+                                      onCharacterSelected: (c) => widget
+                                          .storageService
+                                          .updateLastCharacter(c.id),
                                       storageService: widget.storageService,
                                       audioService: widget.audioService,
                                     ),

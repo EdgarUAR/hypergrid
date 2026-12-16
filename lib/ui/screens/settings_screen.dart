@@ -4,6 +4,7 @@ import '../../app/theme.dart';
 import '../../domain/models/save_data.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
+import 'how_to_play_screen.dart';
 
 /// Ajustes locales de sensibilidad táctil y volumen (RF-20, RNF-06, MNT-06).
 class SettingsScreen extends StatefulWidget {
@@ -156,7 +157,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
+              _ToggleCard(
+                title: 'Vibración háptica',
+                subtitle: 'Pulso táctil en bombas, golpes, fases y 1UP',
+                value: _settings.hapticsEnabled,
+                accent: HypergridTheme.gold,
+                onChanged: (v) =>
+                    _save(_settings.copyWith(hapticsEnabled: v)),
+              ),
+              const SizedBox(height: 10),
+              _ToggleCard(
+                title: 'Sacudida de cámara (Screen Shake)',
+                subtitle: 'Impacto breve en bombas y cambios de fase',
+                value: _settings.screenShakeEnabled,
+                accent: HypergridTheme.crimsonGlow,
+                onChanged: (v) =>
+                    _save(_settings.copyWith(screenShakeEnabled: v)),
+              ),
+              const SizedBox(height: 10),
+              _ToggleCard(
+                title: 'Mostrar monitor de FPS',
+                subtitle: 'Muestra FPS reales y proyectiles activos en partida',
+                value: _settings.showFpsCounter,
+                accent: HypergridTheme.emerald,
+                onChanged: (v) =>
+                    _save(_settings.copyWith(showFpsCounter: v)),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: HypergridTheme.goldBright,
+                  side: BorderSide(
+                    color: HypergridTheme.gold.withValues(alpha: 0.65),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const HowToPlayScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.help_outline_rounded),
+                label: const Text(
+                  'CÓMO JUGAR (GUÍA DE CONTROLES)',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: HypergridTheme.danger,
@@ -244,6 +294,69 @@ class _SliderCard extends StatelessWidget {
             min: min,
             max: max,
             activeColor: accent,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToggleCard extends StatelessWidget {
+  const _ToggleCard({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.accent,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool value;
+  final Color accent;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: HypergridTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: HypergridTheme.gold.withValues(alpha: 0.28),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: 'serif',
+                    color: HypergridTheme.parchment,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: HypergridTheme.textMuted,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            activeThumbColor: accent,
             onChanged: onChanged,
           ),
         ],

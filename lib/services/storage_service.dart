@@ -82,12 +82,22 @@ class StorageService {
     return _data;
   }
 
+  Future<SaveData> updateLastCharacter(String characterId) async {
+    if (characterId.isEmpty || _data.lastCharacterId == characterId) {
+      return _data;
+    }
+    _data = _data.copyWith(lastCharacterId: characterId);
+    await _persist();
+    return _data;
+  }
+
   Future<SaveData> recordArcadeRun({
     required Difficulty difficulty,
     required int score,
     required int stageReached,
     required bool cleared,
     required int spellCardsCaptured,
+    String characterId = 'rei',
   }) async {
     final next = _data.recordArcadeRun(
       difficulty: difficulty,
@@ -95,6 +105,7 @@ class StorageService {
       stageReached: stageReached,
       cleared: cleared,
       spellCardsCaptured: spellCardsCaptured,
+      characterId: characterId,
     );
     if (!identical(next, _data)) {
       _data = next;

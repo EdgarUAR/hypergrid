@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../domain/content/stages_catalog.dart';
 import '../domain/engine/arena_constants.dart';
@@ -137,11 +138,18 @@ class HypergridGame extends FlameGame {
   bool _phaseCleanCapture = true;
   PatternRunner? _patternRunner;
 
-  // Banner y throttling de HUD
+  // Banner, throttling de HUD, háptica, sacudida de cámara y FPS (MNT-16)
   String? _bannerText;
   double _bannerTimer = 0.0;
   double _hudSyncAccum = 0.0;
   bool _isNewHighScore = false;
+  double _shakeTimer = 0.0;
+  double _shakeDuration = 0.22;
+  double _shakeIntensity = 0.0;
+  final math.Random _shakeRng = math.Random(42);
+  int _fpsFrameCount = 0;
+  double _fpsAccumSec = 0.0;
+  double _currentFps = 60.0;
 
   GamePlayState get playState => _playState;
   double get power => _power;
@@ -272,6 +280,8 @@ class HypergridGame extends FlameGame {
           }
           _showBanner('GUARDIÁN INTERMEDIO DERROTADO', duration: 2.0);
           audioService.playSfx(SfxEffect.victory);
+          _triggerHaptic();
+          _triggerShake(4.5, 0.20);
         } else {
           _particles.burst(x, y, colorArgb, count: 14, speed: 145);
           powerItems.spawn(x: x - 8, y: y, vx: -24, vy: -80);
@@ -433,6 +443,8 @@ class HypergridGame extends FlameGame {
       duration: 1.6,
     );
     audioService.playSfx(SfxEffect.bomb);
+    _triggerHaptic();
+    _triggerShake(5.5, 0.24);
     _pushHud(force: true);
   }
 
@@ -441,6 +453,7 @@ class HypergridGame extends FlameGame {
     _playState = GamePlayState.paused;
     _isTouchingArena = false;
     _player.isFocused = false;
+    _resetShake();
     pauseEngine();
     audioService.pauseBgm();
     _pushHud(force: true);
@@ -481,6 +494,7 @@ class HypergridGame extends FlameGame {
     _bossComponent.visible = false;
     _bossComponent.isSpellCard = false;
     _bombEffect.clear();
+    _resetShake();
     _background.spellCardActive = false;
     _bossPhaseIndex = 0;
     _patternRunner = null;
@@ -499,6 +513,30 @@ class HypergridGame extends FlameGame {
     super.update(clampedDt);
 
     if (_playState != GamePlayState.playing) return;
+
+    // Medición suave de FPS reales para el monitor opcional en HUD (MNT-16)
+    _fpsFrameCount++;
+    _fpsAccumSec += dt > 0 ? dt : 0.0166;
+    if (_fpsAccumSec >= 0.40) {
+      _currentFps = (_fpsFrameCount / _fpsAccumSec).clamp(1.0, 120.0);
+      _fpsFrameCount = 0;
+      _fpsAccumSec = 0.0;
+    }
+
+    // Sacudida breve de cámara con retorno exacto a Vector2.zero()
+    if (_shakeTimer > 0.0) {
+      _shakeTimer = math.max(0.0, _shakeTimer - clampedDt);
+      if (_shakeTimer <= 0.0) {
+        _resetShake();
+      } else {
+        final decay = (_shakeTimer / _shakeDuration).clamp(0.0, 1.0);
+        final mag = _shakeIntensity * decay;
+        camera.viewfinder.position = Vector2(
+          (_shakeRng.nextDouble() * 2 - 1) * mag,
+          (_shakeRng.nextDouble() * 2 - 1) * mag,
+        );
+      }
+    }
 
     scoreSystem.tick(clampedDt);
 
@@ -671,6 +709,7 @@ class HypergridGame extends FlameGame {
         _lives++;
         _showBanner('¡VIDA EXTRA (1UP)!', duration: 2.2);
         audioService.playSfx(SfxEffect.victory);
+        _triggerHaptic(light: true);
         _pushHud(force: true);
       } else if (_bombs < ArcadeRunState.maxBombs) {
         _bombs++;
@@ -1148,6 +1187,8 @@ class HypergridGame extends FlameGame {
         );
       }
       audioService.playSfx(SfxEffect.phaseClear);
+      _triggerHaptic();
+      _triggerShake(4.8, 0.22);
       _startBossPhase(
         _bossPhaseIndex + 1,
         withRefill: true,
@@ -1174,6 +1215,8 @@ class HypergridGame extends FlameGame {
       speed: 420,
     );
     audioService.playSfx(SfxEffect.playerHit);
+    _triggerHaptic(heavy: true);
+    _triggerShake(6.0, 0.26);
 
     if (_lives <= 0) {
       _triggerGameOver();
@@ -1196,6 +1239,7 @@ class HypergridGame extends FlameGame {
   void _completeStage() {
     _bossActive = false;
     _spellCutInTimer = 0.0;
+    _resetShake();
     _bossComponent.visible = false;
     _background.spellCardActive = false;
     _isTouchingArena = false;
@@ -1227,6 +1271,7 @@ class HypergridGame extends FlameGame {
           stageReached: SaveData.totalStages,
           cleared: true,
           spellCardsCaptured: scoreSystem.spellCardsCaptured,
+          characterId: character.id,
         );
         _playState = GamePlayState.finalVictory;
       } else {
@@ -1254,6 +1299,7 @@ class HypergridGame extends FlameGame {
 
   void _triggerGameOver() {
     _isTouchingArena = false;
+    _resetShake();
     if (mode.isArcade) {
       final prevBest = storageService.data.bestArcadeScoreFor(difficulty);
       _isNewHighScore = scoreSystem.score > 0 && scoreSystem.score > prevBest;
@@ -1263,6 +1309,7 @@ class HypergridGame extends FlameGame {
         stageReached: stageNumber,
         cleared: false,
         spellCardsCaptured: scoreSystem.spellCardsCaptured,
+        characterId: character.id,
       );
     } else {
       final prevBest = storageService.data.highScoreFor(stageNumber, difficulty);
@@ -1329,8 +1376,38 @@ class HypergridGame extends FlameGame {
           ? (1.0 - _spellCutInTimer / spellCutInDurationSec).clamp(0.01, 1.0)
           : 0.0,
       spellCutInTitle: _spellCutInTitle,
+      fps: _currentFps,
+      showFps: settings.showFpsCounter,
     );
     hudNotifier.value = next;
+  }
+
+  void _triggerHaptic({bool heavy = false, bool light = false}) {
+    if (!settings.hapticsEnabled) return;
+    try {
+      if (heavy) {
+        HapticFeedback.heavyImpact();
+      } else if (light) {
+        HapticFeedback.lightImpact();
+      } else {
+        HapticFeedback.mediumImpact();
+      }
+    } catch (_) {}
+  }
+
+  void _triggerShake(double intensity, double durationSec) {
+    if (!settings.screenShakeEnabled) return;
+    _shakeIntensity = math.max(_shakeIntensity, intensity);
+    _shakeDuration = durationSec;
+    _shakeTimer = math.max(_shakeTimer, durationSec);
+  }
+
+  void _resetShake() {
+    _shakeTimer = 0.0;
+    _shakeIntensity = 0.0;
+    if (isLoaded) {
+      camera.viewfinder.position = Vector2.zero();
+    }
   }
 
   double _bossTimerOrDefault(double fallback) =>

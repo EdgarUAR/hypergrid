@@ -121,8 +121,30 @@ void main() {
       expect(top.length, 5);
       expect(top.map((e) => e.score).toList(), [450000, 310000, 215000, 180000, 120000]);
       expect(top.first.cleared, isTrue);
+      expect(top.first.characterId, 'rei');
       expect(reloaded.data.hasArcadeClear(Difficulty.lunatic), isTrue);
       expect(reloaded.data.arcadeTopFor(Difficulty.normal), isEmpty);
+
+      // Nuevos ajustes de háptica, shake, monitor FPS y último personaje (MNT-16)
+      expect(reloaded.data.settings.hapticsEnabled, isTrue);
+      expect(reloaded.data.settings.screenShakeEnabled, isTrue);
+      expect(reloaded.data.settings.showFpsCounter, isFalse);
+      expect(reloaded.data.lastCharacterId, 'rei');
+
+      await reloaded.updateSettings(
+        reloaded.data.settings.copyWith(
+          hapticsEnabled: false,
+          screenShakeEnabled: false,
+          showFpsCounter: true,
+        ),
+      );
+      await reloaded.updateLastCharacter('kuroha');
+
+      final reloaded2 = StorageService.fromPreferences(prefs);
+      expect(reloaded2.data.settings.hapticsEnabled, isFalse);
+      expect(reloaded2.data.settings.screenShakeEnabled, isFalse);
+      expect(reloaded2.data.settings.showFpsCounter, isTrue);
+      expect(reloaded2.data.lastCharacterId, 'kuroha');
     });
   });
 
@@ -179,7 +201,35 @@ void main() {
       expect(find.textContaining('800 balas'), findsOneWidget);
       expect(find.textContaining('1100 balas'), findsOneWidget);
 
+      // Botón CÓMO JUGAR en selector de dificultad abre la guía básica (MNT-16)
+      await tester.scrollUntilVisible(
+        find.text('CÓMO JUGAR'),
+        180.0,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('CÓMO JUGAR'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.text('Guía rápida del Santuario · Controles en Android'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Modo FOCUS'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('ENTENDIDO'),
+        200.0,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('ENTENDIDO'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+
       // Al tocar INICIAR -> NORMAL abre el selector de los 6 personajes (MNT-15)
+      await tester.scrollUntilVisible(
+        find.text('NORMAL'),
+        -180.0,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.tap(find.text('NORMAL'));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 400));
@@ -227,7 +277,7 @@ void main() {
     testWidgets(
         'GameHudOverlay y HighScoresScreen unifican el puntaje desde 0 con comas (MNT-12)',
         (tester) async {
-      HudSnapshot makeHud(int score) => HudSnapshot(
+      HudSnapshot makeHud(int score, {bool showFps = false}) => HudSnapshot(
             stageNumber: 1,
             sectorName: 'ACTO I · TORII',
             stageTitle: 'Santuario del Umbral',
@@ -259,6 +309,7 @@ void main() {
             spellCardsCaptured: 0,
             isNewHighScore: false,
             waveProgress: 0.2,
+            showFps: showFps,
           );
 
       final notifier = ValueNotifier<HudSnapshot>(makeHud(0));
@@ -277,10 +328,12 @@ void main() {
 
       expect(find.text('00,000,000', findRichText: true), findsNothing);
       expect(find.text('PUNTAJE: 0', findRichText: true), findsOneWidget);
+      expect(find.textContaining('FPS ·'), findsNothing);
 
-      notifier.value = makeHud(1250);
+      notifier.value = makeHud(1250, showFps: true);
       await tester.pump();
       expect(find.text('PUNTAJE: 1,250', findRichText: true), findsOneWidget);
+      expect(find.text('60 FPS · 0 balas'), findsOneWidget);
 
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -300,13 +353,14 @@ void main() {
       expect(find.text('85,000'), findsOneWidget);
       expect(find.text('85,000 pts'), findsOneWidget);
 
-      // Cambiar a pestaña ARCADE y verificar Top 5 con insignia 1CC (MNT-13)
+      // Cambiar a pestaña ARCADE y verificar Top 5 con insignia 1CC y personaje (MNT-13, MNT-16)
       await storage.recordArcadeRun(
         difficulty: Difficulty.normal,
         score: 245000,
         stageReached: 6,
         cleared: true,
         spellCardsCaptured: 11,
+        characterId: 'kuroha',
       );
       await tester.tap(find.text('ARCADE'));
       await tester.pump();
@@ -315,7 +369,7 @@ void main() {
       expect(find.text('LOGRADA'), findsOneWidget);
       expect(find.text('6 actos · 1CC'), findsOneWidget);
       expect(find.text('245,000'), findsOneWidget);
-      expect(find.text('SC 11/18'), findsOneWidget);
+      expect(find.text('Kuroha · SC 11/18'), findsOneWidget);
     });
   });
 }

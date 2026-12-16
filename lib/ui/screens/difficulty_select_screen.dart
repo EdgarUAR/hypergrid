@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../domain/models/difficulty.dart';
 import '../../domain/models/game_mode.dart';
+import '../../domain/models/playable_character.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
 import '../formatters/score_formatter.dart';
 import 'character_select_screen.dart';
+import 'how_to_play_screen.dart';
 
 /// Pantalla dedicada de selección de dificultad tras pulsar INICIAR o ARCADE (MNT-09, MNT-13).
 class DifficultySelectScreen extends StatelessWidget {
@@ -112,6 +114,11 @@ class DifficultySelectScreen extends StatelessWidget {
                                       stageNumber: 1,
                                       difficulty: d,
                                       mode: mode,
+                                      initialCharacter: PlayableCharacter.byId(
+                                        save.lastCharacterId,
+                                      ),
+                                      onCharacterSelected: (c) => storageService
+                                          .updateLastCharacter(c.id),
                                       storageService: storageService,
                                       audioService: audioService,
                                     ),
@@ -122,7 +129,43 @@ class DifficultySelectScreen extends StatelessWidget {
                             if (d != Difficulty.values.last)
                               const SizedBox(height: 12),
                           ],
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 14),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: HypergridTheme.goldBright,
+                              side: BorderSide(
+                                color: HypergridTheme.gold.withValues(
+                                  alpha: 0.72,
+                                ),
+                              ),
+                              backgroundColor:
+                                  HypergridTheme.surface.withValues(alpha: 0.85),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const HowToPlayScreen(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.help_outline_rounded,
+                              size: 20,
+                            ),
+                            label: const Text(
+                              'CÓMO JUGAR',
+                              style: TextStyle(
+                                fontFamily: 'serif',
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
                           Text(
                             isArcade
                                 ? 'Conservas vidas, bombas, Poder y puntaje entre los 6 actos (máx. 5 vidas).'

@@ -120,4 +120,12 @@ enum PlayableCharacter {
   final double fireIntervalSec;
   final double moveSpeedMultiplier;
   final double bombDurationSec;
+
+  /// Resuelve un personaje por [id], devolviendo [PlayableCharacter.rei] como respaldo seguro.
+  static PlayableCharacter byId(String? id) {
+    for (final c in values) {
+      if (c.id == id) return c;
+    }
+    return PlayableCharacter.rei;
+  }
 }

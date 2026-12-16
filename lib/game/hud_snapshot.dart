@@ -49,6 +49,8 @@ class HudSnapshot {
     this.character = PlayableCharacter.rei,
     this.spellCutInProgress = 0.0,
     this.spellCutInTitle = '',
+    this.fps = 60.0,
+    this.showFps = false,
   });
 
   final int stageNumber;
@@ -86,6 +88,8 @@ class HudSnapshot {
   final PlayableCharacter character;
   final double spellCutInProgress;
   final String spellCutInTitle;
+  final double fps;
+  final bool showFps;
 
   bool get isArcade => mode.isArcade;
 }

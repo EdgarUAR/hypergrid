@@ -350,6 +350,38 @@ class GameHudOverlay extends StatelessWidget {
                     ),
                   ),
                 ),
+
+              // Monitor opcional de rendimiento FPS + proyectiles activos (MNT-16)
+              if (hud.showFps && hud.playState == GamePlayState.playing)
+                Positioned(
+                  bottom: 8,
+                  left: 10,
+                  child: IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xB80E0512),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: HypergridTheme.gold.withValues(alpha: 0.45),
+                          width: 0.9,
+                        ),
+                      ),
+                      child: Text(
+                        '${hud.fps.round()} FPS · ${hud.activeEnemyBullets} balas',
+                        style: const TextStyle(
+                          color: HypergridTheme.goldBright,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         );

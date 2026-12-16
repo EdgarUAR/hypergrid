@@ -1010,6 +1010,19 @@ void main() {
           reason: 'Falta sprite de enemigo común $asset',
         );
       }
+      for (final density in const ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+        expect(
+          File('android/app/src/main/res/mipmap-$density/ic_launcher.png')
+              .existsSync(),
+          isTrue,
+          reason: 'Falta ic_launcher.png en mipmap-$density',
+        );
+      }
+      expect(
+        File('android/app/src/main/res/drawable-nodpi/splash_emblem.png')
+            .existsSync(),
+        isTrue,
+      );
     });
 
     test('Los 6 personajes jugables disparan armas únicas y activan su bomba única sin errores (MNT-15)',

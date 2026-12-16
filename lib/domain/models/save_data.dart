@@ -6,6 +6,9 @@ class SettingsData {
     this.touchSensitivity = defaultSensitivity,
     this.musicVolume = defaultMusicVolume,
     this.sfxVolume = defaultSfxVolume,
+    this.hapticsEnabled = true,
+    this.screenShakeEnabled = true,
+    this.showFpsCounter = false,
   });
 
   static const double minSensitivity = 0.60;
@@ -17,11 +20,17 @@ class SettingsData {
   final double touchSensitivity;
   final double musicVolume;
   final double sfxVolume;
+  final bool hapticsEnabled;
+  final bool screenShakeEnabled;
+  final bool showFpsCounter;
 
   SettingsData copyWith({
     double? touchSensitivity,
     double? musicVolume,
     double? sfxVolume,
+    bool? hapticsEnabled,
+    bool? screenShakeEnabled,
+    bool? showFpsCounter,
   }) {
     return SettingsData(
       touchSensitivity: (touchSensitivity ?? this.touchSensitivity)
@@ -30,6 +39,9 @@ class SettingsData {
       musicVolume:
           (musicVolume ?? this.musicVolume).clamp(0.0, 1.0).toDouble(),
       sfxVolume: (sfxVolume ?? this.sfxVolume).clamp(0.0, 1.0).toDouble(),
+      hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+      screenShakeEnabled: screenShakeEnabled ?? this.screenShakeEnabled,
+      showFpsCounter: showFpsCounter ?? this.showFpsCounter,
     );
   }
 
@@ -37,6 +49,9 @@ class SettingsData {
         'touchSensitivity': touchSensitivity,
         'musicVolume': musicVolume,
         'sfxVolume': sfxVolume,
+        'hapticsEnabled': hapticsEnabled,
+        'screenShakeEnabled': screenShakeEnabled,
+        'showFpsCounter': showFpsCounter,
       };
 
   factory SettingsData.fromJson(Object? raw) {
@@ -52,10 +67,20 @@ class SettingsData {
     final sfx = _parseDouble(raw['sfxVolume'], defaultSfxVolume)
         .clamp(0.0, 1.0)
         .toDouble();
+    final haptics =
+        raw['hapticsEnabled'] is bool ? raw['hapticsEnabled'] as bool : true;
+    final shake = raw['screenShakeEnabled'] is bool
+        ? raw['screenShakeEnabled'] as bool
+        : true;
+    final fps =
+        raw['showFpsCounter'] is bool ? raw['showFpsCounter'] as bool : false;
     return SettingsData(
       touchSensitivity: sens,
       musicVolume: music,
       sfxVolume: sfx,
+      hapticsEnabled: haptics,
+      screenShakeEnabled: shake,
+      showFpsCounter: fps,
     );
   }
 
@@ -65,25 +90,28 @@ class SettingsData {
   }
 }
 
-/// Registro individual del Top local de Modo Arcade (MNT-13).
+/// Registro individual del Top local de Modo Arcade (MNT-13, MNT-16).
 class ArcadeScoreEntry {
   const ArcadeScoreEntry({
     required this.score,
     required this.stageReached,
     required this.cleared,
     required this.spellCardsCaptured,
+    this.characterId = 'rei',
   });
 
   final int score;
   final int stageReached;
   final bool cleared;
   final int spellCardsCaptured;
+  final String characterId;
 
   Map<String, dynamic> toJson() => {
         'score': score,
         'stageReached': stageReached,
         'cleared': cleared,
         'spellCardsCaptured': spellCardsCaptured,
+        'characterId': characterId,
       };
 
   static ArcadeScoreEntry? fromJson(Object? raw) {
@@ -93,11 +121,13 @@ class ArcadeScoreEntry {
     final stageRaw = raw['stageReached'];
     final clearedRaw = raw['cleared'];
     final scRaw = raw['spellCardsCaptured'];
+    final charRaw = raw['characterId'];
     return ArcadeScoreEntry(
       score: scoreRaw.toInt(),
       stageReached: stageRaw is num ? stageRaw.toInt().clamp(1, 6) : 1,
       cleared: clearedRaw is bool ? clearedRaw : false,
       spellCardsCaptured: scRaw is num ? scRaw.toInt().clamp(0, 18) : 0,
+      characterId: charRaw is String && charRaw.isNotEmpty ? charRaw : 'rei',
     );
   }
 }
@@ -110,6 +140,7 @@ class SaveData {
     required Map<Difficulty, Set<int>> defeatedBosses,
     required Map<String, int> highScores,
     Map<Difficulty, List<ArcadeScoreEntry>>? arcadeScores,
+    this.lastCharacterId = 'rei',
     this.settings = const SettingsData(),
   })  : unlockedStageMax = unlockedStageMax.clamp(1, totalStages),
         defeatedBosses = {
@@ -137,6 +168,7 @@ class SaveData {
   final Map<Difficulty, Set<int>> defeatedBosses;
   final Map<String, int> highScores;
   final Map<Difficulty, List<ArcadeScoreEntry>> arcadeScores;
+  final String lastCharacterId;
   final SettingsData settings;
 
   factory SaveData.defaults() {
@@ -149,6 +181,7 @@ class SaveData {
       arcadeScores: {
         for (final d in Difficulty.values) d: const <ArcadeScoreEntry>[],
       },
+      lastCharacterId: 'rei',
       settings: const SettingsData(),
     );
   }
@@ -224,13 +257,14 @@ class SaveData {
     );
   }
 
-  /// Registra una corrida de Modo Arcade en el Top 5 local de la dificultad [difficulty] (MNT-13).
+  /// Registra una corrida de Modo Arcade en el Top 5 local de la dificultad [difficulty] (MNT-13, MNT-16).
   SaveData recordArcadeRun({
     required Difficulty difficulty,
     required int score,
     required int stageReached,
     required bool cleared,
     required int spellCardsCaptured,
+    String characterId = 'rei',
   }) {
     if (score <= 0 && !cleared) return this;
     final entry = ArcadeScoreEntry(
@@ -238,6 +272,7 @@ class SaveData {
       stageReached: stageReached.clamp(1, totalStages),
       cleared: cleared,
       spellCardsCaptured: spellCardsCaptured.clamp(0, 18),
+      characterId: characterId.isNotEmpty ? characterId : 'rei',
     );
     final updatedList = List<ArcadeScoreEntry>.from(arcadeTopFor(difficulty))
       ..add(entry)
@@ -260,6 +295,7 @@ class SaveData {
     Map<Difficulty, Set<int>>? defeatedBosses,
     Map<String, int>? highScores,
     Map<Difficulty, List<ArcadeScoreEntry>>? arcadeScores,
+    String? lastCharacterId,
     SettingsData? settings,
   }) {
     return SaveData(
@@ -268,6 +304,7 @@ class SaveData {
       defeatedBosses: defeatedBosses ?? this.defeatedBosses,
       highScores: highScores ?? this.highScores,
       arcadeScores: arcadeScores ?? this.arcadeScores,
+      lastCharacterId: lastCharacterId ?? this.lastCharacterId,
       settings: settings ?? this.settings,
     );
   }
@@ -284,6 +321,7 @@ class SaveData {
           for (final d in Difficulty.values)
             d.id: arcadeTopFor(d).map((e) => e.toJson()).toList(),
         },
+        'lastCharacterId': lastCharacterId,
         'settings': settings.toJson(),
       };
 
@@ -347,12 +385,17 @@ class SaveData {
       }
     }
 
+    final lastCharRaw = raw['lastCharacterId'];
+    final lastChar =
+        lastCharRaw is String && lastCharRaw.isNotEmpty ? lastCharRaw : 'rei';
+
     return SaveData(
       schemaVersion: currentSchemaVersion,
       unlockedStageMax: unlocked,
       defeatedBosses: defeatedMap,
       highScores: scores,
       arcadeScores: arcadeMap,
+      lastCharacterId: lastChar,
       settings: SettingsData.fromJson(raw['settings']),
     );
   }
