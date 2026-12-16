@@ -21,6 +21,10 @@ class BulletSlot {
   int splitCount = 0;
   bool grazed = false;
   double age = 0.0;
+  bool homing = false;
+  int pierceLeft = 0;
+  double hitCooldown = 0.0;
+  double splashRadius = 0.0;
 
   double get angle => math.atan2(vy, vx);
 }
@@ -58,6 +62,9 @@ class BulletPool {
     int bouncesLeft = 0,
     double splitTimer = 0.0,
     int splitCount = 0,
+    bool homing = false,
+    int pierceLeft = 0,
+    double splashRadius = 0.0,
   }) {
     if (_activeCount >= capacity) return false;
     for (int i = 0; i < capacity; i++) {
@@ -80,6 +87,10 @@ class BulletPool {
         slot.splitCount = splitCount;
         slot.grazed = false;
         slot.age = 0.0;
+        slot.homing = homing;
+        slot.pierceLeft = pierceLeft;
+        slot.hitCooldown = 0.0;
+        slot.splashRadius = splashRadius;
         _cursor = (idx + 1) % capacity;
         _activeCount++;
         return true;
@@ -108,6 +119,9 @@ class BulletPool {
       if (!b.active) continue;
 
       b.age += dt;
+      if (b.hitCooldown > 0.0) {
+        b.hitCooldown = math.max(0.0, b.hitCooldown - dt);
+      }
 
       if (b.angularVel != 0.0) {
         final dTheta = b.angularVel * dt;
@@ -213,5 +227,34 @@ class BulletPool {
       }
     }
     return removed;
+  }
+
+  /// Orienta suavemente proyectiles teledirigidos hacia [(targetX), (targetY)] (MNT-15).
+  void steerHomingBullets({
+    required double targetX,
+    required double targetY,
+    required double dt,
+    double turnRate = 5.5,
+  }) {
+    if (_activeCount == 0 || dt <= 0) return;
+    final maxTurn = turnRate * dt;
+    for (int i = 0; i < capacity; i++) {
+      final b = slots[i];
+      if (!b.active || !b.homing) continue;
+      final desired = math.atan2(targetY - b.y, targetX - b.x);
+      final current = math.atan2(b.vy, b.vx);
+      double diff = desired - current;
+      while (diff > math.pi) {
+        diff -= math.pi * 2;
+      }
+      while (diff < -math.pi) {
+        diff += math.pi * 2;
+      }
+      final step = diff.clamp(-maxTurn, maxTurn).toDouble();
+      final nextAngle = current + step;
+      final speed = math.sqrt(b.vx * b.vx + b.vy * b.vy);
+      b.vx = math.cos(nextAngle) * speed;
+      b.vy = math.sin(nextAngle) * speed;
+    }
   }
 }

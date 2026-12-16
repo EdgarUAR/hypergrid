@@ -1,5 +1,6 @@
 import '../domain/models/difficulty.dart';
 import '../domain/models/game_mode.dart';
+import '../domain/models/playable_character.dart';
 
 /// Estado macro de la sesión de combate.
 enum GamePlayState {
@@ -45,6 +46,7 @@ class HudSnapshot {
     required this.isNewHighScore,
     required this.waveProgress,
     this.mode = GameMode.campaign,
+    this.character = PlayableCharacter.rei,
     this.spellCutInProgress = 0.0,
     this.spellCutInTitle = '',
   });
@@ -81,6 +83,7 @@ class HudSnapshot {
   final bool isNewHighScore;
   final double waveProgress;
   final GameMode mode;
+  final PlayableCharacter character;
   final double spellCutInProgress;
   final String spellCutInTitle;
 

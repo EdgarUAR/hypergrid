@@ -6,7 +6,7 @@ import '../../domain/models/game_mode.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
 import '../formatters/score_formatter.dart';
-import 'game_screen.dart';
+import 'character_select_screen.dart';
 
 /// Pantalla dedicada de selección de dificultad tras pulsar INICIAR o ARCADE (MNT-09, MNT-13).
 class DifficultySelectScreen extends StatelessWidget {
@@ -108,7 +108,7 @@ class DifficultySelectScreen extends StatelessWidget {
                                 onDifficultySelected(d);
                                 Navigator.of(context).pushReplacement(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => GameScreen(
+                                    builder: (_) => CharacterSelectScreen(
                                       stageNumber: 1,
                                       difficulty: d,
                                       mode: mode,

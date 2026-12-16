@@ -98,19 +98,29 @@ class CollisionSystem {
     required double targetY,
     required double targetRadius,
     required BulletPool playerBullets,
+    void Function(double sx, double sy, double splashRadius, double splashDmg)?
+        onSplashImpact,
   }) {
     if (playerBullets.activeCount == 0) return 0.0;
     double totalDamage = 0.0;
 
     for (int i = 0; i < playerBullets.capacity; i++) {
       final b = playerBullets.slots[i];
-      if (!b.active) continue;
+      if (!b.active || b.hitCooldown > 0.0) continue;
       final dx = b.x - targetX;
       final dy = b.y - targetY;
       final rSum = targetRadius + b.radius;
       if (dx * dx + dy * dy <= rSum * rSum) {
         totalDamage += b.damage;
-        playerBullets.deactivate(b);
+        if (b.splashRadius > 0.0 && onSplashImpact != null) {
+          onSplashImpact(b.x, b.y, b.splashRadius, b.damage * 0.55);
+        }
+        if (b.pierceLeft > 0) {
+          b.pierceLeft--;
+          b.hitCooldown = 0.18;
+        } else {
+          playerBullets.deactivate(b);
+        }
       }
     }
 

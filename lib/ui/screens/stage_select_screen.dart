@@ -6,7 +6,7 @@ import '../../domain/models/difficulty.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
 import '../formatters/score_formatter.dart';
-import 'game_screen.dart';
+import 'character_select_screen.dart';
 
 /// Selector de los 6 santuarios con estado de desbloqueo y dificultad (RF-02, RF-03, P-01, MNT-06).
 class StageSelectScreen extends StatefulWidget {
@@ -162,7 +162,7 @@ class _StageSelectScreenState extends State<StageSelectScreen> {
                             ? () async {
                                 await Navigator.of(context).push(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => GameScreen(
+                                    builder: (_) => CharacterSelectScreen(
                                       stageNumber: stage.stageNumber,
                                       difficulty: _difficulty,
                                       storageService: widget.storageService,

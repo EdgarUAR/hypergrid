@@ -6,9 +6,13 @@ import 'package:flame/components.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/engine/arena_constants.dart';
+import '../../domain/models/playable_character.dart';
 
-/// Protagonista miko ilustrada vista desde atrás con hitbox brillante y anillo de graze (MNT-07).
+/// Protagonista seleccionada vista desde atrás con hitbox brillante y anillo de graze (MNT-07, MNT-15).
 class PlayerComponent extends Component {
+  PlayerComponent({this.character = PlayableCharacter.rei});
+
+  final PlayableCharacter character;
   double x = ArenaConstants.playerStartX;
   double y = ArenaConstants.playerStartY;
   bool isFocused = false;
@@ -59,7 +63,10 @@ class PlayerComponent extends Component {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    _sprite = await _tryLoadPlayerSprite();
+    _orbFillPaint.color =
+        ui.Color(character.secondaryColorArgb).withValues(alpha: 0.85);
+    _wingAccent.color = ui.Color(character.primaryColorArgb);
+    _sprite = await _tryLoadPlayerSprite(character.spriteAsset);
   }
 
   @override
@@ -69,10 +76,9 @@ class PlayerComponent extends Component {
     super.onRemove();
   }
 
-  static Future<ui.Image?> _tryLoadPlayerSprite() async {
+  static Future<ui.Image?> _tryLoadPlayerSprite(String assetPath) async {
     try {
-      final data =
-          await rootBundle.load('assets/images/sprites/player_miko.png');
+      final data = await rootBundle.load(assetPath);
       final completer = Completer<ui.Image>();
       ui.decodeImageFromList(data.buffer.asUint8List(), completer.complete);
       return await completer.future;

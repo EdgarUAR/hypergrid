@@ -188,6 +188,7 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                       hud.bossActive ? 'Jefe: ${hud.bossName}' : 'Oleadas',
                     ),
                   ],
+                  _StatRow('Personaje', hud.character.name),
                   _StatRow('Dificultad', hud.difficulty.label),
                   if (isPaused)
                     _StatRow('Vidas / Bombas', '${hud.lives} / ${hud.bombs}'),

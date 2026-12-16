@@ -11,6 +11,7 @@ import 'package:hypergrid/domain/engine/collision_system.dart';
 import 'package:hypergrid/domain/engine/pattern_runner.dart';
 import 'package:hypergrid/domain/models/difficulty.dart';
 import 'package:hypergrid/domain/models/game_mode.dart';
+import 'package:hypergrid/domain/models/playable_character.dart';
 import 'package:hypergrid/domain/models/save_data.dart';
 import 'package:hypergrid/domain/models/stage_models.dart';
 import 'package:hypergrid/game/components/bullet_renderer_component.dart';
@@ -322,14 +323,14 @@ void main() {
       await tester.pump();
       expect(find.text('FOCUS'), findsNothing);
 
-      // Segundo toque rápido con 2.º dedo (< 320 ms) dispara BOMBA (GRID PURGE)
+      // Segundo toque rápido con 2.º dedo (< 320 ms) dispara BOMBA (Sello Fantasma de Rei)
       final finger2Second = await tester.startGesture(
         const Offset(90, 380),
         pointer: 3,
       );
       await tester.pump();
       expect(find.text('FOCUS'), findsOneWidget);
-      expect(find.textContaining('GRID PURGE'), findsOneWidget);
+      expect(find.textContaining('SELLO FANTASMA'), findsOneWidget);
 
       await finger2Second.up();
       await finger1.up();
@@ -980,7 +981,7 @@ void main() {
       }
     });
 
-    test('Existen los 6 fondos de acto, los 7 sprites del elenco y los 7 sprites de enemigos comunes (MNT-07, MNT-14)',
+    test('Existen los 6 fondos, los 6 jefes, los 6 sprites jugables y los 7 sprites enemigos (MNT-07, MNT-14, MNT-15)',
         () {
       for (int stage = 1; stage <= 6; stage++) {
         expect(
@@ -994,11 +995,13 @@ void main() {
           reason: 'Falta sprite boss_$stage.png',
         );
       }
-      expect(
-        File('assets/images/sprites/player_miko.png').existsSync(),
-        isTrue,
-        reason: 'Falta sprite player_miko.png',
-      );
+      for (final character in PlayableCharacter.values) {
+        expect(
+          File(character.spriteAsset).existsSync(),
+          isTrue,
+          reason: 'Falta sprite de personaje ${character.spriteAsset}',
+        );
+      }
       for (final kind in EnemyKind.values) {
         final asset = EnemyManagerComponent.spriteAssetFor(kind);
         expect(
@@ -1006,6 +1009,72 @@ void main() {
           isTrue,
           reason: 'Falta sprite de enemigo común $asset',
         );
+      }
+    });
+
+    test('Los 6 personajes jugables disparan armas únicas y activan su bomba única sin errores (MNT-15)',
+        () async {
+      final (storage, audio) = await createServices();
+      for (final character in PlayableCharacter.values) {
+        final game = HypergridGame(
+          stageNumber: 1,
+          difficulty: Difficulty.normal,
+          character: character,
+          storageService: storage,
+          audioService: audio,
+        );
+        await game.onLoad();
+        expect(game.hudNotifier.value.character, character);
+
+        // Subir poder a 3.00 para cubrir armas secundarias
+        for (int i = 0; i < 8; i++) {
+          game.powerItems.spawn(
+            x: ArenaConstants.playerStartX,
+            y: ArenaConstants.playerStartY,
+            vx: 0,
+            vy: 0,
+            isLarge: true,
+          );
+        }
+        game.update(0.05);
+
+        game.setArenaTouching(true);
+        for (int step = 0; step < 4; step++) {
+          game.update(0.05);
+        }
+        expect(
+          game.playerBullets.activeCount,
+          greaterThan(0),
+          reason: '${character.name} no disparó proyectiles',
+        );
+
+        final activeSlots =
+            game.playerBullets.slots.where((s) => s.active).toList();
+        if (character == PlayableCharacter.rei) {
+          expect(activeSlots.any((s) => s.homing), isTrue);
+        } else if (character == PlayableCharacter.homura) {
+          expect(activeSlots.any((s) => s.splashRadius > 0), isTrue);
+        } else if (character == PlayableCharacter.yomi) {
+          expect(activeSlots.any((s) => s.pierceLeft > 0), isTrue);
+        }
+
+        // Probar bomba única
+        game.enemyBullets.spawn(
+          x: 180,
+          y: 220,
+          vx: 0,
+          vy: 60,
+          radius: 4,
+          shape: BulletShape.orb,
+          colorArgb: 0xFFFF2A85,
+        );
+        game.triggerBomb();
+        expect(game.hudNotifier.value.bombs, 2);
+        expect(game.enemyBullets.activeCount, 0);
+
+        for (int f = 0; f < 40; f++) {
+          game.update(0.05);
+        }
       }
     });
   });

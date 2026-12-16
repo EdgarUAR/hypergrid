@@ -51,6 +51,7 @@ class EnemyManagerComponent extends Component {
     required this.onEnemyKilled,
     required this.onEnemyHit,
     this.onMiniBossSpawned,
+    this.onSplashBurst,
   });
 
   final StageDef stage;
@@ -66,6 +67,7 @@ class EnemyManagerComponent extends Component {
   }) onEnemyKilled;
   final void Function() onEnemyHit;
   final void Function()? onMiniBossSpawned;
+  final void Function(double x, double y, int colorArgb)? onSplashBurst;
 
   final Map<EnemyKind, ui.Image> _sprites = {};
   final List<_ActiveEnemy> _enemies = [];
@@ -150,6 +152,44 @@ class EnemyManagerComponent extends Component {
 
   double get progress =>
       (_elapsed / stage.waveDurationSec).clamp(0.0, 1.0).toDouble();
+
+  /// Devuelve la posición del enemigo activo más cercano a [(px), (py)] para disparos guiados (MNT-15).
+  ({double x, double y})? nearestEnemyTo(double px, double py) {
+    if (_enemies.isEmpty) return null;
+    _ActiveEnemy? best;
+    double bestDistSq = double.infinity;
+    for (final e in _enemies) {
+      if (e.y < 10.0 || e.y > ArenaConstants.height - 20.0) continue;
+      final dx = e.x - px;
+      final dy = e.y - py;
+      final dSq = dx * dx + dy * dy;
+      if (dSq < bestDistSq) {
+        bestDistSq = dSq;
+        best = e;
+      }
+    }
+    return best == null ? null : (x: best.x, y: best.y);
+  }
+
+  void _applySplashDamage(
+    double sx,
+    double sy,
+    double radius,
+    double damage,
+    _ActiveEnemy directTarget,
+  ) {
+    final rSq = radius * radius;
+    onSplashBurst?.call(sx, sy, 0xFFFF7849);
+    for (final other in _enemies) {
+      if (identical(other, directTarget)) continue;
+      final dx = other.x - sx;
+      final dy = other.y - sy;
+      if (dx * dx + dy * dy <= rSq) {
+        other.hp -= damage;
+        other.hitFlash = 0.10;
+      }
+    }
+  }
 
   void reset() {
     _enemies.clear();
@@ -241,13 +281,20 @@ class EnemyManagerComponent extends Component {
         targetY: e.y,
         targetRadius: e.isMiniBoss ? 20.0 : ArenaConstants.enemyRadius,
         playerBullets: playerBullets,
+        onSplashImpact: (sx, sy, splashRadius, splashDmg) {
+          _applySplashDamage(sx, sy, splashRadius, splashDmg, e);
+        },
       );
       if (dmg > 0) {
         e.hp -= dmg;
         e.hitFlash = 0.08;
         onEnemyHit();
       }
+    }
 
+    // Limpiar enemigos derrotados (incluye bajas por daño explosivo splash) o fuera de pantalla
+    for (int i = _enemies.length - 1; i >= 0; i--) {
+      final e = _enemies[i];
       if (e.hp <= 0) {
         _spawnRevengeBulletsIfNeeded(e);
         onEnemyKilled(

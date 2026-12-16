@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../domain/engine/arena_constants.dart';
 import '../../domain/models/difficulty.dart';
 import '../../domain/models/game_mode.dart';
+import '../../domain/models/playable_character.dart';
 import '../../domain/models/save_data.dart';
 import '../../game/hud_snapshot.dart';
 import '../../game/hypergrid_game.dart';
@@ -25,6 +26,7 @@ class GameScreen extends StatefulWidget {
     required this.stageNumber,
     required this.difficulty,
     this.mode = GameMode.campaign,
+    this.character = PlayableCharacter.rei,
     required this.storageService,
     required this.audioService,
   });
@@ -32,6 +34,7 @@ class GameScreen extends StatefulWidget {
   final int stageNumber;
   final Difficulty difficulty;
   final GameMode mode;
+  final PlayableCharacter character;
   final StorageService storageService;
   final AudioService audioService;
 
@@ -65,6 +68,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       stageNumber: stageNum,
       difficulty: widget.difficulty,
       mode: widget.mode,
+      character: widget.character,
       initialArcadeState: widget.mode.isArcade ? _arcadeState : null,
       storageService: widget.storageService,
       audioService: widget.audioService,

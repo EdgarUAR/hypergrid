@@ -13,10 +13,12 @@ import '../domain/engine/power_item_pool.dart';
 import '../domain/engine/score_system.dart';
 import '../domain/models/difficulty.dart';
 import '../domain/models/game_mode.dart';
+import '../domain/models/playable_character.dart';
 import '../domain/models/save_data.dart';
 import '../domain/models/stage_models.dart';
 import '../services/audio_service.dart';
 import '../services/storage_service.dart';
+import 'components/bomb_effect_component.dart';
 import 'components/boss_component.dart';
 import 'components/bullet_renderer_component.dart';
 import 'components/enemy_manager.dart';
@@ -34,6 +36,7 @@ class HypergridGame extends FlameGame {
     required this.storageService,
     required this.audioService,
     this.mode = GameMode.campaign,
+    this.character = PlayableCharacter.rei,
     ArcadeRunState? initialArcadeState,
   })  : stage = StagesCatalog.byNumber(stageNumber),
         enemyBullets = BulletPool(
@@ -70,6 +73,7 @@ class HypergridGame extends FlameGame {
             StagesCatalog.byNumber(stageNumber),
             difficulty,
             mode: mode,
+            character: character,
             initialArcadeState: initialArcadeState,
           ),
         ),
@@ -85,6 +89,7 @@ class HypergridGame extends FlameGame {
   final StorageService storageService;
   final AudioService audioService;
   final GameMode mode;
+  final PlayableCharacter character;
 
   final StageDef stage;
   final BulletPool enemyBullets;
@@ -98,6 +103,7 @@ class HypergridGame extends FlameGame {
   late final PowerItemRendererComponent _powerRenderer;
   late final EnemyManagerComponent _enemyManager;
   late final BossComponent _bossComponent;
+  late final BombEffectComponent _bombEffect;
   late final BulletRendererComponent _bulletRenderer;
   late final PlayerComponent _player;
 
@@ -159,6 +165,7 @@ class HypergridGame extends FlameGame {
     StageDef stage,
     Difficulty difficulty, {
     GameMode mode = GameMode.campaign,
+    PlayableCharacter character = PlayableCharacter.rei,
     ArcadeRunState? initialArcadeState,
   }) {
     final initScore =
@@ -217,6 +224,7 @@ class HypergridGame extends FlameGame {
       isNewHighScore: false,
       waveProgress: 0.0,
       mode: mode,
+      character: character,
     );
   }
 
@@ -231,7 +239,8 @@ class HypergridGame extends FlameGame {
     );
     _particles = ParticlePoolComponent();
     _powerRenderer = PowerItemRendererComponent(pool: powerItems);
-    _player = PlayerComponent();
+    _player = PlayerComponent(character: character);
+    _bombEffect = BombEffectComponent();
     _bossComponent = BossComponent(
       stageNumber: stageNumber,
       boss: stage.boss,
@@ -275,6 +284,9 @@ class HypergridGame extends FlameGame {
         _showBanner('¡GUARDIÁN INTERMEDIO!', duration: 2.0);
         audioService.playSfx(SfxEffect.spell);
       },
+      onSplashBurst: (sx, sy, colorArgb) {
+        _particles.burst(sx, sy, colorArgb, count: 10, speed: 135);
+      },
     );
     _bulletRenderer = BulletRendererComponent(
       playerBullets: playerBullets,
@@ -287,6 +299,7 @@ class HypergridGame extends FlameGame {
       _powerRenderer,
       _enemyManager,
       _bossComponent,
+      _bombEffect,
       _bulletRenderer,
       _player,
     ]);
@@ -310,7 +323,7 @@ class HypergridGame extends FlameGame {
       currentY: _player.y,
       deltaX: dxLogical,
       deltaY: dyLogical,
-      sensitivity: settings.touchSensitivity,
+      sensitivity: settings.touchSensitivity * character.moveSpeedMultiplier,
       isFocused: _player.isFocused,
     );
     _player.x = next.x;
@@ -333,33 +346,92 @@ class HypergridGame extends FlameGame {
     _pushHud(force: true);
   }
 
-  /// Botón dedicado de bomba con multitouch (RF-08, RF-14, RN-06).
+  /// Activa la bomba única del personaje seleccionado (RF-08, RF-14, RN-06, MNT-15).
   void triggerBomb() {
     if (_playState != GamePlayState.playing) return;
     if (_bombs <= 0 || _bombActiveTimer > 0) return;
 
     _bombs--;
-    _bombActiveTimer = ArenaConstants.bombInvulnerabilitySec;
+    final duration = character.bombDurationSec;
+    _bombActiveTimer = duration;
     _bombDamageTick = 0.0;
     _player.invulnerableTimer = math.max(
       _player.invulnerableTimer,
-      ArenaConstants.bombInvulnerabilitySec,
+      duration,
     );
     _phaseCleanCapture = false; // RN-06: anula bono de captura limpia
 
     final cleared = enemyBullets.clearAll();
     scoreSystem.addBombBulletClear(cleared);
-    _enemyManager.applyBombDamage(420.0);
+    if (character == PlayableCharacter.sakuya && cleared > 0) {
+      // Reloj Lunar otorga +80% de puntos extra por las balas detenidas
+      scoreSystem.addBombBulletClear((cleared * 0.8).round());
+    }
+
+    final initialWaveDmg = switch (character) {
+      PlayableCharacter.homura => 520.0,
+      PlayableCharacter.yomi => 460.0,
+      _ => 420.0,
+    };
+    _enemyManager.applyBombDamage(initialWaveDmg);
+
+    // Lanzar ráfagas iniciales exclusivas según personaje
+    if (character == PlayableCharacter.sakuya) {
+      for (int i = 0; i < 18; i++) {
+        final a = (math.pi * 2 * i) / 18;
+        playerBullets.spawn(
+          x: _player.x,
+          y: _player.y,
+          vx: math.cos(a) * 520,
+          vy: math.sin(a) * 520,
+          radius: 4.2,
+          shape: BulletShape.needle,
+          colorArgb: character.primaryColorArgb,
+          damage: 14.0,
+        );
+      }
+    } else if (character == PlayableCharacter.suiren) {
+      for (int i = 0; i < 20; i++) {
+        final a = (math.pi * 2 * i) / 20;
+        playerBullets.spawn(
+          x: _player.x,
+          y: _player.y,
+          vx: math.cos(a) * 460,
+          vy: math.sin(a) * 460,
+          radius: 4.2,
+          shape: BulletShape.shard,
+          colorArgb: character.primaryColorArgb,
+          damage: 12.0,
+          angularVel: 1.6,
+        );
+      }
+    }
+
+    _bombEffect.trigger(
+      character: character,
+      durationSec: duration,
+      originX: _player.x,
+      originY: _player.y,
+    );
 
     _particles.spawnShockwave(
       _player.x,
       _player.y,
-      stage.themeColorArgb,
+      character.primaryColorArgb,
       maxRadius: 430,
       speed: 560,
     );
-    _particles.burst(_player.x, _player.y, 0xFFFFFFFF, count: 24, speed: 210);
-    _showBanner('SELLO · GRID PURGE (+$cleared PROYECTILES)', duration: 1.5);
+    _particles.burst(
+      _player.x,
+      _player.y,
+      character.secondaryColorArgb,
+      count: 28,
+      speed: 220,
+    );
+    _showBanner(
+      'BOMBA // ${character.bombName.toUpperCase()} (+$cleared)',
+      duration: 1.6,
+    );
     audioService.playSfx(SfxEffect.bomb);
     _pushHud(force: true);
   }
@@ -408,6 +480,7 @@ class HypergridGame extends FlameGame {
     _spellCutInTitle = '';
     _bossComponent.visible = false;
     _bossComponent.isSpellCard = false;
+    _bombEffect.clear();
     _background.spellCardActive = false;
     _bossPhaseIndex = 0;
     _patternRunner = null;
@@ -447,24 +520,61 @@ class HypergridGame extends FlameGame {
     // Disparo automático del jugador mientras mantiene contacto (RF-06)
     _fireCooldown -= clampedDt;
     if (_isTouchingArena && _fireCooldown <= 0) {
-      _fireCooldown = ArenaConstants.playerFireIntervalSec;
+      _fireCooldown = character.fireIntervalSec;
       _firePlayerWeapons();
     }
 
-    // Daño sostenido y limpieza continua durante bomba activa (RF-14)
+    // Cristales guiados de Rei en modo Normal (MNT-15)
+    if (character == PlayableCharacter.rei && !_player.isFocused) {
+      final target = _bossActive
+          ? (x: _bossComponent.x, y: _bossComponent.y)
+          : _enemyManager.nearestEnemyTo(_player.x, _player.y);
+      if (target != null) {
+        playerBullets.steerHomingBullets(
+          targetX: target.x,
+          targetY: target.y,
+          dt: clampedDt,
+          turnRate: 6.2,
+        );
+      }
+    }
+
+    // Daño sostenido y limpieza continua durante bomba activa (RF-14, MNT-15)
     if (_bombActiveTimer > 0) {
       _bombActiveTimer -= clampedDt;
       _bombDamageTick -= clampedDt;
+      _bombEffect.updateOrigin(_player.x, _player.y);
       final extraCleared = enemyBullets.clearAll();
       if (extraCleared > 0) {
         scoreSystem.addBombBulletClear(extraCleared);
+        if (character == PlayableCharacter.sakuya) {
+          scoreSystem.addBombBulletClear((extraCleared * 0.8).round());
+        }
       }
       if (_bombDamageTick <= 0) {
         _bombDamageTick = 0.18;
-        _enemyManager.applyBombDamage(140.0);
+        final waveTickDmg =
+            character == PlayableCharacter.homura ? 185.0 : 140.0;
+        _enemyManager.applyBombDamage(waveTickDmg);
         if (_bossActive) {
-          _damageBoss(165.0);
+          final isKurohaAligned = character == PlayableCharacter.kuroha &&
+              (_bossComponent.x - _player.x).abs() <= 64.0;
+          _damageBoss(isKurohaAligned ? 235.0 : 165.0);
         }
+      }
+      if (_bombActiveTimer <= 0 && character == PlayableCharacter.yomi) {
+        // Pulso final de Eclipse Total
+        _enemyManager.applyBombDamage(280.0);
+        if (_bossActive) {
+          _damageBoss(220.0);
+        }
+        _particles.spawnShockwave(
+          ArenaConstants.width * 0.5,
+          ArenaConstants.height * 0.42,
+          character.primaryColorArgb,
+          maxRadius: 340,
+          speed: 520,
+        );
       }
     }
 
@@ -576,7 +686,23 @@ class HypergridGame extends FlameGame {
     final tier = _power.floor().clamp(1, 4);
     final focused = _player.isFocused;
 
-    // 1) Talismanes ofuda dorados (núcleo principal de disparo)
+    switch (character) {
+      case PlayableCharacter.rei:
+        _fireReiWeapons(tier: tier, focused: focused);
+      case PlayableCharacter.kuroha:
+        _fireKurohaWeapons(tier: tier, focused: focused);
+      case PlayableCharacter.sakuya:
+        _fireSakuyaWeapons(tier: tier, focused: focused);
+      case PlayableCharacter.homura:
+        _fireHomuraWeapons(tier: tier, focused: focused);
+      case PlayableCharacter.suiren:
+        _fireSuirenWeapons(tier: tier, focused: focused);
+      case PlayableCharacter.yomi:
+        _fireYomiWeapons(tier: tier, focused: focused);
+    }
+  }
+
+  void _fireReiWeapons({required int tier, required bool focused}) {
     final ofudaDamage = switch (tier) {
       1 => 10.0,
       2 => 9.0,
@@ -624,25 +750,215 @@ class HypergridGame extends FlameGame {
       }
     }
 
-    // 2) Cristales celestes acompañantes a partir de Poder 2.00 (MNT-07)
+    // Cristales celestes teledirigidos en modo Normal (MNT-15)
     if (tier >= 2) {
       final crystalDamage = tier == 2 ? 5.5 : (tier == 3 ? 5.0 : 4.5);
       final spreadPairs = tier >= 3 ? const [11.0, 20.0] : const [14.0];
       for (final offset in spreadPairs) {
         for (final side in const [-1.0, 1.0]) {
           final sx = _player.x + side * (focused ? offset * 0.65 : offset);
-          final vx = focused ? 0.0 : side * (offset * 4.5);
+          final vx = focused ? 0.0 : side * (offset * 5.2);
           playerBullets.spawn(
             x: sx,
             y: _player.y - 8,
             vx: vx,
-            vy: -590,
+            vy: -560,
             radius: 3.8,
             shape: BulletShape.diamond,
             colorArgb: 0xFF7DD3FC,
             damage: crystalDamage,
+            homing: !focused,
           );
         }
+      }
+    }
+  }
+
+  void _fireKurohaWeapons({required int tier, required bool focused}) {
+    // Láser estelar central de alto daño directo
+    final beamOffsets = focused
+        ? (tier >= 3 ? const [-6.0, 0.0, 6.0] : const [-3.5, 3.5])
+        : (tier >= 4 ? const [-7.0, 0.0, 7.0] : const [0.0]);
+    final beamDmg = focused ? 13.5 : 12.0;
+    for (final ox in beamOffsets) {
+      playerBullets.spawn(
+        x: _player.x + ox,
+        y: _player.y - 16,
+        vx: 0,
+        vy: -680,
+        radius: 4.2,
+        shape: BulletShape.beamPulse,
+        colorArgb: 0xFFFDE047,
+        damage: beamDmg,
+      );
+    }
+
+    // Estrellas laterales violetas
+    final starPairs = tier >= 4
+        ? const [12.0, 22.0]
+        : (tier >= 2 ? const [14.0] : const <double>[]);
+    for (final off in starPairs) {
+      for (final side in const [-1.0, 1.0]) {
+        playerBullets.spawn(
+          x: _player.x + side * (focused ? off * 0.55 : off),
+          y: _player.y - 8,
+          vx: focused ? 0.0 : side * off * 5.0,
+          vy: -600,
+          radius: 3.8,
+          shape: BulletShape.diamond,
+          colorArgb: 0xFFC084FC,
+          damage: 6.2,
+        );
+      }
+    }
+  }
+
+  void _fireSakuyaWeapons({required int tier, required bool focused}) {
+    if (focused) {
+      final offsets = tier >= 4
+          ? const [-12.0, -6.0, 0.0, 6.0, 12.0]
+          : (tier >= 2
+              ? const [-9.0, -3.0, 3.0, 9.0]
+              : const [-5.0, 0.0, 5.0]);
+      for (final ox in offsets) {
+        playerBullets.spawn(
+          x: _player.x + ox,
+          y: _player.y - 12,
+          vx: 0,
+          vy: -650,
+          radius: 3.6,
+          shape: BulletShape.needle,
+          colorArgb: 0xFF93C5FD,
+          damage: 7.4,
+        );
+      }
+    } else {
+      final count = tier == 1 ? 3 : (tier == 2 ? 5 : (tier == 3 ? 7 : 9));
+      const spread = 0.72;
+      final start = -math.pi / 2 - spread * 0.5;
+      final step = spread / (count - 1);
+      for (int i = 0; i < count; i++) {
+        final a = start + step * i;
+        playerBullets.spawn(
+          x: _player.x,
+          y: _player.y - 10,
+          vx: math.cos(a) * 610,
+          vy: math.sin(a) * 610,
+          radius: 3.6,
+          shape: BulletShape.needle,
+          colorArgb: i.isEven ? 0xFF93C5FD : 0xFFE2E8F0,
+          damage: tier >= 3 ? 5.2 : 6.4,
+        );
+      }
+    }
+  }
+
+  void _fireHomuraWeapons({required int tier, required bool focused}) {
+    // Esferas ígneas con explosión de área (splashRadius)
+    final orbCount = focused ? (tier >= 3 ? 3 : 2) : (tier >= 4 ? 3 : 2);
+    final orbDmg = focused ? 13.0 : 11.5;
+    for (int i = 0; i < orbCount; i++) {
+      final spreadOffset = orbCount == 1 ? 0.0 : (i - (orbCount - 1) * 0.5);
+      final vx = focused ? spreadOffset * 10.0 : spreadOffset * 70.0;
+      playerBullets.spawn(
+        x: _player.x + spreadOffset * 10.0,
+        y: _player.y - 14,
+        vx: vx,
+        vy: -510,
+        radius: 5.2,
+        shape: BulletShape.orb,
+        colorArgb: 0xFFFF7849,
+        damage: orbDmg,
+        splashRadius: 54.0,
+      );
+    }
+
+    if (tier >= 2) {
+      for (final side in const [-1.0, 1.0]) {
+        playerBullets.spawn(
+          x: _player.x + side * 14,
+          y: _player.y - 8,
+          vx: focused ? 0.0 : side * 95.0,
+          vy: -560,
+          radius: 3.8,
+          shape: BulletShape.shard,
+          colorArgb: 0xFFFFD166,
+          damage: 5.8,
+        );
+      }
+    }
+  }
+
+  void _fireSuirenWeapons({required int tier, required bool focused}) {
+    final centerCols = focused
+        ? (tier >= 3 ? const [-7.0, 0.0, 7.0] : const [-4.5, 4.5])
+        : const [-5.0, 5.0];
+    for (final ox in centerCols) {
+      playerBullets.spawn(
+        x: _player.x + ox,
+        y: _player.y - 12,
+        vx: 0,
+        vy: -620,
+        radius: 3.6,
+        shape: BulletShape.shard,
+        colorArgb: 0xFF34D399,
+        damage: focused ? 9.0 : 7.8,
+      );
+    }
+
+    if (!focused || tier >= 2) {
+      final wings = tier >= 3 ? const [12.0, 22.0] : const [14.0];
+      for (final w in wings) {
+        for (final side in const [-1.0, 1.0]) {
+          playerBullets.spawn(
+            x: _player.x + side * w * 0.6,
+            y: _player.y - 8,
+            vx: focused ? side * 38.0 : side * w * 7.2,
+            vy: -540,
+            radius: 3.6,
+            shape: BulletShape.shard,
+            colorArgb: 0xFF67E8F9,
+            damage: 5.0,
+            angularVel: focused ? 0.0 : -side * 0.65,
+            bouncesLeft: focused ? 0 : 1,
+          );
+        }
+      }
+    }
+  }
+
+  void _fireYomiWeapons({required int tier, required bool focused}) {
+    // Rayos gemelos perforantes (atraviesan múltiples enemigos en columna)
+    final beamOffsets = focused
+        ? (tier >= 3 ? const [-8.0, 0.0, 8.0] : const [-5.0, 5.0])
+        : (tier >= 4 ? const [-14.0, -5.0, 5.0, 14.0] : const [-9.0, 9.0]);
+    final beamDmg = focused ? 10.5 : 9.5;
+    for (final ox in beamOffsets) {
+      playerBullets.spawn(
+        x: _player.x + ox,
+        y: _player.y - 14,
+        vx: 0,
+        vy: -630,
+        radius: 4.0,
+        shape: BulletShape.beamPulse,
+        colorArgb: 0xFFA855F7,
+        damage: beamDmg,
+        pierceLeft: 2,
+      );
+    }
+
+    if (tier >= 2) {
+      for (final side in const [-1.0, 1.0]) {
+        playerBullets.spawn(
+          x: _player.x + side * (focused ? 12.0 : 18.0),
+          y: _player.y - 8,
+          vx: focused ? 0.0 : side * 78.0,
+          vy: -560,
+          radius: 3.6,
+          shape: BulletShape.diamond,
+          colorArgb: 0xFFF472B6,
+          damage: 5.5,
+        );
       }
     }
   }
@@ -1008,6 +1324,7 @@ class HypergridGame extends FlameGame {
       isNewHighScore: _isNewHighScore,
       waveProgress: _bossActive ? 1.0 : _enemyManager.progress,
       mode: mode,
+      character: character,
       spellCutInProgress: _spellCutInTimer > 0.0
           ? (1.0 - _spellCutInTimer / spellCutInDurationSec).clamp(0.01, 1.0)
           : 0.0,

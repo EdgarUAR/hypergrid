@@ -179,7 +179,25 @@ void main() {
       expect(find.textContaining('800 balas'), findsOneWidget);
       expect(find.textContaining('1100 balas'), findsOneWidget);
 
-      // Regresar al menú y abrir ESCENARIOS
+      // Al tocar INICIAR -> NORMAL abre el selector de los 6 personajes (MNT-15)
+      await tester.tap(find.text('NORMAL'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('ELIGE TU PERSONAJE'), findsOneWidget);
+      expect(find.text('REI'), findsOneWidget);
+      expect(find.text('KUROHA'), findsOneWidget);
+      expect(find.text('SAKUYA-HIME'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('YOMI'),
+        220.0,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pump();
+      expect(find.text('HOMURA'), findsOneWidget);
+      expect(find.text('SUIREN'), findsOneWidget);
+      expect(find.text('YOMI'), findsOneWidget);
+
+      // Regresar al menú y abrir ESCENARIOS -> Acto I -> ELIGE TU PERSONAJE (MNT-15)
       await tester.pageBack();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 400));
@@ -189,6 +207,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Santuario del Umbral'), findsOneWidget);
       expect(find.textContaining('KAGURA-01'), findsOneWidget);
+
+      await tester.tap(find.text('Santuario del Umbral'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('ELIGE TU PERSONAJE'), findsOneWidget);
+      expect(find.text('REI'), findsOneWidget);
     });
 
     test('formatScore muestra 0 inicial y separa miles sin relleno (MNT-12)', () {
