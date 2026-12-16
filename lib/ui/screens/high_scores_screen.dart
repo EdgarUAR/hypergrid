@@ -8,8 +8,9 @@ import '../../domain/models/playable_character.dart';
 import '../../domain/models/save_data.dart';
 import '../../services/storage_service.dart';
 import '../formatters/score_formatter.dart';
+import '../widgets/shrine_chrome.dart';
 
-/// Pantalla de puntajes máximos locales por santuario/dificultad y Top 5 Arcade (RF-19, RN-09, MNT-06, MNT-13).
+/// Pantalla de puntajes máximos locales por santuario/dificultad y Top 5 Arcade (RF-19, RN-09, MNT-06, MNT-13, MNT-18).
 class HighScoresScreen extends StatefulWidget {
   const HighScoresScreen({super.key, required this.storageService});
 
@@ -37,324 +38,246 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
     final bestArcade = save.bestArcadeScoreFor(_difficulty);
     final hasArcadeClear = save.hasArcadeClear(_difficulty);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('PUNTAJES MÁXIMOS'),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(
-            height: 1,
-            color: HypergridTheme.gold.withValues(alpha: 0.35),
-          ),
-        ),
-      ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF140714), HypergridTheme.bg],
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Pestañas CAMPAÑA | ARCADE (MNT-13)
-                Row(
-                  children: GameMode.values.map((m) {
-                    final selected = m == _mode;
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          right: m == GameMode.campaign ? 6 : 0,
-                          left: m == GameMode.arcade ? 6 : 0,
-                        ),
-                        child: GestureDetector(
-                          onTap: () => setState(() => _mode = m),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: selected
-                                  ? HypergridTheme.crimson.withValues(alpha: 0.32)
-                                  : HypergridTheme.surface,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: selected
-                                    ? HypergridTheme.goldBright
-                                    : HypergridTheme.gold.withValues(alpha: 0.22),
-                                width: selected ? 1.8 : 1.0,
-                              ),
-                            ),
-                            child: Text(
-                              m.label.toUpperCase(),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'serif',
-                                color: selected
-                                    ? HypergridTheme.parchment
-                                    : HypergridTheme.textMuted,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12,
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: Difficulty.values.map((d) {
-                    final selected = d == _difficulty;
-                    final accent = switch (d) {
-                      Difficulty.easy => HypergridTheme.emerald,
-                      Difficulty.normal => HypergridTheme.gold,
-                      Difficulty.hard => HypergridTheme.crimsonGlow,
-                      Difficulty.lunatic => HypergridTheme.lunarViolet,
-                    };
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          right: d == Difficulty.values.last ? 0 : 6,
-                        ),
-                        child: GestureDetector(
-                          onTap: () => setState(() => _difficulty = d),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                              horizontal: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: selected
-                                  ? accent.withValues(alpha: 0.22)
-                                  : HypergridTheme.surface,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: selected
-                                    ? accent
-                                    : HypergridTheme.gold
-                                        .withValues(alpha: 0.20),
-                                width: selected ? 1.8 : 1.0,
-                              ),
-                            ),
-                            child: Text(
-                              d.label.toUpperCase(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'serif',
-                                color: selected
-                                    ? HypergridTheme.parchment
-                                    : HypergridTheme.textMuted,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 10.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: HypergridTheme.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: HypergridTheme.gold.withValues(alpha: 0.40),
+    return ShrineSubmenuScaffold(
+      title: 'PUNTAJES MÁXIMOS',
+      subtitle: _mode.isArcade
+          ? 'Salón de Honor · Modo Arcade (${_difficulty.label})'
+          : 'Registros del Santuario · Campaña (${_difficulty.label})',
+      accentColor: _mode.isArcade ? HypergridTheme.crimsonGlow : HypergridTheme.gold,
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Pestañas CAMPAÑA | ARCADE (MNT-13, MNT-18)
+            Row(
+              children: GameMode.values.map((m) {
+                final selected = m == _mode;
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: m == GameMode.campaign ? 6 : 0,
+                      left: m == GameMode.arcade ? 6 : 0,
+                    ),
+                    child: ShrineSegmentedTab(
+                      label: m.label.toUpperCase(),
+                      selected: selected,
+                      accent: m == GameMode.arcade
+                          ? HypergridTheme.crimsonGlow
+                          : HypergridTheme.gold,
+                      onTap: () => setState(() => _mode = m),
                     ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: _mode.isArcade
-                        ? [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'MEJOR RÉCORD ARCADE',
-                                  style: TextStyle(
-                                    fontFamily: 'serif',
-                                    color: HypergridTheme.textMuted,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  '${formatScore(bestArcade)} pts',
-                                  style: const TextStyle(
-                                    color: HypergridTheme.goldBright,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w900,
-                                    fontFeatures: [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                const Text(
-                                  'MEDALLA 1CC',
-                                  style: TextStyle(
-                                    fontFamily: 'serif',
-                                    color: HypergridTheme.textMuted,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  hasArcadeClear ? 'LOGRADA' : 'PENDIENTE',
-                                  style: TextStyle(
-                                    color: hasArcadeClear
-                                        ? HypergridTheme.emerald
-                                        : HypergridTheme.textMuted,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ]
-                        : [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'SUMA DE RÉCORDS',
-                                  style: TextStyle(
-                                    fontFamily: 'serif',
-                                    color: HypergridTheme.textMuted,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  '${formatScore(totalScore)} pts',
-                                  style: const TextStyle(
-                                    color: HypergridTheme.goldBright,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                const Text(
-                                  'JEFES DERROTADOS',
-                                  style: TextStyle(
-                                    fontFamily: 'serif',
-                                    color: HypergridTheme.textMuted,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  '${defeated.length} / 6',
-                                  style: const TextStyle(
-                                    color: HypergridTheme.emerald,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Expanded(
-                  child: _mode.isArcade
-                      ? _buildArcadeTopList(arcadeTop)
-                      : ListView.separated(
-                    itemCount: StagesCatalog.stages.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final stage = StagesCatalog.stages[index];
-                      final best =
-                          save.highScoreFor(stage.stageNumber, _difficulty);
-                      final isDefeated = defeated.contains(stage.stageNumber);
-                      final accent = Color(stage.themeColorArgb);
-                      final roman = _romanAct[stage.stageNumber - 1];
-
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: HypergridTheme.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isDefeated
-                                ? accent.withValues(alpha: 0.55)
-                                : HypergridTheme.gold.withValues(alpha: 0.16),
-                          ),
-                        ),
-                        child: Row(
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 10),
+            ShrineDifficultyBar(
+              selected: _difficulty,
+              onSelected: (d) => setState(() => _difficulty = d),
+            ),
+            const SizedBox(height: 12),
+            ShrinePanel(
+              accent: _mode.isArcade
+                  ? HypergridTheme.crimsonGlow
+                  : HypergridTheme.gold,
+              highlighted: true,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: _mode.isArcade
+                    ? [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              isDefeated
-                                  ? Icons.verified_rounded
-                                  : Icons.radio_button_unchecked,
-                              color: isDefeated ? accent : Colors.white24,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Acto $roman · ${stage.title}',
-                                    style: const TextStyle(
-                                      fontFamily: 'serif',
-                                      color: HypergridTheme.parchment,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  Text(
-                                    stage.boss.name,
-                                    style: TextStyle(
-                                      color: accent,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
+                            const Text(
+                              'MEJOR RÉCORD ARCADE',
+                              style: TextStyle(
+                                fontFamily: 'serif',
+                                color: HypergridTheme.textMuted,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
+                            const SizedBox(height: 2),
                             Text(
-                              best > 0 ? formatScore(best) : '—',
+                              '${formatScore(bestArcade)} pts',
                               style: const TextStyle(
                                 color: HypergridTheme.goldBright,
-                                fontSize: 16,
+                                fontSize: 20,
                                 fontWeight: FontWeight.w900,
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             ),
                           ],
                         ),
-                      );
-                    },
-                  ),
-                ),
-              ],
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Text(
+                              'MEDALLA 1CC',
+                              style: TextStyle(
+                                fontFamily: 'serif',
+                                color: HypergridTheme.textMuted,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              hasArcadeClear ? 'LOGRADA' : 'PENDIENTE',
+                              style: TextStyle(
+                                color: hasArcadeClear
+                                    ? HypergridTheme.emerald
+                                    : HypergridTheme.textMuted,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ]
+                    : [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'SUMA DE RÉCORDS',
+                              style: TextStyle(
+                                fontFamily: 'serif',
+                                color: HypergridTheme.textMuted,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${formatScore(totalScore)} pts',
+                              style: const TextStyle(
+                                color: HypergridTheme.goldBright,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Text(
+                              'JEFES DERROTADOS',
+                              style: TextStyle(
+                                fontFamily: 'serif',
+                                color: HypergridTheme.textMuted,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${defeated.length} / 6',
+                              style: const TextStyle(
+                                color: HypergridTheme.emerald,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+              ),
             ),
-          ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: _mode.isArcade
+                  ? _buildArcadeTopList(arcadeTop)
+                  : ListView.separated(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      itemCount: StagesCatalog.stages.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 9),
+                      itemBuilder: (context, index) {
+                        final stage = StagesCatalog.stages[index];
+                        final best =
+                            save.highScoreFor(stage.stageNumber, _difficulty);
+                        final isDefeated =
+                            defeated.contains(stage.stageNumber);
+                        final accent = Color(stage.themeColorArgb);
+                        final roman = _romanAct[stage.stageNumber - 1];
+
+                        return ShrinePanel(
+                          accent: accent,
+                          highlighted: isDefeated,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 11,
+                          ),
+                          child: Row(
+                            children: [
+                              ShrinePortraitMedallion(
+                                assetPath:
+                                    'assets/images/sprites/boss_${stage.stageNumber}.png',
+                                accent: accent,
+                                size: 46,
+                                fallbackText: roman,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            'Acto $roman · ${stage.title}',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontFamily: 'serif',
+                                              color: HypergridTheme.parchment,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13.5,
+                                            ),
+                                          ),
+                                        ),
+                                        if (isDefeated) ...[
+                                          const SizedBox(width: 6),
+                                          Icon(
+                                            Icons.verified_rounded,
+                                            color: accent,
+                                            size: 16,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    Text(
+                                      stage.boss.name,
+                                      style: TextStyle(
+                                        color: accent,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                best > 0 ? formatScore(best) : '—',
+                                style: const TextStyle(
+                                  color: HypergridTheme.goldBright,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
         ),
       ),
     );
@@ -363,15 +286,9 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
   Widget _buildArcadeTopList(List<ArcadeScoreEntry> entries) {
     if (entries.isEmpty) {
       return Center(
-        child: Container(
+        child: ShrinePanel(
+          accent: HypergridTheme.gold,
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: HypergridTheme.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: HypergridTheme.gold.withValues(alpha: 0.25),
-            ),
-          ),
           child: Text(
             'Aún no hay corridas Arcade en ${_difficulty.label}.\nElige ARCADE en el menú principal para registrar tu Top 5.',
             textAlign: TextAlign.center,
@@ -386,8 +303,9 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
     }
 
     return ListView.separated(
+      padding: const EdgeInsets.only(bottom: 8),
       itemCount: entries.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: 9),
       itemBuilder: (context, index) {
         final entry = entries[index];
         final rankColor = switch (index) {
@@ -397,34 +315,45 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
           _ => HypergridTheme.textMuted,
         };
         final roman = _romanAct[(entry.stageReached - 1).clamp(0, 5)];
-        final charName = PlayableCharacter.byId(entry.characterId).name;
+        final character = PlayableCharacter.byId(entry.characterId);
+        final charColor = Color(character.primaryColorArgb);
 
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: HypergridTheme.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: entry.cleared
-                  ? HypergridTheme.emerald.withValues(alpha: 0.55)
-                  : HypergridTheme.gold.withValues(alpha: 0.20),
-            ),
-          ),
+        return ShrinePanel(
+          accent: entry.cleared ? HypergridTheme.emerald : charColor,
+          highlighted: index == 0 || entry.cleared,
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
           child: Row(
             children: [
               SizedBox(
                 width: 30,
-                child: Text(
-                  '#${index + 1}',
-                  style: TextStyle(
-                    fontFamily: 'serif',
-                    color: rankColor,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (index == 0)
+                      const Icon(
+                        Icons.workspace_premium_rounded,
+                        color: HypergridTheme.goldBright,
+                        size: 16,
+                      ),
+                    Text(
+                      '#${index + 1}',
+                      style: TextStyle(
+                        fontFamily: 'serif',
+                        color: rankColor,
+                        fontSize: index == 0 ? 14 : 15.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+              ShrinePortraitMedallion(
+                assetPath: character.spriteAsset,
+                accent: charColor,
+                size: 44,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -437,11 +366,11 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
                             ? HypergridTheme.emerald
                             : HypergridTheme.parchment,
                         fontWeight: FontWeight.w800,
-                        fontSize: 14,
+                        fontSize: 13.5,
                       ),
                     ),
                     Text(
-                      '$charName · SC ${entry.spellCardsCaptured}/18',
+                      '${character.name} · SC ${entry.spellCardsCaptured}/18',
                       style: const TextStyle(
                         color: HypergridTheme.textMuted,
                         fontSize: 11,

@@ -4,8 +4,9 @@ import '../../app/theme.dart';
 import '../../domain/models/save_data.dart';
 import '../../game/hud_snapshot.dart';
 import '../formatters/score_formatter.dart';
+import '../widgets/shrine_chrome.dart';
 
-/// Overlays modales de Pausa (con submenú de Ajustes), Victoria y Game Over (RF-04, RF-17, MNT-04, MNT-06).
+/// Overlays modales de Pausa (con submenú de Ajustes), Victoria y Game Over (RF-04, RF-17, MNT-04, MNT-06, MNT-18).
 class GameModalOverlay extends StatefulWidget {
   const GameModalOverlay({
     super.key,
@@ -106,39 +107,56 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
               ('', '', HypergridTheme.gold),
           };
 
+    final portraitAsset = (hud.playState == GamePlayState.stageClear ||
+            isSpellPractice)
+        ? 'assets/images/sprites/boss_${hud.stageNumber}.png'
+        : hud.character.spriteAsset;
+
     return Container(
-      color: const Color(0xD808040B),
+      color: const Color(0xDC07030A),
       alignment: Alignment.center,
       padding: const EdgeInsets.all(20),
       child: SingleChildScrollView(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 344),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: HypergridTheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: accent, width: 1.7),
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: 0.22),
-                  blurRadius: 24,
-                ),
-              ],
-            ),
+          constraints: const BoxConstraints(maxWidth: 350),
+          child: ShrinePanel(
+            accent: accent,
+            highlighted: true,
+            borderRadius: 16,
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'serif',
-                    color: accent,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.6,
+                if (!inSettingsSubmenu) ...[
+                  Center(
+                    child: ShrinePortraitMedallion(
+                      assetPath: portraitAsset,
+                      accent: accent,
+                      size: 56,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                ShaderMask(
+                  shaderCallback: (bounds) => LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      HypergridTheme.parchment,
+                      accent,
+                    ],
+                  ).createShader(bounds),
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontFamily: 'serif',
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.5,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -147,10 +165,12 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: HypergridTheme.textMuted,
-                    fontSize: 13,
+                    fontSize: 12.5,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
+                ShrineOrnamentDivider(accent: accent),
+                const SizedBox(height: 12),
                 if (inSettingsSubmenu) ...[
                   _QuickSliderRow(
                     label: 'Música',
@@ -196,40 +216,63 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                     onPressed: () => setState(() => _showingSettings = false),
                   ),
                 ] else ...[
-                  if (isPaused) ...[
-                    _StatRow(
-                      'Modo',
-                      isSpellPractice
-                          ? 'Práctica de Spell Card'
-                          : (isArcade ? 'Arcade (Sin créditos)' : 'Campaña'),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
                     ),
-                    _StatRow(
-                      'Tramo actual',
-                      hud.bossActive ? 'Jefe: ${hud.bossName}' : 'Oleadas',
+                    decoration: BoxDecoration(
+                      color: const Color(0x660B040D),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: HypergridTheme.gold.withValues(alpha: 0.22),
+                      ),
                     ),
-                  ],
-                  _StatRow('Personaje', hud.character.name),
-                  _StatRow('Dificultad', hud.difficulty.label),
-                  if (isPaused)
-                    _StatRow('Vidas / Bombas', '${hud.lives} / ${hud.bombs}'),
-                  _StatRow('Puntaje', formatScore(hud.score)),
-                  _StatRow('Graze', '${hud.graze}'),
-                  if (!isPaused)
-                    isSpellPractice
-                        ? _StatRow(
-                            'Resultado',
-                            hud.playState == GamePlayState.stageClear
-                                ? 'Capturada'
-                                : 'No capturada',
-                          )
-                        : _StatRow(
-                            'Spell Cards capturadas',
-                            isArcade
-                                ? '${hud.spellCardsCaptured}/18'
-                                : '${hud.spellCardsCaptured}/3',
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isPaused) ...[
+                          _StatRow(
+                            'Modo',
+                            isSpellPractice
+                                ? 'Práctica de Spell Card'
+                                : (isArcade
+                                    ? 'Arcade (Sin créditos)'
+                                    : 'Campaña'),
                           ),
+                          _StatRow(
+                            'Tramo actual',
+                            hud.bossActive ? 'Jefe: ${hud.bossName}' : 'Oleadas',
+                          ),
+                        ],
+                        _StatRow('Personaje', hud.character.name),
+                        _StatRow('Dificultad', hud.difficulty.label),
+                        if (isPaused)
+                          _StatRow(
+                            'Vidas / Bombas',
+                            '${hud.lives} / ${hud.bombs}',
+                          ),
+                        _StatRow('Puntaje', formatScore(hud.score)),
+                        _StatRow('Graze', '${hud.graze}'),
+                        if (!isPaused)
+                          isSpellPractice
+                              ? _StatRow(
+                                  'Resultado',
+                                  hud.playState == GamePlayState.stageClear
+                                      ? 'Capturada'
+                                      : 'No capturada',
+                                )
+                              : _StatRow(
+                                  'Spell Cards capturadas',
+                                  isArcade
+                                      ? '${hud.spellCardsCaptured}/18'
+                                      : '${hud.spellCardsCaptured}/3',
+                                ),
+                      ],
+                    ),
+                  ),
                   if (hud.isNewHighScore && !isPaused) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       decoration: BoxDecoration(
@@ -250,7 +293,7 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
                   if (isPaused) ...[
                     _OverlayButton(
                       label: 'REANUDAR',
@@ -317,7 +360,7 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: HypergridTheme.textMuted,
-                        fontSize: 11,
+                        fontSize: 10.5,
                       ),
                     ),
                   ],
@@ -415,7 +458,7 @@ class _StatRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: HypergridTheme.textMuted,
-                fontSize: 13,
+                fontSize: 12.5,
               ),
             ),
           ),
@@ -424,7 +467,7 @@ class _StatRow extends StatelessWidget {
             value,
             style: const TextStyle(
               color: HypergridTheme.parchment,
-              fontSize: 13.5,
+              fontSize: 13,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -458,6 +501,10 @@ class _OverlayButton extends StatelessWidget {
                 foregroundColor: const Color(0xFF140714),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
+                  side: const BorderSide(
+                    color: HypergridTheme.goldBright,
+                    width: 1.0,
+                  ),
                 ),
               ),
               onPressed: onPressed,
@@ -473,7 +520,7 @@ class _OverlayButton extends StatelessWidget {
           : OutlinedButton(
               style: OutlinedButton.styleFrom(
                 foregroundColor: color,
-                side: BorderSide(color: color),
+                side: BorderSide(color: color.withValues(alpha: 0.85)),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),

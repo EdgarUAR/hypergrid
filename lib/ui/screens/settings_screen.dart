@@ -4,9 +4,10 @@ import '../../app/theme.dart';
 import '../../domain/models/save_data.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
+import '../widgets/shrine_chrome.dart';
 import 'how_to_play_screen.dart';
 
-/// Ajustes locales de sensibilidad táctil y volumen (RF-20, RNF-06, MNT-06).
+/// Ajustes locales de sensibilidad táctil, audio y experiencia (RF-20, RNF-06, MNT-06, MNT-18).
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -42,9 +43,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: HypergridTheme.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: HypergridTheme.gold.withValues(alpha: 0.45),
+            color: HypergridTheme.gold.withValues(alpha: 0.65),
+            width: 1.4,
           ),
         ),
         title: const Text(
@@ -52,7 +54,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           style: TextStyle(
             fontFamily: 'serif',
             color: HypergridTheme.goldBright,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w900,
           ),
         ),
         content: const Text(
@@ -91,148 +93,178 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('AJUSTES'),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(
-            height: 1,
-            color: HypergridTheme.gold.withValues(alpha: 0.35),
+    return ShrineSubmenuScaffold(
+      title: 'AJUSTES',
+      subtitle: 'Configuración del Santuario y Audio',
+      accentColor: HypergridTheme.gold,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 22),
+        children: [
+          const ShrineOrnamentDivider(
+            label: 'CONTROLES Y AUDIO',
+            accent: HypergridTheme.goldBright,
           ),
-        ),
-      ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF140714), HypergridTheme.bg],
+          const SizedBox(height: 8),
+          _SliderCard(
+            icon: Icons.touch_app_rounded,
+            title: 'Sensibilidad táctil (arrastre)',
+            subtitle:
+                '${_settings.touchSensitivity.toStringAsFixed(2)}× (Modo Focus reduce a 45 %)',
+            value: _settings.touchSensitivity,
+            min: SettingsData.minSensitivity,
+            max: SettingsData.maxSensitivity,
+            accent: HypergridTheme.gold,
+            onChanged: (v) => _save(_settings.copyWith(touchSensitivity: v)),
           ),
-        ),
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _SliderCard(
-                title: 'Sensibilidad táctil (arrastre)',
-                subtitle:
-                    '${_settings.touchSensitivity.toStringAsFixed(2)}× (Modo Focus reduce a 45 %)',
-                value: _settings.touchSensitivity,
-                min: SettingsData.minSensitivity,
-                max: SettingsData.maxSensitivity,
-                accent: HypergridTheme.gold,
-                onChanged: (v) =>
-                    _save(_settings.copyWith(touchSensitivity: v)),
+          const SizedBox(height: 11),
+          _SliderCard(
+            icon: Icons.music_note_rounded,
+            title: 'Volumen de música',
+            subtitle: '${(_settings.musicVolume * 100).round()} %',
+            value: _settings.musicVolume,
+            min: 0.0,
+            max: 1.0,
+            accent: HypergridTheme.crimsonGlow,
+            onChanged: (v) => _save(_settings.copyWith(musicVolume: v)),
+          ),
+          const SizedBox(height: 11),
+          _SliderCard(
+            icon: Icons.graphic_eq_rounded,
+            title: 'Volumen de efectos (SFX)',
+            subtitle: '${(_settings.sfxVolume * 100).round()} %',
+            value: _settings.sfxVolume,
+            min: 0.0,
+            max: 1.0,
+            accent: HypergridTheme.amber,
+            onChanged: (v) => _save(_settings.copyWith(sfxVolume: v)),
+            trailing: TextButton.icon(
+              onPressed: () => widget.audioService.playSfx(SfxEffect.spell),
+              icon: const Icon(
+                Icons.volume_up,
+                size: 18,
+                color: HypergridTheme.goldBright,
               ),
-              const SizedBox(height: 12),
-              _SliderCard(
-                title: 'Volumen de música',
-                subtitle: '${(_settings.musicVolume * 100).round()} %',
-                value: _settings.musicVolume,
-                min: 0.0,
-                max: 1.0,
-                accent: HypergridTheme.crimsonGlow,
-                onChanged: (v) => _save(_settings.copyWith(musicVolume: v)),
+              label: const Text(
+                'Probar',
+                style: TextStyle(color: HypergridTheme.goldBright),
               ),
-              const SizedBox(height: 12),
-              _SliderCard(
-                title: 'Volumen de efectos (SFX)',
-                subtitle: '${(_settings.sfxVolume * 100).round()} %',
-                value: _settings.sfxVolume,
-                min: 0.0,
-                max: 1.0,
-                accent: HypergridTheme.amber,
-                onChanged: (v) => _save(_settings.copyWith(sfxVolume: v)),
-                trailing: TextButton.icon(
-                  onPressed: () => widget.audioService.playSfx(SfxEffect.spell),
-                  icon: const Icon(
-                    Icons.volume_up,
-                    size: 18,
-                    color: HypergridTheme.goldBright,
-                  ),
-                  label: const Text(
-                    'Probar',
-                    style: TextStyle(color: HypergridTheme.goldBright),
-                  ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const ShrineOrnamentDivider(
+            label: 'COMBATE Y EXPERIENCIA',
+            accent: HypergridTheme.crimsonGlow,
+          ),
+          const SizedBox(height: 8),
+          _ToggleCard(
+            icon: Icons.vibration_rounded,
+            title: 'Vibración háptica',
+            subtitle: 'Pulso táctil en bombas, golpes, fases y 1UP',
+            value: _settings.hapticsEnabled,
+            accent: HypergridTheme.gold,
+            onChanged: (v) => _save(_settings.copyWith(hapticsEnabled: v)),
+          ),
+          const SizedBox(height: 10),
+          _ToggleCard(
+            icon: Icons.waves_rounded,
+            title: 'Sacudida de cámara (Screen Shake)',
+            subtitle: 'Impacto breve en bombas y cambios de fase',
+            value: _settings.screenShakeEnabled,
+            accent: HypergridTheme.crimsonGlow,
+            onChanged: (v) => _save(_settings.copyWith(screenShakeEnabled: v)),
+          ),
+          const SizedBox(height: 10),
+          _ToggleCard(
+            icon: Icons.speed_rounded,
+            title: 'Mostrar monitor de FPS',
+            subtitle: 'Muestra FPS reales y proyectiles activos en partida',
+            value: _settings.showFpsCounter,
+            accent: HypergridTheme.emerald,
+            onChanged: (v) => _save(_settings.copyWith(showFpsCounter: v)),
+          ),
+          const SizedBox(height: 10),
+          _ToggleCard(
+            icon: Icons.chat_bubble_outline_rounded,
+            title: 'Diálogos previos a jefes',
+            subtitle:
+                'Conversación breve antes del jefe en Campaña (omitidos en Arcade)',
+            value: _settings.bossDialoguesEnabled,
+            accent: HypergridTheme.amber,
+            onChanged: (v) =>
+                _save(_settings.copyWith(bossDialoguesEnabled: v)),
+          ),
+          const SizedBox(height: 16),
+          const ShrineOrnamentDivider(
+            label: 'GUÍA Y DATOS',
+            accent: HypergridTheme.gold,
+          ),
+          const SizedBox(height: 8),
+          ShrinePanel(
+            accent: HypergridTheme.gold,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const HowToPlayScreen(),
                 ),
-              ),
-              const SizedBox(height: 12),
-              _ToggleCard(
-                title: 'Vibración háptica',
-                subtitle: 'Pulso táctil en bombas, golpes, fases y 1UP',
-                value: _settings.hapticsEnabled,
-                accent: HypergridTheme.gold,
-                onChanged: (v) =>
-                    _save(_settings.copyWith(hapticsEnabled: v)),
-              ),
-              const SizedBox(height: 10),
-              _ToggleCard(
-                title: 'Sacudida de cámara (Screen Shake)',
-                subtitle: 'Impacto breve en bombas y cambios de fase',
-                value: _settings.screenShakeEnabled,
-                accent: HypergridTheme.crimsonGlow,
-                onChanged: (v) =>
-                    _save(_settings.copyWith(screenShakeEnabled: v)),
-              ),
-              const SizedBox(height: 10),
-              _ToggleCard(
-                title: 'Mostrar monitor de FPS',
-                subtitle: 'Muestra FPS reales y proyectiles activos en partida',
-                value: _settings.showFpsCounter,
-                accent: HypergridTheme.emerald,
-                onChanged: (v) =>
-                    _save(_settings.copyWith(showFpsCounter: v)),
-              ),
-              const SizedBox(height: 10),
-              _ToggleCard(
-                title: 'Diálogos previos a jefes',
-                subtitle:
-                    'Conversación breve antes del jefe en Campaña (omitidos en Arcade)',
-                value: _settings.bossDialoguesEnabled,
-                accent: HypergridTheme.amber,
-                onChanged: (v) =>
-                    _save(_settings.copyWith(bossDialoguesEnabled: v)),
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: HypergridTheme.goldBright,
-                  side: BorderSide(
-                    color: HypergridTheme.gold.withValues(alpha: 0.65),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+              );
+            },
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.help_outline_rounded,
+                  color: HypergridTheme.goldBright,
+                  size: 20,
                 ),
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const HowToPlayScreen(),
+                SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'CÓMO JUGAR (GUÍA DE CONTROLES)',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'serif',
+                      color: HypergridTheme.goldBright,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
                     ),
-                  );
-                },
-                icon: const Icon(Icons.help_outline_rounded),
-                label: const Text(
-                  'CÓMO JUGAR (GUÍA DE CONTROLES)',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: HypergridTheme.danger,
-                  side: const BorderSide(color: HypergridTheme.danger),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                onPressed: _confirmResetProgress,
-                icon: const Icon(Icons.delete_outline),
-                label: const Text(
-                  'REINICIAR PROGRESO Y RÉCORDS',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(height: 10),
+          ShrinePanel(
+            accent: HypergridTheme.danger,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            onTap: _confirmResetProgress,
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.delete_outline_rounded,
+                  color: HypergridTheme.danger,
+                  size: 20,
+                ),
+                SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'REINICIAR PROGRESO Y RÉCORDS',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'serif',
+                      color: HypergridTheme.danger,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -240,6 +272,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
 class _SliderCard extends StatelessWidget {
   const _SliderCard({
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.value,
@@ -250,6 +283,7 @@ class _SliderCard extends StatelessWidget {
     this.trailing,
   });
 
+  final IconData icon;
   final String title;
   final String subtitle;
   final double value;
@@ -261,20 +295,25 @@ class _SliderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: HypergridTheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: HypergridTheme.gold.withValues(alpha: 0.28),
-        ),
-      ),
+    return ShrinePanel(
+      accent: accent,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: accent.withValues(alpha: 0.16),
+                  border: Border.all(color: accent.withValues(alpha: 0.65)),
+                ),
+                child: Icon(icon, color: accent, size: 18),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,14 +323,18 @@ class _SliderCard extends StatelessWidget {
                       style: const TextStyle(
                         fontFamily: 'serif',
                         color: HypergridTheme.parchment,
-                        fontSize: 14,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: TextStyle(color: accent, fontSize: 12),
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
@@ -314,6 +357,7 @@ class _SliderCard extends StatelessWidget {
 
 class _ToggleCard extends StatelessWidget {
   const _ToggleCard({
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.value,
@@ -321,6 +365,7 @@ class _ToggleCard extends StatelessWidget {
     required this.onChanged,
   });
 
+  final IconData icon;
   final String title;
   final String subtitle;
   final bool value;
@@ -329,17 +374,23 @@ class _ToggleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return ShrinePanel(
+      accent: accent,
+      highlighted: value,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: HypergridTheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: HypergridTheme.gold.withValues(alpha: 0.28),
-        ),
-      ),
       child: Row(
         children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: accent.withValues(alpha: 0.16),
+              border: Border.all(color: accent.withValues(alpha: 0.65)),
+            ),
+            child: Icon(icon, color: accent, size: 18),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,7 +409,7 @@ class _ToggleCard extends StatelessWidget {
                   subtitle,
                   style: const TextStyle(
                     color: HypergridTheme.textMuted,
-                    fontSize: 11.5,
+                    fontSize: 11.2,
                   ),
                 ),
               ],

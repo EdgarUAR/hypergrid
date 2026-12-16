@@ -9,7 +9,11 @@ import 'package:hypergrid/services/audio_service.dart';
 import 'package:hypergrid/services/storage_service.dart';
 import 'package:hypergrid/ui/formatters/score_formatter.dart';
 import 'package:hypergrid/ui/overlays/game_hud_overlay.dart';
+import 'package:hypergrid/ui/overlays/game_result_overlays.dart';
 import 'package:hypergrid/ui/screens/high_scores_screen.dart';
+import 'package:hypergrid/ui/screens/how_to_play_screen.dart';
+import 'package:hypergrid/ui/screens/settings_screen.dart';
+import 'package:hypergrid/ui/widgets/shrine_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -223,9 +227,12 @@ void main() {
         200.0,
         scrollable: find.byType(Scrollable).last,
       );
+      await tester.ensureVisible(find.text('ENTENDIDO'));
+      await tester.pump();
       await tester.tap(find.text('ENTENDIDO'));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
 
       // Al tocar INICIAR -> NORMAL abre el selector de los 6 personajes (MNT-15)
       await tester.scrollUntilVisible(
@@ -234,8 +241,9 @@ void main() {
         scrollable: find.byType(Scrollable).last,
       );
       await tester.tap(find.text('NORMAL'));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('ELIGE TU PERSONAJE'), findsOneWidget);
       expect(find.text('REI'), findsOneWidget);
       expect(find.text('KUROHA'), findsOneWidget);
@@ -405,6 +413,100 @@ void main() {
       expect(find.text('6 actos · 1CC'), findsOneWidget);
       expect(find.text('245,000'), findsOneWidget);
       expect(find.text('Kuroha · SC 11/18'), findsOneWidget);
+    });
+
+    testWidgets(
+        'Todos los submenús y modales usan estética Crimson Shrine UI sin errores de layout (MNT-18)',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService.fromPreferences(prefs);
+      final audio = AudioService(enabled: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            storageService: storage,
+            audioService: audio,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(ShrineSubmenuScaffold), findsOneWidget);
+      expect(find.byType(ShrinePanel), findsWidgets);
+      expect(find.text('CONTROLES Y AUDIO'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Diálogos previos a jefes'),
+        180.0,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('COMBATE Y EXPERIENCIA'), findsOneWidget);
+      expect(find.text('Diálogos previos a jefes'), findsOneWidget);
+
+      await tester.pumpWidget(
+        const MaterialApp(home: HowToPlayScreen()),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(ShrineSubmenuScaffold), findsOneWidget);
+      expect(find.byType(ShrinePanel), findsWidgets);
+      expect(find.text('1 dedo'), findsOneWidget);
+      expect(find.text('2.º dedo'), findsOneWidget);
+      expect(find.text('2× 2.º dedo'), findsOneWidget);
+
+      const pausedHud = HudSnapshot(
+        stageNumber: 1,
+        sectorName: 'ACTO I · TORII',
+        stageTitle: 'Santuario del Umbral',
+        themeColorArgb: 0xFFFF4D6D,
+        difficulty: Difficulty.normal,
+        score: 12450,
+        graze: 18,
+        comboCount: 3,
+        comboMultiplier: 1.15,
+        power: 2.0,
+        lives: 3,
+        bombs: 2,
+        isFocused: false,
+        bossActive: true,
+        bossWarningActive: false,
+        bossName: 'KAGURA-01',
+        bossSubtitle: 'Guardiana del Torii',
+        bossPhaseNumber: 2,
+        bossTotalPhases: 6,
+        bossPhaseTitle: 'Sello Escarlata',
+        bossIsSpellCard: true,
+        bossHpRatio: 0.65,
+        bossTimerSec: 25.0,
+        bossRefilling: false,
+        bannerText: null,
+        activeEnemyBullets: 24,
+        enemyBulletCapacity: 500,
+        playState: GamePlayState.paused,
+        spellCardsCaptured: 1,
+        isNewHighScore: false,
+        waveProgress: 1.0,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: GameModalOverlay(
+              hud: pausedHud,
+              settings: const SettingsData(),
+              onSettingsChanged: (_) {},
+              onResume: () {},
+              onRestart: () {},
+              onNextStage: () {},
+              onExitToMenu: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(ShrinePanel), findsOneWidget);
+      expect(find.byType(ShrinePortraitMedallion), findsOneWidget);
+      expect(find.text('PAUSA'), findsOneWidget);
+      expect(find.text('REANUDAR'), findsOneWidget);
     });
   });
 }

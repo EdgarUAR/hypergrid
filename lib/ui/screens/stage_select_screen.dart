@@ -9,9 +9,10 @@ import '../../domain/models/stage_models.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
 import '../formatters/score_formatter.dart';
+import '../widgets/shrine_chrome.dart';
 import 'character_select_screen.dart';
 
-/// Selector de los 6 santuarios con estado de desbloqueo y dificultad (RF-02, RF-03, P-01, MNT-06).
+/// Selector de los 6 santuarios y práctica de Spell Cards (RF-02, RF-03, P-01, MNT-06, MNT-17, MNT-18).
 class StageSelectScreen extends StatefulWidget {
   const StageSelectScreen({
     super.key,
@@ -63,145 +64,68 @@ class _StageSelectScreenState extends State<StageSelectScreen> {
   Widget build(BuildContext context) {
     final save = widget.storageService.data;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('ESCENARIOS'),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(
-            height: 1,
-            color: HypergridTheme.gold.withValues(alpha: 0.35),
-          ),
-        ),
-      ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF140714), HypergridTheme.bg],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              // Pestañas ACTOS | SPELL CARDS (Opción B, MNT-17)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _TabChip(
-                        label: 'ACTOS',
-                        selected: _selectedTab == 0,
-                        accent: HypergridTheme.gold,
-                        onTap: () => setState(() => _selectedTab = 0),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _TabChip(
-                        label: 'SPELL CARDS',
-                        selected: _selectedTab == 1,
-                        accent: HypergridTheme.crimsonGlow,
-                        onTap: () => setState(() => _selectedTab = 1),
-                      ),
-                    ),
-                  ],
+    return ShrineSubmenuScaffold(
+      title: 'ESCENARIOS',
+      subtitle: _selectedTab == 0
+          ? 'Elige un Santuario desbloqueado'
+          : '18 Spell Cards · Práctica directa de jefes',
+      accentColor: _selectedTab == 0
+          ? HypergridTheme.gold
+          : HypergridTheme.crimsonGlow,
+      body: Column(
+        children: [
+          // Pestañas ACTOS | SPELL CARDS (Opción B, MNT-17, MNT-18)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ShrineSegmentedTab(
+                    label: 'ACTOS',
+                    selected: _selectedTab == 0,
+                    accent: HypergridTheme.gold,
+                    onTap: () => setState(() => _selectedTab = 0),
+                  ),
                 ),
-              ),
-
-              // Barra de dificultad
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: Row(
-                  children: Difficulty.values.map((d) {
-                    final selected = d == _difficulty;
-                    final accent = switch (d) {
-                      Difficulty.easy => HypergridTheme.emerald,
-                      Difficulty.normal => HypergridTheme.gold,
-                      Difficulty.hard => HypergridTheme.crimsonGlow,
-                      Difficulty.lunatic => HypergridTheme.lunarViolet,
-                    };
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          right: d == Difficulty.values.last ? 0 : 6,
-                        ),
-                        child: GestureDetector(
-                          onTap: () => setState(() => _difficulty = d),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 9,
-                              horizontal: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: selected
-                                  ? accent.withValues(alpha: 0.22)
-                                  : HypergridTheme.surface,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: selected
-                                    ? accent
-                                    : HypergridTheme.gold
-                                        .withValues(alpha: 0.20),
-                                width: selected ? 1.8 : 1.0,
-                              ),
-                            ),
-                            child: Column(
-                              children: [
-                                Text(
-                                  d.label.toUpperCase(),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'serif',
-                                    color: selected
-                                        ? HypergridTheme.parchment
-                                        : HypergridTheme.textMuted,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                Text(
-                                  '${d.enemyBulletPoolCapacity} balas',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: selected
-                                        ? accent
-                                        : HypergridTheme.textMuted,
-                                    fontSize: 9.5,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ShrineSegmentedTab(
+                    label: 'SPELL CARDS',
+                    selected: _selectedTab == 1,
+                    accent: HypergridTheme.crimsonGlow,
+                    onTap: () => setState(() => _selectedTab = 1),
+                  ),
                 ),
-              ),
-
-              // Lista de 6 escenarios o 18 Spell Cards (MNT-17)
-              Expanded(
-                child: _selectedTab == 0
-                    ? _buildActsList(context, save)
-                    : _buildSpellCardsList(context, save),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+
+          // Barra de dificultad unificada
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: ShrineDifficultyBar(
+              selected: _difficulty,
+              showBulletCount: true,
+              onSelected: (d) => setState(() => _difficulty = d),
+            ),
+          ),
+
+          // Lista de 6 escenarios (Vista 1) o 18 Spell Cards
+          Expanded(
+            child: _selectedTab == 0
+                ? _buildActsList(context, save)
+                : _buildSpellCardsList(context, save),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildActsList(BuildContext context, SaveData save) {
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
       itemCount: StagesCatalog.stages.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 11),
       itemBuilder: (context, index) {
         final stage = StagesCatalog.stages[index];
         final unlocked = save.isStageUnlocked(stage.stageNumber);
@@ -210,152 +134,174 @@ class _StageSelectScreenState extends State<StageSelectScreen> {
         final color = Color(stage.themeColorArgb);
         final roman = _romanAct[stage.stageNumber - 1];
 
-        return Material(
-          color: unlocked
-              ? HypergridTheme.surface
-              : HypergridTheme.surface.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: unlocked
-                ? () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => CharacterSelectScreen(
-                          stageNumber: stage.stageNumber,
-                          difficulty: _difficulty,
-                          initialCharacter: PlayableCharacter.byId(
-                            save.lastCharacterId,
-                          ),
-                          onCharacterSelected: (c) => widget.storageService
-                              .updateLastCharacter(c.id),
-                          storageService: widget.storageService,
-                          audioService: widget.audioService,
+        return ShrinePanel(
+          accent: color,
+          highlighted: defeated,
+          dimmed: !unlocked,
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
+          onTap: unlocked
+              ? () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CharacterSelectScreen(
+                        stageNumber: stage.stageNumber,
+                        difficulty: _difficulty,
+                        initialCharacter: PlayableCharacter.byId(
+                          save.lastCharacterId,
                         ),
+                        onCharacterSelected: (c) =>
+                            widget.storageService.updateLastCharacter(c.id),
+                        storageService: widget.storageService,
+                        audioService: widget.audioService,
                       ),
-                    );
-                    if (mounted) setState(() {});
-                  }
-                : null,
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: unlocked
-                      ? color.withValues(alpha: 0.65)
-                      : HypergridTheme.gold.withValues(alpha: 0.14),
-                  width: 1.4,
+                    ),
+                  );
+                  if (mounted) setState(() {});
+                }
+              : null,
+          backgroundWidget: Stack(
+            fit: StackFit.expand,
+            children: [
+              Opacity(
+                opacity: unlocked ? 0.36 : 0.14,
+                child: Image.asset(
+                  'assets/images/stages/stage_${stage.stageNumber}_bg.jpg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: unlocked
-                          ? color.withValues(alpha: 0.16)
-                          : Colors.white10,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: unlocked
-                            ? HypergridTheme.gold.withValues(alpha: 0.75)
-                            : Colors.white24,
-                      ),
-                    ),
-                    child: unlocked
-                        ? Text(
-                            roman,
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: unlocked
+                        ? [
+                            const Color(0xEC160816),
+                            const Color(0xBC180918),
+                            color.withValues(alpha: 0.18),
+                          ]
+                        : const [
+                            Color(0xE8100712),
+                            Color(0xDA0E0610),
+                          ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              ShrinePortraitMedallion(
+                assetPath: 'assets/images/sprites/boss_${stage.stageNumber}.png',
+                accent: color,
+                size: 54,
+                fallbackText: roman,
+                locked: !unlocked,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: unlocked
+                                ? color.withValues(alpha: 0.22)
+                                : Colors.white10,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: unlocked
+                                  ? color.withValues(alpha: 0.70)
+                                  : Colors.white24,
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            'ACTO $roman',
                             style: TextStyle(
                               fontFamily: 'serif',
-                              color: color,
-                              fontSize: 18,
+                              color: unlocked ? color : Colors.white38,
+                              fontSize: 9.5,
                               fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
                             ),
-                          )
-                        : const Icon(
-                            Icons.lock_outline,
-                            color: Colors.white38,
-                            size: 20,
                           ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                stage.title,
-                                style: TextStyle(
-                                  fontFamily: 'serif',
-                                  color: unlocked
-                                      ? HypergridTheme.parchment
-                                      : Colors.white38,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                        ),
+                        const Spacer(),
+                        if (defeated)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: HypergridTheme.emerald
+                                  .withValues(alpha: 0.20),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: HypergridTheme.emerald),
+                            ),
+                            child: const Text(
+                              'SUPERADO',
+                              style: TextStyle(
+                                color: HypergridTheme.emerald,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w900,
                               ),
                             ),
-                            if (defeated)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: HypergridTheme.emerald
-                                      .withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: HypergridTheme.emerald,
-                                  ),
-                                ),
-                                child: const Text(
-                                  'SUPERADO',
-                                  style: TextStyle(
-                                    color: HypergridTheme.emerald,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Jefe: ${stage.boss.name} (${stage.boss.subtitle}) · 6 fases',
-                          style: TextStyle(
-                            color: unlocked
-                                ? HypergridTheme.textMuted
-                                : Colors.white24,
-                            fontSize: 12,
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          unlocked
-                              ? 'Récord (${_difficulty.label}): ${formatScore(best)} pts'
-                              : 'Derrota al jefe anterior para desbloquear',
-                          style: TextStyle(
-                            color: unlocked
-                                ? HypergridTheme.goldBright
-                                : Colors.white24,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
                       ],
                     ),
-                  ),
-                  if (unlocked) Icon(Icons.chevron_right, color: color),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      stage.title,
+                      style: TextStyle(
+                        fontFamily: 'serif',
+                        color: unlocked
+                            ? HypergridTheme.parchment
+                            : Colors.white38,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Jefe: ${stage.boss.name} (${stage.boss.subtitle}) · 6 fases',
+                      style: TextStyle(
+                        color: unlocked
+                            ? HypergridTheme.textMuted
+                            : Colors.white24,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      unlocked
+                          ? 'Récord (${_difficulty.label}): ${formatScore(best)} pts'
+                          : 'Derrota al jefe anterior para desbloquear',
+                      style: TextStyle(
+                        color: unlocked
+                            ? HypergridTheme.goldBright
+                            : Colors.white24,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              if (unlocked) ...[
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_right_rounded, color: color, size: 24),
+              ],
+            ],
           ),
         );
       },
@@ -365,7 +311,7 @@ class _StageSelectScreenState extends State<StageSelectScreen> {
   Widget _buildSpellCardsList(BuildContext context, SaveData save) {
     final entries = _buildSpellCards();
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
       itemCount: entries.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
@@ -376,146 +322,135 @@ class _StageSelectScreenState extends State<StageSelectScreen> {
         final color = Color(stage.themeColorArgb);
         final roman = _romanAct[stage.stageNumber - 1];
 
-        return Material(
-          color: unlocked
-              ? HypergridTheme.surface
-              : HypergridTheme.surface.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: unlocked
-                ? () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => CharacterSelectScreen(
-                          stageNumber: stage.stageNumber,
-                          difficulty: _difficulty,
-                          practiceSpellPhaseIndex: entry.phaseIndex,
-                          initialCharacter: PlayableCharacter.byId(
-                            save.lastCharacterId,
-                          ),
-                          onCharacterSelected: (c) => widget.storageService
-                              .updateLastCharacter(c.id),
-                          storageService: widget.storageService,
-                          audioService: widget.audioService,
+        return ShrinePanel(
+          accent: color,
+          dimmed: !unlocked,
+          padding: const EdgeInsets.all(12),
+          onTap: unlocked
+              ? () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CharacterSelectScreen(
+                        stageNumber: stage.stageNumber,
+                        difficulty: _difficulty,
+                        practiceSpellPhaseIndex: entry.phaseIndex,
+                        initialCharacter: PlayableCharacter.byId(
+                          save.lastCharacterId,
                         ),
-                      ),
-                    );
-                    if (mounted) setState(() {});
-                  }
-                : null,
-            child: Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: unlocked
-                      ? color.withValues(alpha: 0.65)
-                      : HypergridTheme.gold.withValues(alpha: 0.14),
-                  width: 1.4,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: unlocked
-                          ? color.withValues(alpha: 0.16)
-                          : Colors.white10,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: unlocked
-                            ? HypergridTheme.gold.withValues(alpha: 0.75)
-                            : Colors.white24,
+                        onCharacterSelected: (c) =>
+                            widget.storageService.updateLastCharacter(c.id),
+                        storageService: widget.storageService,
+                        audioService: widget.audioService,
                       ),
                     ),
-                    child: unlocked
-                        ? Image.asset(
-                            'assets/images/sprites/boss_${stage.stageNumber}.png',
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => Center(
-                              child: Text(
-                                roman,
-                                style: TextStyle(
-                                  fontFamily: 'serif',
-                                  color: color,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                          )
-                        : const Icon(
-                            Icons.lock_outline,
-                            color: Colors.white38,
-                            size: 20,
-                          ),
+                  );
+                  if (mounted) setState(() {});
+                }
+              : null,
+          backgroundWidget: unlocked
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Colors.transparent,
+                        color.withValues(alpha: 0.12),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                )
+              : null,
+          child: Row(
+            children: [
+              ShrinePortraitMedallion(
+                assetPath: 'assets/images/sprites/boss_${stage.stageNumber}.png',
+                accent: color,
+                size: 50,
+                fallbackText: roman,
+                locked: !unlocked,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'ACTO $roman · ${stage.boss.name} · FASE ${phase.phaseNumber}',
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: unlocked ? color : Colors.white38,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
+                        Expanded(
+                          child: Text(
+                            'ACTO $roman · ${stage.boss.name} · FASE ${phase.phaseNumber}',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: unlocked ? color : Colors.white38,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
                             ),
-                            Text(
-                              '${phase.durationSec.toInt()} s',
-                              style: TextStyle(
-                                color: unlocked
-                                    ? HypergridTheme.goldBright
-                                    : Colors.white24,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          phase.title,
-                          style: TextStyle(
-                            fontFamily: 'serif',
-                            color: unlocked
-                                ? HypergridTheme.parchment
-                                : Colors.white38,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          unlocked
-                              ? 'Practicar · 1 vida, 0 bombas, Poder 3.00'
-                              : 'Desbloquea el Acto $roman en Campaña',
-                          style: TextStyle(
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
                             color: unlocked
-                                ? HypergridTheme.textMuted
-                                : Colors.white24,
-                            fontSize: 11,
+                                ? HypergridTheme.gold.withValues(alpha: 0.14)
+                                : Colors.white10,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: unlocked
+                                  ? HypergridTheme.gold.withValues(alpha: 0.45)
+                                  : Colors.white24,
+                              width: 0.7,
+                            ),
+                          ),
+                          child: Text(
+                            '${phase.durationSec.toInt()} s',
+                            style: TextStyle(
+                              color: unlocked
+                                  ? HypergridTheme.goldBright
+                                  : Colors.white24,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  if (unlocked) Icon(Icons.play_arrow_rounded, color: color),
-                ],
+                    const SizedBox(height: 3),
+                    Text(
+                      phase.title,
+                      style: TextStyle(
+                        fontFamily: 'serif',
+                        color: unlocked
+                            ? HypergridTheme.parchment
+                            : Colors.white38,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      unlocked
+                          ? 'Practicar · 1 vida, 0 bombas, Poder 3.00'
+                          : 'Desbloquea el Acto $roman en Campaña',
+                      style: TextStyle(
+                        color: unlocked
+                            ? HypergridTheme.textMuted
+                            : Colors.white24,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              if (unlocked) ...[
+                const SizedBox(width: 6),
+                Icon(Icons.play_arrow_rounded, color: color, size: 24),
+              ],
+            ],
           ),
         );
       },
@@ -533,53 +468,4 @@ class _SpellCardEntry {
   final StageDef stage;
   final int phaseIndex;
   final BossPhaseDef phase;
-}
-
-class _TabChip extends StatelessWidget {
-  const _TabChip({
-    required this.label,
-    required this.selected,
-    required this.accent,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final Color accent;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected
-              ? accent.withValues(alpha: 0.22)
-              : HypergridTheme.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected
-                ? accent
-                : HypergridTheme.gold.withValues(alpha: 0.22),
-            width: selected ? 1.8 : 1.0,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'serif',
-            color: selected
-                ? HypergridTheme.parchment
-                : HypergridTheme.textMuted,
-            fontSize: 12.5,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.0,
-          ),
-        ),
-      ),
-    );
-  }
 }
