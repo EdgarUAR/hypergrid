@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hypergrid/domain/content/boss_dialogues.dart';
 import 'package:hypergrid/domain/content/stages_catalog.dart';
 import 'package:hypergrid/domain/engine/arena_constants.dart';
 import 'package:hypergrid/domain/engine/bullet_pool.dart';
@@ -7,6 +8,7 @@ import 'package:hypergrid/domain/engine/pattern_runner.dart';
 import 'package:hypergrid/domain/engine/power_item_pool.dart';
 import 'package:hypergrid/domain/engine/score_system.dart';
 import 'package:hypergrid/domain/models/difficulty.dart';
+import 'package:hypergrid/domain/models/playable_character.dart';
 import 'package:hypergrid/domain/models/stage_models.dart';
 
 void main() {
@@ -397,6 +399,28 @@ void main() {
         isEmpty,
         reason: 'Puntos ciegos detectados:\n${failures.join('\n')}',
       );
+    });
+
+    test('Catálogo de diálogos cubre los 36 pares (6 actos × 6 personajes) y 18 Spell Cards (MNT-17)',
+        () {
+      int spellCount = 0;
+      for (final stage in StagesCatalog.stages) {
+        spellCount += stage.boss.phases.where((p) => p.isSpellCard).length;
+        for (final character in PlayableCharacter.values) {
+          final lines = BossDialoguesCatalog.linesFor(
+            stageNumber: stage.stageNumber,
+            character: character,
+          );
+          expect(lines, hasLength(3));
+          for (final line in lines) {
+            expect(line.speaker.trim(), isNotEmpty);
+            expect(line.text.trim(), isNotEmpty);
+          }
+          expect(lines.any((l) => l.isBoss), isTrue);
+          expect(lines.any((l) => !l.isBoss), isTrue);
+        }
+      }
+      expect(spellCount, 18);
     });
   });
 }

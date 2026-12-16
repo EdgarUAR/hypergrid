@@ -5,6 +5,7 @@ import '../domain/models/playable_character.dart';
 /// Estado macro de la sesión de combate.
 enum GamePlayState {
   playing,
+  dialogue,
   paused,
   stageClear,
   gameOver,
@@ -51,6 +52,12 @@ class HudSnapshot {
     this.spellCutInTitle = '',
     this.fps = 60.0,
     this.showFps = false,
+    this.isSpellPractice = false,
+    this.dialogueSpeaker = '',
+    this.dialogueText = '',
+    this.dialogueIsBoss = false,
+    this.dialogueIndex = 0,
+    this.dialogueTotal = 0,
   });
 
   final int stageNumber;
@@ -90,6 +97,12 @@ class HudSnapshot {
   final String spellCutInTitle;
   final double fps;
   final bool showFps;
+  final bool isSpellPractice;
+  final String dialogueSpeaker;
+  final String dialogueText;
+  final bool dialogueIsBoss;
+  final int dialogueIndex;
+  final int dialogueTotal;
 
   bool get isArcade => mode.isArcade;
 }

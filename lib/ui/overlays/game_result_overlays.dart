@@ -44,13 +44,15 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
   @override
   Widget build(BuildContext context) {
     final hud = widget.hud;
-    if (hud.playState == GamePlayState.playing) {
+    if (hud.playState == GamePlayState.playing ||
+        hud.playState == GamePlayState.dialogue) {
       return const SizedBox.shrink();
     }
 
     final isPaused = hud.playState == GamePlayState.paused;
     final inSettingsSubmenu = isPaused && _showingSettings;
     final isArcade = hud.isArcade;
+    final isSpellPractice = hud.isSpellPractice;
 
     final (title, subtitle, accent) = inSettingsSubmenu
         ? (
@@ -61,16 +63,24 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
         : switch (hud.playState) {
             GamePlayState.paused => (
                 'PAUSA',
-                '${hud.sectorName} · ${hud.stageTitle}',
+                isSpellPractice
+                    ? '${hud.bossName} · ${hud.bossPhaseTitle}'
+                    : '${hud.sectorName} · ${hud.stageTitle}',
                 HypergridTheme.gold,
               ),
-            GamePlayState.stageClear => (
-                isArcade ? 'ACTO COMPLETADO' : 'ESCENARIO COMPLETADO',
-                isArcade
-                    ? '${hud.bossName} derrotado · Recursos conservados'
-                    : '${hud.bossName} derrotado',
-                HypergridTheme.emerald,
-              ),
+            GamePlayState.stageClear => isSpellPractice
+                ? (
+                    '¡SPELL CARD DOMINADA!',
+                    '${hud.bossName} · ${hud.bossPhaseTitle}',
+                    HypergridTheme.goldBright,
+                  )
+                : (
+                    isArcade ? 'ACTO COMPLETADO' : 'ESCENARIO COMPLETADO',
+                    isArcade
+                        ? '${hud.bossName} derrotado · Recursos conservados'
+                        : '${hud.bossName} derrotado',
+                    HypergridTheme.emerald,
+                  ),
             GamePlayState.finalVictory => (
                 isArcade ? '¡ARCADE 1CC COMPLETADO!' : 'HYPERGRID LIBERADO',
                 isArcade
@@ -78,14 +88,22 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                     : 'Has derrotado a ${hud.bossName} y purificado los 6 santuarios',
                 HypergridTheme.goldBright,
               ),
-            GamePlayState.gameOver => (
-                isArcade ? 'FIN DE CORRIDA ARCADE' : 'GAME OVER',
-                isArcade
-                    ? 'Caíste en ${hud.sectorName} · Sin créditos'
-                    : 'Sin vidas restantes en ${hud.sectorName}',
-                HypergridTheme.danger,
-              ),
-            GamePlayState.playing => ('', '', HypergridTheme.gold),
+            GamePlayState.gameOver => isSpellPractice
+                ? (
+                    'SPELL CARD FALLIDA',
+                    '${hud.bossName} · ${hud.bossPhaseTitle}',
+                    HypergridTheme.danger,
+                  )
+                : (
+                    isArcade ? 'FIN DE CORRIDA ARCADE' : 'GAME OVER',
+                    isArcade
+                        ? 'Caíste en ${hud.sectorName} · Sin créditos'
+                        : 'Sin vidas restantes en ${hud.sectorName}',
+                    HypergridTheme.danger,
+                  ),
+            GamePlayState.playing ||
+            GamePlayState.dialogue =>
+              ('', '', HypergridTheme.gold),
           };
 
     return Container(
@@ -181,7 +199,9 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                   if (isPaused) ...[
                     _StatRow(
                       'Modo',
-                      isArcade ? 'Arcade (Sin créditos)' : 'Campaña',
+                      isSpellPractice
+                          ? 'Práctica de Spell Card'
+                          : (isArcade ? 'Arcade (Sin créditos)' : 'Campaña'),
                     ),
                     _StatRow(
                       'Tramo actual',
@@ -195,12 +215,19 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                   _StatRow('Puntaje', formatScore(hud.score)),
                   _StatRow('Graze', '${hud.graze}'),
                   if (!isPaused)
-                    _StatRow(
-                      'Spell Cards capturadas',
-                      isArcade
-                          ? '${hud.spellCardsCaptured}/18'
-                          : '${hud.spellCardsCaptured}/3',
-                    ),
+                    isSpellPractice
+                        ? _StatRow(
+                            'Resultado',
+                            hud.playState == GamePlayState.stageClear
+                                ? 'Capturada'
+                                : 'No capturada',
+                          )
+                        : _StatRow(
+                            'Spell Cards capturadas',
+                            isArcade
+                                ? '${hud.spellCardsCaptured}/18'
+                                : '${hud.spellCardsCaptured}/3',
+                          ),
                   if (hud.isNewHighScore && !isPaused) ...[
                     const SizedBox(height: 8),
                     Container(
@@ -239,7 +266,8 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                       onPressed: () => setState(() => _showingSettings = true),
                     ),
                   ],
-                  if (hud.playState == GamePlayState.stageClear)
+                  if (hud.playState == GamePlayState.stageClear &&
+                      !isSpellPractice)
                     _OverlayButton(
                       label: isArcade
                           ? 'CONTINUAR AL ACTO ${hud.stageNumber + 1}/6'
@@ -248,24 +276,36 @@ class _GameModalOverlayState extends State<GameModalOverlay> {
                       filled: true,
                       onPressed: widget.onNextStage,
                     ),
-                  if (hud.playState != GamePlayState.stageClear) ...[
+                  if (hud.playState != GamePlayState.stageClear ||
+                      isSpellPractice) ...[
                     if (isPaused) const SizedBox(height: 10),
                     _OverlayButton(
-                      label: isArcade
-                          ? (hud.playState == GamePlayState.finalVictory
-                              ? 'NUEVA CORRIDA ARCADE'
-                              : (isPaused
-                                  ? 'REINICIAR ARCADE'
-                                  : 'REINTENTAR ARCADE (ACTO I)'))
-                          : 'REINTENTAR ESCENARIO',
-                      color: HypergridTheme.crimsonGlow,
-                      filled: hud.playState == GamePlayState.gameOver,
+                      label: isSpellPractice
+                          ? (isPaused
+                              ? 'REINICIAR SPELL CARD'
+                              : 'REINTENTAR SPELL CARD')
+                          : (isArcade
+                              ? (hud.playState == GamePlayState.finalVictory
+                                  ? 'NUEVA CORRIDA ARCADE'
+                                  : (isPaused
+                                      ? 'REINICIAR ARCADE'
+                                      : 'REINTENTAR ARCADE (ACTO I)'))
+                              : 'REINTENTAR ESCENARIO'),
+                      color: isSpellPractice &&
+                              hud.playState == GamePlayState.stageClear
+                          ? HypergridTheme.goldBright
+                          : HypergridTheme.crimsonGlow,
+                      filled: hud.playState == GamePlayState.gameOver ||
+                          (isSpellPractice &&
+                              hud.playState == GamePlayState.stageClear),
                       onPressed: widget.onRestart,
                     ),
                   ],
                   const SizedBox(height: 10),
                   _OverlayButton(
-                    label: 'VOLVER AL MENÚ',
+                    label: isSpellPractice
+                        ? 'VOLVER A ESCENARIOS'
+                        : 'VOLVER AL MENÚ',
                     color: HypergridTheme.textMuted,
                     filled: false,
                     onPressed: widget.onExitToMenu,

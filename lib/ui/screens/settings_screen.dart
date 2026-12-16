@@ -184,6 +184,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onChanged: (v) =>
                     _save(_settings.copyWith(showFpsCounter: v)),
               ),
+              const SizedBox(height: 10),
+              _ToggleCard(
+                title: 'Diálogos previos a jefes',
+                subtitle:
+                    'Conversación breve antes del jefe en Campaña (omitidos en Arcade)',
+                value: _settings.bossDialoguesEnabled,
+                accent: HypergridTheme.amber,
+                onChanged: (v) =>
+                    _save(_settings.copyWith(bossDialoguesEnabled: v)),
+              ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(

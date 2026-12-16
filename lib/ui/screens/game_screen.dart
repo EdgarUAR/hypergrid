@@ -11,6 +11,7 @@ import '../../game/hud_snapshot.dart';
 import '../../game/hypergrid_game.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
+import '../overlays/boss_dialogue_overlay.dart';
 import '../overlays/game_hud_overlay.dart';
 import '../overlays/game_result_overlays.dart';
 
@@ -27,6 +28,7 @@ class GameScreen extends StatefulWidget {
     required this.difficulty,
     this.mode = GameMode.campaign,
     this.character = PlayableCharacter.rei,
+    this.practiceSpellPhaseIndex,
     required this.storageService,
     required this.audioService,
   });
@@ -35,6 +37,7 @@ class GameScreen extends StatefulWidget {
   final Difficulty difficulty;
   final GameMode mode;
   final PlayableCharacter character;
+  final int? practiceSpellPhaseIndex;
   final StorageService storageService;
   final AudioService audioService;
 
@@ -69,6 +72,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       difficulty: widget.difficulty,
       mode: widget.mode,
       character: widget.character,
+      enableDialogueOverlay: true,
+      practiceSpellPhaseIndex: widget.practiceSpellPhaseIndex,
       initialArcadeState: widget.mode.isArcade ? _arcadeState : null,
       storageService: widget.storageService,
       audioService: widget.audioService,
@@ -221,7 +226,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   onPointerUp: (event) => _handlePointerUpOrCancel(event.pointer),
                   onPointerCancel: (event) => _handlePointerUpOrCancel(event.pointer),
                   child: GameWidget<HypergridGame>(
-                    key: ValueKey('${widget.mode.name}_${_arcadeRunId}_stage_$_currentStage'),
+                    key: ValueKey(
+                      '${widget.mode.name}_${_arcadeRunId}_stage_${_currentStage}_spell_${widget.practiceSpellPhaseIndex ?? "none"}',
+                    ),
                     game: _game,
                   ),
                 ),
@@ -230,6 +237,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 GameHudOverlay(
                   hudNotifier: _game.hudNotifier,
                   onPause: _pauseGameCleanly,
+                ),
+
+                // Diálogo previo al jefe en Campaña (MNT-17)
+                ValueListenableBuilder<HudSnapshot>(
+                  valueListenable: _game.hudNotifier,
+                  builder: (context, hud, _) {
+                    return BossDialogueOverlay(
+                      hud: hud,
+                      onAdvance: _game.advanceDialogue,
+                      onSkip: _game.skipDialogue,
+                    );
+                  },
                 ),
 
                 // Overlays modales (Pausa con submenú de ajustes / Victoria / Game Over)

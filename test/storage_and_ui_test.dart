@@ -125,10 +125,11 @@ void main() {
       expect(reloaded.data.hasArcadeClear(Difficulty.lunatic), isTrue);
       expect(reloaded.data.arcadeTopFor(Difficulty.normal), isEmpty);
 
-      // Nuevos ajustes de háptica, shake, monitor FPS y último personaje (MNT-16)
+      // Nuevos ajustes de háptica, shake, monitor FPS, diálogos y último personaje (MNT-16, MNT-17)
       expect(reloaded.data.settings.hapticsEnabled, isTrue);
       expect(reloaded.data.settings.screenShakeEnabled, isTrue);
       expect(reloaded.data.settings.showFpsCounter, isFalse);
+      expect(reloaded.data.settings.bossDialoguesEnabled, isTrue);
       expect(reloaded.data.lastCharacterId, 'rei');
 
       await reloaded.updateSettings(
@@ -136,6 +137,7 @@ void main() {
           hapticsEnabled: false,
           screenShakeEnabled: false,
           showFpsCounter: true,
+          bossDialoguesEnabled: false,
         ),
       );
       await reloaded.updateLastCharacter('kuroha');
@@ -144,6 +146,7 @@ void main() {
       expect(reloaded2.data.settings.hapticsEnabled, isFalse);
       expect(reloaded2.data.settings.screenShakeEnabled, isFalse);
       expect(reloaded2.data.settings.showFpsCounter, isTrue);
+      expect(reloaded2.data.settings.bossDialoguesEnabled, isFalse);
       expect(reloaded2.data.lastCharacterId, 'kuroha');
     });
   });
@@ -263,6 +266,38 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('ELIGE TU PERSONAJE'), findsOneWidget);
       expect(find.text('REI'), findsOneWidget);
+
+      // Volver a ESCENARIOS y probar pestaña SPELL CARDS (Opción B, MNT-17)
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('ACTOS'), findsOneWidget);
+      expect(find.text('SPELL CARDS'), findsOneWidget);
+      await tester.tap(find.text('SPELL CARDS'));
+      await tester.pump();
+      expect(find.text('ACTO I · KAGURA-01 · FASE 2'), findsOneWidget);
+      expect(find.textContaining('Practicar · 1 vida, 0 bombas, Poder 3.00'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('ACTO II · HOTARU-IX · FASE 2'),
+        180.0,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('ACTO II · HOTARU-IX · FASE 2'), findsOneWidget);
+      expect(find.text('Desbloquea el Acto II en Campaña'), findsWidgets);
+
+      await tester.scrollUntilVisible(
+        find.text('ACTO I · KAGURA-01 · FASE 2'),
+        -180.0,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('ACTO I · KAGURA-01 · FASE 2'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('ELIGE TU PERSONAJE'), findsOneWidget);
+      expect(find.textContaining('Práctica Spell'), findsOneWidget);
     });
 
     test('formatScore muestra 0 inicial y separa miles sin relleno (MNT-12)', () {

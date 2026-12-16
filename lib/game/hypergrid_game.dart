@@ -5,6 +5,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../domain/content/boss_dialogues.dart';
 import '../domain/content/stages_catalog.dart';
 import '../domain/engine/arena_constants.dart';
 import '../domain/engine/bullet_pool.dart';
@@ -38,6 +39,8 @@ class HypergridGame extends FlameGame {
     required this.audioService,
     this.mode = GameMode.campaign,
     this.character = PlayableCharacter.rei,
+    this.enableDialogueOverlay = false,
+    this.practiceSpellPhaseIndex,
     ArcadeRunState? initialArcadeState,
   })  : stage = StagesCatalog.byNumber(stageNumber),
         enemyBullets = BulletPool(
@@ -55,16 +58,22 @@ class HypergridGame extends FlameGame {
               ? (initialArcadeState?.spellCardsCaptured ?? 0)
               : 0,
         ),
-        _lives = mode.isArcade && initialArcadeState != null
-            ? initialArcadeState.lives.clamp(1, ArcadeRunState.maxLives)
-            : ArenaConstants.initialLives,
-        _bombs = mode.isArcade && initialArcadeState != null
-            ? initialArcadeState.bombs.clamp(0, ArcadeRunState.maxBombs)
-            : ArenaConstants.initialBombs,
-        _power = mode.isArcade && initialArcadeState != null
-            ? initialArcadeState.power
-                .clamp(ArenaConstants.minPower, ArenaConstants.maxPower)
-            : ArenaConstants.minPower,
+        _lives = practiceSpellPhaseIndex != null
+            ? 1
+            : (mode.isArcade && initialArcadeState != null
+                ? initialArcadeState.lives.clamp(1, ArcadeRunState.maxLives)
+                : ArenaConstants.initialLives),
+        _bombs = practiceSpellPhaseIndex != null
+            ? 0
+            : (mode.isArcade && initialArcadeState != null
+                ? initialArcadeState.bombs.clamp(0, ArcadeRunState.maxBombs)
+                : ArenaConstants.initialBombs),
+        _power = practiceSpellPhaseIndex != null
+            ? 3.00
+            : (mode.isArcade && initialArcadeState != null
+                ? initialArcadeState.power
+                    .clamp(ArenaConstants.minPower, ArenaConstants.maxPower)
+                : ArenaConstants.minPower),
         _arcadeExtendIndex = mode.isArcade && initialArcadeState != null
             ? initialArcadeState.nextExtendIndex
                 .clamp(0, ArcadeRunState.extendMilestones.length)
@@ -75,6 +84,7 @@ class HypergridGame extends FlameGame {
             difficulty,
             mode: mode,
             character: character,
+            practiceSpellPhaseIndex: practiceSpellPhaseIndex,
             initialArcadeState: initialArcadeState,
           ),
         ),
@@ -91,6 +101,10 @@ class HypergridGame extends FlameGame {
   final AudioService audioService;
   final GameMode mode;
   final PlayableCharacter character;
+  final bool enableDialogueOverlay;
+  final int? practiceSpellPhaseIndex;
+
+  bool get isSpellPractice => practiceSpellPhaseIndex != null;
 
   final StageDef stage;
   final BulletPool enemyBullets;
@@ -138,6 +152,10 @@ class HypergridGame extends FlameGame {
   bool _phaseCleanCapture = true;
   PatternRunner? _patternRunner;
 
+  // Diálogo previo al jefe (MNT-17)
+  List<DialogueLine> _dialogueLines = const [];
+  int _dialogueIndex = 0;
+
   // Banner, throttling de HUD, háptica, sacudida de cámara y FPS (MNT-16)
   String? _bannerText;
   double _bannerTimer = 0.0;
@@ -174,25 +192,39 @@ class HypergridGame extends FlameGame {
     Difficulty difficulty, {
     GameMode mode = GameMode.campaign,
     PlayableCharacter character = PlayableCharacter.rei,
+    int? practiceSpellPhaseIndex,
     ArcadeRunState? initialArcadeState,
   }) {
+    final isPractice = practiceSpellPhaseIndex != null;
+    final phaseIdx = isPractice
+        ? practiceSpellPhaseIndex.clamp(0, stage.boss.phases.length - 1)
+        : 0;
+    final phase = stage.boss.phases[phaseIdx];
     final initScore =
-        mode.isArcade ? (initialArcadeState?.score ?? 0) : 0;
-    final initGraze =
-        mode.isArcade ? (initialArcadeState?.grazeCount ?? 0) : 0;
-    final initCombo =
-        mode.isArcade ? (initialArcadeState?.comboCount ?? 0) : 0;
-    final initPower = mode.isArcade && initialArcadeState != null
-        ? initialArcadeState.power
-            .clamp(ArenaConstants.minPower, ArenaConstants.maxPower)
-        : ArenaConstants.minPower;
-    final initLives = mode.isArcade && initialArcadeState != null
-        ? initialArcadeState.lives.clamp(1, ArcadeRunState.maxLives)
-        : ArenaConstants.initialLives;
-    final initBombs = mode.isArcade && initialArcadeState != null
-        ? initialArcadeState.bombs.clamp(0, ArcadeRunState.maxBombs)
-        : ArenaConstants.initialBombs;
-    final initSc = mode.isArcade
+        !isPractice && mode.isArcade ? (initialArcadeState?.score ?? 0) : 0;
+    final initGraze = !isPractice && mode.isArcade
+        ? (initialArcadeState?.grazeCount ?? 0)
+        : 0;
+    final initCombo = !isPractice && mode.isArcade
+        ? (initialArcadeState?.comboCount ?? 0)
+        : 0;
+    final initPower = isPractice
+        ? 3.00
+        : (mode.isArcade && initialArcadeState != null
+            ? initialArcadeState.power
+                .clamp(ArenaConstants.minPower, ArenaConstants.maxPower)
+            : ArenaConstants.minPower);
+    final initLives = isPractice
+        ? 1
+        : (mode.isArcade && initialArcadeState != null
+            ? initialArcadeState.lives.clamp(1, ArcadeRunState.maxLives)
+            : ArenaConstants.initialLives);
+    final initBombs = isPractice
+        ? 0
+        : (mode.isArcade && initialArcadeState != null
+            ? initialArcadeState.bombs.clamp(0, ArcadeRunState.maxBombs)
+            : ArenaConstants.initialBombs);
+    final initSc = !isPractice && mode.isArcade
         ? (initialArcadeState?.spellCardsCaptured ?? 0)
         : 0;
     final comboMult = (1.0 + initCombo * 0.05)
@@ -213,26 +245,29 @@ class HypergridGame extends FlameGame {
       lives: initLives,
       bombs: initBombs,
       isFocused: false,
-      bossActive: false,
+      bossActive: isPractice,
       bossWarningActive: false,
       bossName: stage.boss.name,
       bossSubtitle: stage.boss.subtitle,
-      bossPhaseNumber: 1,
+      bossPhaseNumber: phase.phaseNumber,
       bossTotalPhases: stage.boss.phases.length,
-      bossPhaseTitle: stage.boss.phases.first.title,
-      bossIsSpellCard: stage.boss.phases.first.isSpellCard,
+      bossPhaseTitle: phase.title,
+      bossIsSpellCard: phase.isSpellCard,
       bossHpRatio: 1.0,
-      bossTimerSec: stage.boss.phases.first.durationSec,
+      bossTimerSec: phase.durationSec,
       bossRefilling: false,
-      bannerText: '${stage.sectorName} // ${stage.title}',
+      bannerText: isPractice
+          ? 'SPELL CARD // ${phase.title}'
+          : '${stage.sectorName} // ${stage.title}',
       activeEnemyBullets: 0,
       enemyBulletCapacity: difficulty.enemyBulletPoolCapacity,
       playState: GamePlayState.playing,
       spellCardsCaptured: initSc,
       isNewHighScore: false,
-      waveProgress: 0.0,
+      waveProgress: isPractice ? 1.0 : 0.0,
       mode: mode,
       character: character,
+      isSpellPractice: isPractice,
     );
   }
 
@@ -307,17 +342,21 @@ class HypergridGame extends FlameGame {
       _background,
       _particles,
       _powerRenderer,
-      _enemyManager,
+      if (!isSpellPractice) _enemyManager,
       _bossComponent,
       _bombEffect,
       _bulletRenderer,
       _player,
     ]);
 
-    _showBanner('${stage.sectorName} // ${stage.title}', duration: 2.6);
-    audioService.playBgm(BgmTrack.forStage(stageNumber));
-    audioService.preloadBgm(BgmTrack.forBossStage(stageNumber));
-    _pushHud(force: true);
+    if (isSpellPractice) {
+      _startSpellPracticeSession();
+    } else {
+      _showBanner('${stage.sectorName} // ${stage.title}', duration: 2.6);
+      audioService.playBgm(BgmTrack.forStage(stageNumber));
+      audioService.preloadBgm(BgmTrack.forBossStage(stageNumber));
+      _pushHud(force: true);
+    }
   }
 
   /// Actualiza estado táctil del área de juego para disparo automático (RF-06).
@@ -467,6 +506,44 @@ class HypergridGame extends FlameGame {
     _pushHud(force: true);
   }
 
+  void _startSpellPracticeSession() {
+    final targetPhase =
+        practiceSpellPhaseIndex!.clamp(0, stage.boss.phases.length - 1);
+    _bossActive = true;
+    _bossWarningActive = false;
+    _bossComponent.visible = true;
+    _bossComponent.x = ArenaConstants.width * 0.5;
+    _bossComponent.y = 116.0;
+    audioService.playBgm(BgmTrack.forBossStage(stageNumber));
+    _startBossPhase(targetPhase);
+  }
+
+  /// Avanza una línea del diálogo previo al jefe o inicia el combate al concluir (MNT-17).
+  void advanceDialogue() {
+    if (_playState != GamePlayState.dialogue) return;
+    if (_dialogueIndex + 1 < _dialogueLines.length) {
+      _dialogueIndex++;
+      audioService.playSfx(SfxEffect.graze);
+      _pushHud(force: true);
+    } else {
+      _finishDialogueAndStartBoss();
+    }
+  }
+
+  /// Omite el diálogo previo al jefe y comienza la fase 1 inmediatamente (MNT-17).
+  void skipDialogue() {
+    if (_playState != GamePlayState.dialogue) return;
+    _finishDialogueAndStartBoss();
+  }
+
+  void _finishDialogueAndStartBoss() {
+    _dialogueLines = const [];
+    _dialogueIndex = 0;
+    _playState = GamePlayState.playing;
+    resumeEngine();
+    _startBossPhase(0);
+  }
+
   void restartStage() {
     enemyBullets.clearAll();
     playerBullets.clearAll();
@@ -476,9 +553,9 @@ class HypergridGame extends FlameGame {
     _player.reset();
     scoreSystem.reset();
 
-    _lives = ArenaConstants.initialLives;
-    _bombs = ArenaConstants.initialBombs;
-    _power = ArenaConstants.minPower;
+    _lives = isSpellPractice ? 1 : ArenaConstants.initialLives;
+    _bombs = isSpellPractice ? 0 : ArenaConstants.initialBombs;
+    _power = isSpellPractice ? 3.00 : ArenaConstants.minPower;
     _arcadeExtendIndex = 0;
     _deathsInCurrentStage = 0;
     _isTouchingArena = false;
@@ -498,10 +575,16 @@ class HypergridGame extends FlameGame {
     _background.spellCardActive = false;
     _bossPhaseIndex = 0;
     _patternRunner = null;
+    _dialogueLines = const [];
+    _dialogueIndex = 0;
     _isNewHighScore = false;
     _playState = GamePlayState.playing;
 
     resumeEngine();
+    if (isSpellPractice) {
+      _startSpellPracticeSession();
+      return;
+    }
     _showBanner('${stage.sectorName} // ${stage.title}', duration: 2.4);
     audioService.playBgm(BgmTrack.forStage(stageNumber));
     _pushHud(force: true);
@@ -1003,10 +1086,36 @@ class HypergridGame extends FlameGame {
   }
 
   void _startBossEncounter() {
+    enemyBullets.clearAll();
+    playerBullets.clearAll();
     _bossActive = true;
     _bossComponent.visible = true;
     _bossComponent.x = ArenaConstants.width * 0.5;
-    _bossComponent.y = -30.0;
+    _bossComponent.y = enableDialogueOverlay &&
+            !isSpellPractice &&
+            !mode.isArcade &&
+            settings.bossDialoguesEnabled
+        ? 118.0
+        : -30.0;
+
+    if (enableDialogueOverlay &&
+        !isSpellPractice &&
+        !mode.isArcade &&
+        settings.bossDialoguesEnabled) {
+      _dialogueLines = BossDialoguesCatalog.linesFor(
+        stageNumber: stageNumber,
+        character: character,
+      );
+      _dialogueIndex = 0;
+      _isTouchingArena = false;
+      _player.isFocused = false;
+      _resetShake();
+      _playState = GamePlayState.dialogue;
+      pauseEngine();
+      _pushHud(force: true);
+      return;
+    }
+
     _startBossPhase(0);
   }
 
@@ -1175,6 +1284,15 @@ class HypergridGame extends FlameGame {
       speed: 440,
     );
 
+    if (isSpellPractice) {
+      if (timedOut) {
+        _triggerGameOver();
+      } else {
+        _completeSpellPractice();
+      }
+      return;
+    }
+
     // RN-07: secuencia estricta 1 -> 2 -> 3 -> 4 -> 5 -> 6 (con rellenado animado Opción 2)
     if (_bossPhaseIndex + 1 < stage.boss.phases.length) {
       for (final vx in [-56.0, -20.0, 20.0, 56.0]) {
@@ -1233,6 +1351,23 @@ class HypergridGame extends FlameGame {
     if (_bombs < ArenaConstants.initialBombs) {
       _bombs = ArenaConstants.initialBombs;
     }
+    _pushHud(force: true);
+  }
+
+  void _completeSpellPractice() {
+    _bossActive = false;
+    _spellCutInTimer = 0.0;
+    _resetShake();
+    _bossComponent.visible = false;
+    _background.spellCardActive = false;
+    _isTouchingArena = false;
+    enemyBullets.clearAll();
+    playerBullets.clearAll();
+    _isNewHighScore = false;
+    _playState = GamePlayState.stageClear;
+    audioService.playSfx(SfxEffect.victory);
+    audioService.pauseBgm();
+    pauseEngine();
     _pushHud(force: true);
   }
 
@@ -1300,7 +1435,9 @@ class HypergridGame extends FlameGame {
   void _triggerGameOver() {
     _isTouchingArena = false;
     _resetShake();
-    if (mode.isArcade) {
+    if (isSpellPractice) {
+      _isNewHighScore = false;
+    } else if (mode.isArcade) {
       final prevBest = storageService.data.bestArcadeScoreFor(difficulty);
       _isNewHighScore = scoreSystem.score > 0 && scoreSystem.score > prevBest;
       storageService.recordArcadeRun(
@@ -1334,6 +1471,11 @@ class HypergridGame extends FlameGame {
 
   void _pushHud({bool force = false}) {
     final phase = stage.boss.phases[_bossPhaseIndex];
+    final currentDialogue = (_playState == GamePlayState.dialogue &&
+            _dialogueIndex >= 0 &&
+            _dialogueIndex < _dialogueLines.length)
+        ? _dialogueLines[_dialogueIndex]
+        : null;
     final next = HudSnapshot(
       stageNumber: stageNumber,
       sectorName: stage.sectorName,
@@ -1378,6 +1520,12 @@ class HypergridGame extends FlameGame {
       spellCutInTitle: _spellCutInTitle,
       fps: _currentFps,
       showFps: settings.showFpsCounter,
+      isSpellPractice: isSpellPractice,
+      dialogueSpeaker: currentDialogue?.speaker ?? '',
+      dialogueText: currentDialogue?.text ?? '',
+      dialogueIsBoss: currentDialogue?.isBoss ?? false,
+      dialogueIndex: _dialogueIndex,
+      dialogueTotal: _dialogueLines.length,
     );
     hudNotifier.value = next;
   }

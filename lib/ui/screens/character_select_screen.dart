@@ -16,6 +16,7 @@ class CharacterSelectScreen extends StatelessWidget {
     required this.stageNumber,
     required this.difficulty,
     this.mode = GameMode.campaign,
+    this.practiceSpellPhaseIndex,
     required this.storageService,
     required this.audioService,
     this.initialCharacter = PlayableCharacter.rei,
@@ -25,6 +26,7 @@ class CharacterSelectScreen extends StatelessWidget {
   final int stageNumber;
   final Difficulty difficulty;
   final GameMode mode;
+  final int? practiceSpellPhaseIndex;
   final StorageService storageService;
   final AudioService audioService;
   final PlayableCharacter initialCharacter;
@@ -33,9 +35,15 @@ class CharacterSelectScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stage = StagesCatalog.byNumber(stageNumber);
-    final headerText = mode.isArcade
-        ? 'Arcade (${difficulty.label}) · Actos I → VI'
-        : '${difficulty.label} · ${stage.sectorName} (${stage.title})';
+    final spellPhase = practiceSpellPhaseIndex != null
+        ? stage.boss.phases[practiceSpellPhaseIndex!
+            .clamp(0, stage.boss.phases.length - 1)]
+        : null;
+    final headerText = spellPhase != null
+        ? 'Práctica Spell (${difficulty.label}) · ${spellPhase.title}'
+        : (mode.isArcade
+            ? 'Arcade (${difficulty.label}) · Actos I → VI'
+            : '${difficulty.label} · ${stage.sectorName} (${stage.title})');
 
     return Scaffold(
       backgroundColor: HypergridTheme.bg,
@@ -106,6 +114,8 @@ class CharacterSelectScreen extends StatelessWidget {
                                 difficulty: difficulty,
                                 mode: mode,
                                 character: character,
+                                practiceSpellPhaseIndex:
+                                    practiceSpellPhaseIndex,
                                 storageService: storageService,
                                 audioService: audioService,
                               ),

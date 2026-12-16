@@ -9,6 +9,7 @@ class SettingsData {
     this.hapticsEnabled = true,
     this.screenShakeEnabled = true,
     this.showFpsCounter = false,
+    this.bossDialoguesEnabled = true,
   });
 
   static const double minSensitivity = 0.60;
@@ -23,6 +24,7 @@ class SettingsData {
   final bool hapticsEnabled;
   final bool screenShakeEnabled;
   final bool showFpsCounter;
+  final bool bossDialoguesEnabled;
 
   SettingsData copyWith({
     double? touchSensitivity,
@@ -31,6 +33,7 @@ class SettingsData {
     bool? hapticsEnabled,
     bool? screenShakeEnabled,
     bool? showFpsCounter,
+    bool? bossDialoguesEnabled,
   }) {
     return SettingsData(
       touchSensitivity: (touchSensitivity ?? this.touchSensitivity)
@@ -42,6 +45,7 @@ class SettingsData {
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
       screenShakeEnabled: screenShakeEnabled ?? this.screenShakeEnabled,
       showFpsCounter: showFpsCounter ?? this.showFpsCounter,
+      bossDialoguesEnabled: bossDialoguesEnabled ?? this.bossDialoguesEnabled,
     );
   }
 
@@ -52,6 +56,7 @@ class SettingsData {
         'hapticsEnabled': hapticsEnabled,
         'screenShakeEnabled': screenShakeEnabled,
         'showFpsCounter': showFpsCounter,
+        'bossDialoguesEnabled': bossDialoguesEnabled,
       };
 
   factory SettingsData.fromJson(Object? raw) {
@@ -74,6 +79,9 @@ class SettingsData {
         : true;
     final fps =
         raw['showFpsCounter'] is bool ? raw['showFpsCounter'] as bool : false;
+    final dialogues = raw['bossDialoguesEnabled'] is bool
+        ? raw['bossDialoguesEnabled'] as bool
+        : true;
     return SettingsData(
       touchSensitivity: sens,
       musicVolume: music,
@@ -81,6 +89,7 @@ class SettingsData {
       hapticsEnabled: haptics,
       screenShakeEnabled: shake,
       showFpsCounter: fps,
+      bossDialoguesEnabled: dialogues,
     );
   }
 

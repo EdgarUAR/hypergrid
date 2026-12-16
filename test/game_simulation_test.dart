@@ -1090,5 +1090,160 @@ void main() {
         }
       }
     });
+
+    test('Diálogo previo al jefe en Campaña avanza 1->3->playing, permite SALTAR y se omite en Arcade o desactivado (MNT-17)',
+        () async {
+      final (storage, audio) = await createServices();
+
+      // 1) Campaña con enableDialogueOverlay: true entra en GamePlayState.dialogue al acabar oleadas + warning
+      final game = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.normal,
+        character: PlayableCharacter.kuroha,
+        enableDialogueOverlay: true,
+        storageService: storage,
+        audioService: audio,
+      );
+      await game.onLoad();
+      for (int step = 0; step < 1600; step++) {
+        game.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          30,
+        );
+        game.update(0.05);
+        if (game.playState == GamePlayState.dialogue) break;
+      }
+
+      expect(game.playState, GamePlayState.dialogue);
+      expect(game.hudNotifier.value.dialogueTotal, 3);
+      expect(game.hudNotifier.value.dialogueIndex, 0);
+      expect(game.hudNotifier.value.dialogueIsBoss, isTrue);
+
+      game.advanceDialogue();
+      expect(game.playState, GamePlayState.dialogue);
+      expect(game.hudNotifier.value.dialogueIndex, 1);
+      expect(game.hudNotifier.value.dialogueIsBoss, isFalse);
+
+      game.advanceDialogue();
+      expect(game.playState, GamePlayState.dialogue);
+      expect(game.hudNotifier.value.dialogueIndex, 2);
+
+      game.advanceDialogue();
+      expect(game.playState, GamePlayState.playing);
+      expect(game.hudNotifier.value.bossActive, isTrue);
+      expect(game.hudNotifier.value.bossPhaseNumber, 1);
+
+      // 2) Reiniciar con bossDialoguesEnabled=true y probar skipDialogue()
+      final skipGame = HypergridGame(
+        stageNumber: 2,
+        difficulty: Difficulty.normal,
+        enableDialogueOverlay: true,
+        storageService: storage,
+        audioService: audio,
+      );
+      await skipGame.onLoad();
+      for (int step = 0; step < 1600; step++) {
+        skipGame.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          30,
+        );
+        skipGame.update(0.05);
+        if (skipGame.playState == GamePlayState.dialogue) break;
+      }
+      expect(skipGame.playState, GamePlayState.dialogue);
+      skipGame.skipDialogue();
+      expect(skipGame.playState, GamePlayState.playing);
+      expect(skipGame.hudNotifier.value.bossActive, isTrue);
+
+      // 3) Modo Arcade omite diálogo aunque bossDialoguesEnabled=true
+      final arcadeGame = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.normal,
+        mode: GameMode.arcade,
+        enableDialogueOverlay: true,
+        storageService: storage,
+        audioService: audio,
+      );
+      await arcadeGame.onLoad();
+      for (int step = 0; step < 1600; step++) {
+        arcadeGame.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          30,
+        );
+        arcadeGame.update(0.05);
+        if (arcadeGame.hudNotifier.value.bossActive) break;
+      }
+      expect(arcadeGame.playState, GamePlayState.playing);
+      expect(arcadeGame.hudNotifier.value.bossActive, isTrue);
+
+      // 4) Campaña con bossDialoguesEnabled=false omite diálogo
+      await storage.updateSettings(
+        storage.data.settings.copyWith(bossDialoguesEnabled: false),
+      );
+      final noDialogueGame = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.normal,
+        enableDialogueOverlay: true,
+        storageService: storage,
+        audioService: audio,
+      );
+      await noDialogueGame.onLoad();
+      for (int step = 0; step < 1600; step++) {
+        noDialogueGame.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          30,
+        );
+        noDialogueGame.update(0.05);
+        if (noDialogueGame.hudNotifier.value.bossActive) break;
+      }
+      expect(noDialogueGame.playState, GamePlayState.playing);
+      expect(noDialogueGame.hudNotifier.value.bossActive, isTrue);
+    });
+
+    test('Práctica de Spell Card inicia en la fase elegida (1 vida, 0 bombas, Poder 3.00) y termina sin alterar récords (MNT-17)',
+        () async {
+      final (storage, audio) = await createServices();
+      final practice = HypergridGame(
+        stageNumber: 1,
+        difficulty: Difficulty.easy,
+        character: PlayableCharacter.kuroha,
+        enableDialogueOverlay: true,
+        practiceSpellPhaseIndex: 1, // Fase 2 (primera Spell Card del Acto I)
+        storageService: storage,
+        audioService: audio,
+      );
+      await practice.onLoad();
+
+      expect(practice.playState, GamePlayState.playing);
+      expect(practice.hudNotifier.value.isSpellPractice, isTrue);
+      expect(practice.hudNotifier.value.bossActive, isTrue);
+      expect(practice.hudNotifier.value.bossIsSpellCard, isTrue);
+      expect(practice.hudNotifier.value.bossPhaseNumber, 2);
+      expect(practice.hudNotifier.value.lives, 1);
+      expect(practice.hudNotifier.value.bombs, 0);
+      expect(practice.hudNotifier.value.power, closeTo(3.0, 0.001));
+
+      practice.setArenaTouching(true);
+      for (int step = 0; step < 1600; step++) {
+        practice.enemyBullets.clearWithinRadius(
+          ArenaConstants.playerStartX,
+          ArenaConstants.playerStartY,
+          30,
+        );
+        practice.update(0.05);
+        if (practice.playState == GamePlayState.stageClear ||
+            practice.playState == GamePlayState.gameOver) {
+          break;
+        }
+      }
+
+      expect(practice.playState, GamePlayState.stageClear);
+      expect(storage.data.unlockedStageMax, 1);
+      expect(storage.data.highScoreFor(1, Difficulty.easy), 0);
+    });
   });
 }
